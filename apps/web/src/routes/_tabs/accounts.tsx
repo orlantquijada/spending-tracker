@@ -35,12 +35,14 @@ function Accounts() {
         </Text>
         <div {...stylex.props(styles.actions)}>
           {open.length > 1 ? (
-            <IconLink
-              icon={ArrowRightLeft}
-              label="Transfer"
-              size="lg"
-              to="/transfer"
-            />
+            <Button
+              nativeButton={false}
+              render={<Link to="/transfer" />}
+              variant="secondary"
+            >
+              <ArrowRightLeft aria-hidden size={18} />
+              Transfer
+            </Button>
           ) : null}
           <IconLink
             icon={Plus}
@@ -143,76 +145,49 @@ function Group({ accounts, title }: { accounts: Account[]; title: string }) {
       <Text as="h2" variant="label">
         {title}
       </Text>
-      <div {...stylex.props(styles.grid)}>
+      <List>
         {accounts.map((account) => (
-          <AccountCard account={account} key={account._id} />
+          <AccountRow account={account} key={account._id} />
         ))}
-      </div>
+      </List>
     </section>
   );
 }
 
-function AccountCard({ account }: { account: Account }) {
+function AccountRow({ account }: { account: Account }) {
   const { _id: id, balance, card, name, type } = account;
+  const navigate = useNavigate();
   const today = useToday();
   const due = card && cardDue(card, today);
+  const aside =
+    (card && `${formatPeso(card.available)} available`) ||
+    (account.type === "goal" && `of ${formatPeso(account.target)}`);
   return (
-    <Link
-      params={{ id }}
-      to="/accounts/$id"
-      {...stylex.props(styles.panel, styles.card)}
-    >
-      <AccountBadge size={36} type={type} />
-      <span {...stylex.props(styles.name)}>
-        <Text tone="muted" variant="small">
-          {name}
-        </Text>
+    <Row onClick={() => navigate({ params: { id }, to: "/accounts/$id" })}>
+      <AccountBadge type={type} />
+      <RowText detail={due?.text} late={due?.late} title={name} wrap />
+      <span {...stylex.props(styles.end)}>
+        <Text numeric>{formatPeso(balance)}</Text>
+        {aside ? (
+          <Text numeric tone="muted" variant="caption">
+            {aside}
+          </Text>
+        ) : null}
       </span>
-      <Text numeric variant="dialogTitle">
-        {formatPeso(balance)}
-      </Text>
-      {account.type === "goal" ? (
-        <Text tone="muted" variant="caption">
-          of {formatPeso(account.target)}
-        </Text>
-      ) : null}
-      {card ? (
-        <Text tone="muted" variant="caption">
-          {formatPeso(card.available)} available
-        </Text>
-      ) : null}
-      {due ? (
-        <Text tone={due.late ? "destructive" : "default"} variant="caption">
-          {due.text}
-        </Text>
-      ) : null}
-    </Link>
+    </Row>
   );
 }
 
 const styles = stylex.create({
   actions: { display: "flex", gap: layout.spaceSmall },
-  card: {
-    alignItems: "flex-start",
-    color: colors.foreground,
-    outlineColor: colors.ring,
-    outlineOffset: 2,
-    outlineStyle: { ":focus-visible": "solid", default: "none" },
-    outlineWidth: 2,
-    overflowWrap: "anywhere",
-    textDecoration: "none",
-    transform: { ":active": "scale(0.97)", default: "none" },
-    transitionDuration: "140ms",
-    transitionProperty: "transform",
-    transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
-  },
   empty: { alignItems: "flex-start", gap: layout.spaceMedium },
-  flipped: { transform: "rotate(180deg)" },
-  grid: {
-    display: "grid",
-    gap: layout.spaceSmall,
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  end: {
+    alignItems: "flex-end",
+    display: "flex",
+    flexDirection: "column",
+    flexShrink: 0,
   },
+  flipped: { transform: "rotate(180deg)" },
   group: {
     display: "flex",
     flexDirection: "column",
@@ -222,13 +197,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
-  },
-  name: {
-    display: "-webkit-box",
-    marginTop: layout.spaceSmall,
-    overflow: "hidden",
-    WebkitBoxOrient: "vertical",
-    WebkitLineClamp: 2,
   },
   panel: {
     backgroundColor: colors.card,

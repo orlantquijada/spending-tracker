@@ -33,5 +33,4 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 ## Gotchas
 
 - `Archive` is disabled until the balance is ₱0.
-- Open accounts are links on web, but archived ones are buttons.
 - With no open accounts, web has two `Add an account` controls: a link and a button.

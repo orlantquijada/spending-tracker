@@ -4,7 +4,7 @@ Lists what was logged, newest first, and finds one to fix.
 
 ## Sub-features
 
-- See a month's transactions by day, with each day's total.
+- See a month's transactions by day, with each day's total. Each row shows its account under the title.
 - Go back to earlier months.
 - Filter by category, by account, or both.
 - Search notes, categories, sub-categories, and accounts in every month.

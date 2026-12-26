@@ -39,8 +39,8 @@ export function DaySection({
       <List>
         {rows.map((row) => (
           <TransactionRow
+            account={accounts.find(({ _id }) => _id === row.accountId)?.name}
             accounts={accounts}
-            aside={accounts.find(({ _id }) => _id === row.accountId)?.name}
             categories={categories}
             key={row._id}
             onClick={

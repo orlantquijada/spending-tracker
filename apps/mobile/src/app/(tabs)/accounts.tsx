@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
-import { PressableScale } from "@/components/ui/pressable-scale";
 import { Heading, Text } from "@/components/ui/text";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
@@ -32,11 +31,12 @@ export default function AccountsScreen() {
       actions={
         <>
           {open.length > 1 ? (
-            <IconButton
-              icon="swap_horiz"
-              label="Transfer"
+            <Button
               onPress={() => router.push("/transfer")}
-            />
+              variant="secondary"
+            >
+              Transfer
+            </Button>
           ) : null}
           <IconButton
             icon="add"
@@ -127,66 +127,42 @@ function Group({ accounts, title }: { accounts: Account[]; title: string }) {
   return (
     <View style={styles.group}>
       <Text variant="label">{title}</Text>
-      <View style={styles.grid}>
+      <List>
         {accounts.map((account) => (
-          <AccountCard account={account} key={account._id} />
+          <AccountRow account={account} key={account._id} />
         ))}
-      </View>
+      </List>
     </View>
   );
 }
 
-function AccountCard({ account }: { account: Account }) {
+function AccountRow({ account }: { account: Account }) {
   const { _id: id, balance, card, name, type } = account;
   const today = useToday();
   const due = card && cardDue(card, today);
+  const aside =
+    (card && `${formatPeso(card.available)} available`) ||
+    (account.type === "goal" && `of ${formatPeso(account.target)}`);
   return (
-    <View style={styles.cell}>
-      <PressableScale
-        accessibilityRole="button"
-        onPress={() => openAccount(id)}
-        style={[styles.panel, styles.card]}
-      >
-        <AccountBadge size={36} type={type} />
-        <Text
-          numberOfLines={2}
-          style={styles.name}
-          tone="muted"
-          variant="small"
-        >
-          {name}
-        </Text>
-        <Text numeric variant="dialogTitle">
-          {formatPeso(balance)}
-        </Text>
-        {account.type === "goal" ? (
-          <Text tone="muted" variant="caption">
-            of {formatPeso(account.target)}
+    <Row onPress={() => openAccount(id)}>
+      <AccountBadge type={type} />
+      <RowText detail={due?.text} late={due?.late} title={name} wrap />
+      <View style={styles.end}>
+        <Text numeric>{formatPeso(balance)}</Text>
+        {aside ? (
+          <Text numeric tone="muted" variant="caption">
+            {aside}
           </Text>
         ) : null}
-        {card ? (
-          <Text tone="muted" variant="caption">
-            {formatPeso(card.available)} available
-          </Text>
-        ) : null}
-        {due ? (
-          <Text tone={due.late ? "destructive" : "default"} variant="caption">
-            {due.text}
-          </Text>
-        ) : null}
-      </PressableScale>
-    </View>
+      </View>
+    </Row>
   );
 }
 
-const HALF_GAP = 4;
 const styles = StyleSheet.create((theme) => ({
-  card: { alignItems: "flex-start", flexGrow: 1 },
-  cell: { padding: HALF_GAP, width: "50%" },
   empty: { alignItems: "flex-start", gap: theme.spacing.medium },
-  grid: { flexDirection: "row", flexWrap: "wrap", margin: -HALF_GAP },
+  end: { alignItems: "flex-end" },
   group: { gap: theme.spacing.small },
-  name: { marginTop: theme.spacing.small },
   panel: {
     backgroundColor: theme.colors.card,
     borderCurve: "continuous",
