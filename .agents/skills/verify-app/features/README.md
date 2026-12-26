@@ -4,6 +4,7 @@ What people can do in the app, how they get there, and what proves it works. Rea
 
 - [Sign in](sign-in.md)
 - [Home](home.md)
+- [Quick entry](entry.md)
 - [Accounts](accounts.md)
 - [Categories](categories.md)
 - [Settings](settings.md)

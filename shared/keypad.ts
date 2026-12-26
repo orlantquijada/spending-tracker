@@ -16,7 +16,7 @@ export type Key = (typeof KEYS)[number] | (typeof OPERATORS)[number];
 export const KEY_LABELS: Partial<Record<Key, string>> = {
   "+": "Plus",
   ".": "Decimal point",
-  back: "Delete",
+  back: "Backspace",
   "×": "Times",
   "÷": "Divided by",
   "−": "Minus",

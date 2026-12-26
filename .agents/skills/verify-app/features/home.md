@@ -1,11 +1,11 @@
 # Home
 
-Shows the spending categories as colored tiles.
+Shows the categories as colored tiles, and starts an entry from one.
 
 ## Sub-features
 
-- See every spending category that isn't archived.
-- Open a category from its tile.
+- See every category that isn't archived, `Spending` or `Income`.
+- Log an entry from a category's tile.
 - Open Settings.
 
 ## How to get to it
@@ -16,7 +16,7 @@ Shows the spending categories as colored tiles.
 ## Driving it
 
 - **New person.** Run `up` with a new `VERIFY_USER`, then open `/`. The 12 starter tiles show, from `Food` to `Other`. `query categories:list` returns 43 rows, and still 43 after a reload.
-- **Open a tile.** Click `Food`. The category's screen opens, titled `Food`.
+- **Open a tile.** Click `Food`. [Quick entry](entry.md) opens with `Food` chosen.
 - **Android start.** Relaunch the app. The splash screen goes away, and the tiles show.
 
 ## Gotchas
