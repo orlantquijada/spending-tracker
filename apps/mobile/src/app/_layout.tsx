@@ -1,11 +1,10 @@
 import { useAuth } from "@clerk/expo";
-import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import { Stack } from "expo-router";
-import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { Providers } from "@/components/providers";
-import { api } from "@/convex/_generated/api";
+import { useStarter } from "@/shared/use-starter";
 
 function RootStack() {
   const { theme } = useUnistyles();
@@ -64,16 +63,8 @@ function RootStack() {
   );
 }
 
-/** Gives a new person the starter categories. */
 function Starter() {
-  const categories = useQuery(api.categories.list);
-  const ensureStarter = useMutation(api.categories.ensureStarter);
-  const isNew = categories?.length === 0;
-  useEffect(() => {
-    if (isNew) {
-      ensureStarter();
-    }
-  }, [isNew, ensureStarter]);
+  useStarter();
   return null;
 }
 

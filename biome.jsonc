@@ -12,6 +12,84 @@
       "!.claude"
     ]
   },
+  // These break often in agents' hands, so only the files in the last override
+  // may use them. To add one, change that list, not a biome-ignore comment.
+  "linter": {
+    "rules": {
+      // Catches window.setTimeout and React.useEffect.
+      "nursery": {
+        "noJsRestrictedProperties": {
+          "level": "error",
+          "options": {
+            "entries": [
+              {
+                "message": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+                "property": "requestAnimationFrame"
+              },
+              {
+                "message": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+                "property": "requestIdleCallback"
+              },
+              {
+                "message": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+                "property": "setInterval"
+              },
+              {
+                "message": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+                "property": "setTimeout"
+              },
+              {
+                "message": "Work it out while rendering, or do it in the event handler. To reset state, change the key. To follow something outside React, use useSyncExternalStore.",
+                "property": "useEffect"
+              },
+              {
+                "message": "Work it out while rendering, or do it in the event handler. To reset state, change the key. To follow something outside React, use useSyncExternalStore.",
+                "property": "useInsertionEffect"
+              },
+              {
+                "message": "Work it out while rendering, or do it in the event handler. To reset state, change the key. To follow something outside React, use useSyncExternalStore.",
+                "property": "useLayoutEffect"
+              }
+            ]
+          }
+        }
+      },
+      "style": {
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            "deniedGlobals": {
+              "queueMicrotask": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+              "requestAnimationFrame": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+              "requestIdleCallback": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+              "setImmediate": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+              "setInterval": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation.",
+              "setTimeout": "A timer usually hides the real problem. Await the work, react to the event that ends it, or use a CSS or Reanimated animation."
+            }
+          }
+        },
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "expo-router": {
+                "importNames": ["useFocusEffect"],
+                "message": "Work it out while rendering, or do it in the event handler. To reset state, change the key. To follow something outside React, use useSyncExternalStore."
+              },
+              "react": {
+                "importNames": [
+                  "useEffect",
+                  "useInsertionEffect",
+                  "useLayoutEffect"
+                ],
+                "message": "Work it out while rendering, or do it in the event handler. To reset state, change the key. To follow something outside React, use useSyncExternalStore."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "overrides": [
     {
       // Unistyles and StyleX read as namespaces, and inline handlers are fine.
@@ -29,6 +107,22 @@
       "includes": ["apps/web/src/routes/**"],
       "linter": {
         "rules": { "style": { "useFilenamingConvention": "off" } }
+      }
+    },
+    {
+      // The only files that may use effects or timers.
+      "includes": [
+        "apps/mobile/src/components/ui/toast.tsx",
+        "shared/use-starter.ts"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": { "noJsRestrictedProperties": "off" },
+          "style": {
+            "noRestrictedGlobals": "off",
+            "noRestrictedImports": "off"
+          }
+        }
       }
     }
   ]
