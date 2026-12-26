@@ -4,6 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { BalanceSheet } from "@/components/balance-sheet";
+import { GoalCard } from "@/components/goal-card";
 import { Screen } from "@/components/screen";
 import { StatementSheet } from "@/components/statement-sheet";
 import { TransactionRow } from "@/components/transaction-row";
@@ -39,7 +40,7 @@ export default function AccountScreen() {
           headerRight: () => (
             <IconButton
               icon="edit"
-              label="Edit account"
+              label={account.type === "goal" ? "Edit goal" : "Edit account"}
               onPress={() =>
                 router.push({ params: { id }, pathname: "/accounts/[id]/edit" })
               }
@@ -48,47 +49,51 @@ export default function AccountScreen() {
           title: account.name,
         }}
       />
-      <View style={styles.balance}>
-        <Text tone="muted" variant="label">
-          {owed ? "Owed" : "Balance"}
-        </Text>
-        <Text numeric variant="title">
-          {formatPeso(owed ? 0 - account.balance : account.balance)}
-        </Text>
-        <View style={styles.actions}>
-          {account.archived ? (
-            <Button
-              loading={pending}
-              onPress={() =>
-                run(() => setArchived({ archived: false, id: account._id }))
-              }
-              variant="secondary"
-            >
-              Restore account
-            </Button>
-          ) : (
-            <>
+      {account.type === "goal" ? (
+        <GoalCard goal={account} />
+      ) : (
+        <View style={styles.balance}>
+          <Text tone="muted" variant="label">
+            {owed ? "Owed" : "Balance"}
+          </Text>
+          <Text numeric variant="title">
+            {formatPeso(owed ? 0 - account.balance : account.balance)}
+          </Text>
+          <View style={styles.actions}>
+            {account.archived ? (
               <Button
+                loading={pending}
                 onPress={() =>
-                  router.push({
-                    params:
-                      account.type === "credit"
-                        ? { to: account._id }
-                        : { from: account._id },
-                    pathname: "/transfer",
-                  })
+                  run(() => setArchived({ archived: false, id: account._id }))
                 }
                 variant="secondary"
               >
-                {account.type === "credit" ? "Pay card" : "Transfer"}
+                Restore account
               </Button>
-              <Button onPress={() => setUpdating(true)} variant="secondary">
-                Update balance
-              </Button>
-            </>
-          )}
+            ) : (
+              <>
+                <Button
+                  onPress={() =>
+                    router.push({
+                      params:
+                        account.type === "credit"
+                          ? { to: account._id }
+                          : { from: account._id },
+                      pathname: "/transfer",
+                    })
+                  }
+                  variant="secondary"
+                >
+                  {account.type === "credit" ? "Pay card" : "Transfer"}
+                </Button>
+                <Button onPress={() => setUpdating(true)} variant="secondary">
+                  Update balance
+                </Button>
+              </>
+            )}
+          </View>
         </View>
-      </View>
+      )}
       <CardSection account={account} />
       <History account={account} accounts={accounts} />
       <BalanceSheet

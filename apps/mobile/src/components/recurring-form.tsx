@@ -5,6 +5,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { selection } from "@/lib/haptics";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
+import { isEveryday } from "@/shared/accounts";
 import { MAX_NAME, subsOf } from "@/shared/categories";
 import type { RecurringDraft } from "@/shared/recurring";
 import {
@@ -227,7 +228,9 @@ export function RecurringForm({
         Save
       </Button>
       <AccountPicker
-        accounts={accounts.filter(({ archived }) => !archived)}
+        accounts={accounts.filter(
+          (choice) => !choice.archived && isEveryday(choice)
+        )}
         onChange={(accountId) => set({ accountId })}
         onOpenChange={(open) => setPicking(open ? "account" : null)}
         open={picking === "account"}

@@ -75,7 +75,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late.
 4. ✓ Dates are real days, today or earlier. So a balance is always today's.
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
-6. Goals and loans don't get one. For an old loan, backdate its transfers.
+6. Goals and loans don't get one. For an old loan, backdate its transfers. ✓ A goal takes only transfers, never entries or adjustments, and its balance can't go below ₱0.
 7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan.
 8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest. After saving a new schedule, call `checkLoans`. To change the amount too, save the schedule first, then edit the transfer in the same mutation.
 
@@ -83,7 +83,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 9. ✓ The client makes a UUID `requestId` for each save. Saving it again changes nothing.
 10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`.
-11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two.
+11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two. Restoring a goal checks its name again.
 12. ✓ Paying, skipping, or posting a recurring item moves its `nextDate` in the same mutation, and only if `nextDate` is still the date being handled. A retry, a late job, or a second phone finds it already moved.
 13. ✓ An hourly job posts automatic items, one date per mutation, oldest first, until it catches up. Each item runs on its own, so one that fails can't hold back the others, and it tries again the next hour. Saving an item also runs it, so one that starts today posts right away.
 
@@ -133,6 +133,8 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. Budgets with the same dates show a total together. It skips a sub-category's budget when its parent has one there. Periods count from `startDate`, both ways, so earlier ones show too. A budget is almost used up from nine tenths. It then waits in To do until its period ends.
 
+**Goals.** With an end date, what's left is split evenly over the months, counted from `plan.date`, the day the target or end date was last set. `plan.saved` is what it held then. Changing either starts the plan again, so an easier plan clears the To do row. A goal is behind when a month ends without its part, so a new one never starts behind. It's behind since the end of the first month that lacks its part, and stays in To do until it catches up.
+
 **To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough. A card shows from the day its statement closes until it's paid, even if that's weeks before it's due. To add a kind of row, follow the note at the top of [shared/todo.ts](../shared/todo.ts). An older Android build skips kinds it doesn't know.
 
 **Accounts too low.** For each cash or bank account, To do walks the next 7 days: overdue bills today, then bills with a set amount and automatic items on their dates. If the balance would end a day with something due below zero, it shows the most it would lack. Automatic income counts from its date. Income that asks first doesn't, because it may not come. Bills that vary and card payments don't count either, because their amount or account isn't known.
@@ -172,6 +174,7 @@ Two mutations on one account can't mix up its balance. Convex reruns one if the 
 - A budget's category never changes. Delete the budget and add another. Its period is a year at most.
 - Paying only the minimum keeps the card in To do, with the rest of the statement still to pay.
 - Money in a goal has left its bank account, as FEATURES.md says. So keep goals for money you really set aside.
+- To spend what a goal saved, take it out first. An empty goal can be archived from its screen. Until then, one with an end date still asks for money.
 - FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
 - In the CSV, text that starts like a formula gets a `'` in front, because spreadsheets would run it. Amounts stay plain numbers.
 - Nothing deletes accounts or categories yet. Archiving covers it, so rule 20 has no screen.
@@ -193,6 +196,8 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Any entry | Amounts above about ₱80 trillion can be off by a centavo | Nothing |
 | Any screen | One left open past midnight shows yesterday's period until you leave the app and come back | Come back to it |
 | Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
+| Goal | An Android build from before goals shows them under `Cash and debit`, and offers them for spending and income | Saving says to move the money out first. Update the app |
+| Goal | A create that's sent again after the goal was renamed adds a second one | Archive the extra one |
 | Any form | Saving with no connection, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
 | Recurring item | Deleting an automatic installment payment, or an older bill payment, doesn't add it back to `unbilled` | Add it again by hand |
 | Loan | Deleting a payment leaves its interest | Offer to delete both |

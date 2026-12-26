@@ -74,6 +74,9 @@ export async function adjust(
   if (!Number.isSafeInteger(balance) || account.type === "loan") {
     throw new ConvexError("Enter a valid amount");
   }
+  if (account.type === "goal") {
+    throw new ConvexError("Use a transfer to add or take out money");
+  }
   if ((await findSaved(ctx, userId, requestId)).length > 0) {
     return;
   }
@@ -201,9 +204,9 @@ async function unpay(
   }
 }
 
-/** Keeps each loan to one transfer, then repayments and write-offs of up to
- * that much, with a schedule that adds up to it. Otherwise what's owed, the
- * original amount, and due dates go wrong. */
+/** Keeps goals at ₱0 or more, and each loan to one transfer, then repayments
+ * and write-offs of up to that much, with a schedule that adds up to it.
+ * Otherwise what's owed, the original amount, and due dates go wrong. */
 export async function checkLoans(
   ctx: MutationCtx,
   changed: { accountId: Id<"accounts"> }[],
@@ -214,6 +217,7 @@ export async function checkLoans(
     [...ids].map(async (id) => {
       const loan = await ctx.db.get("accounts", id);
       if (loan?.type !== "loan") {
+        checkGoal(loan);
         return;
       }
       const [first, ...rest] = await ctx.db
@@ -254,6 +258,12 @@ export async function checkLoans(
       }
     })
   );
+}
+
+function checkGoal(account: Doc<"accounts"> | null) {
+  if (account?.type === "goal" && account.balance < 0) {
+    throw new ConvexError("That's more than the goal has");
+  }
 }
 
 // Changes a balance by `delta` at a row's place in its account's history. A
@@ -376,6 +386,9 @@ async function check(ctx: MutationCtx, userId: string, entry: Entry) {
     return;
   }
   const account = await getOwned(ctx, userId, "accounts", entry.accountId);
+  if (account.type === "goal") {
+    throw new ConvexError("Move the money out of the goal first");
+  }
   if (entry.loanId) {
     const loan = await getOwned(ctx, userId, "accounts", entry.loanId);
     const lent = loan.type === "loan" && loan.direction === "lent";

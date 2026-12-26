@@ -64,6 +64,11 @@ function RootStack() {
             options={{ title: "Edit budget" }}
           />
           <Stack.Screen
+            name="goals/index"
+            options={{ title: "Saving goals" }}
+          />
+          <Stack.Screen name="goals/new" options={{ title: "New goal" }} />
+          <Stack.Screen
             name="entry"
             options={{ animation: "fade_from_bottom", headerShown: false }}
           />

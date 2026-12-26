@@ -31,9 +31,10 @@ test("a card offers what's owed, once each, and no guess before the first statem
     minimum: number,
     ask = false
   ) =>
-    payChoices({ ...card, balance, card: { ask, full, minimum } }).map(
-      ({ label }) => label
-    );
+    payChoices(
+      { ...card, balance, card: { ask, full, minimum } },
+      "2027-01-10"
+    ).map(({ label }) => label);
   expect(labels(-90_000, 80_000, 5000)).toEqual([
     "Everything ₱900",
     "Statement ₱800",

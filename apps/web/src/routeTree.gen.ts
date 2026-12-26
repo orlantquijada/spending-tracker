@@ -21,6 +21,8 @@ import { Route as TabsTransactionsRouteImport } from './routes/_tabs/transaction
 import { Route as AccountsNewRouteImport } from './routes/accounts.new'
 import { Route as BudgetsIndexRouteImport } from './routes/budgets.index'
 import { Route as BudgetsNewRouteImport } from './routes/budgets.new'
+import { Route as GoalsIndexRouteImport } from './routes/goals.index'
+import { Route as GoalsNewRouteImport } from './routes/goals.new'
 import { Route as RecurringIndexRouteImport } from './routes/recurring.index'
 import { Route as RecurringNewRouteImport } from './routes/recurring.new'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -93,6 +95,16 @@ const BudgetsIndexRoute = BudgetsIndexRouteImport.update({
 const BudgetsNewRoute = BudgetsNewRouteImport.update({
   id: '/budgets/new',
   path: '/budgets/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoalsIndexRoute = GoalsIndexRouteImport.update({
+  id: '/goals/',
+  path: '/goals/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoalsNewRoute = GoalsNewRouteImport.update({
+  id: '/goals/new',
+  path: '/goals/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecurringIndexRoute = RecurringIndexRouteImport.update({
@@ -177,9 +189,11 @@ export interface FileRoutesByFullPath {
   '/transactions': typeof TabsTransactionsRoute
   '/accounts/new': typeof AccountsNewRoute
   '/budgets/new': typeof BudgetsNewRoute
+  '/goals/new': typeof GoalsNewRoute
   '/recurring/new': typeof RecurringNewRoute
   '/transactions/$id': typeof TransactionsIdRoute
   '/budgets/': typeof BudgetsIndexRoute
+  '/goals/': typeof GoalsIndexRoute
   '/recurring/': typeof RecurringIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
@@ -203,10 +217,12 @@ export interface FileRoutesByTo {
   '/transactions': typeof TabsTransactionsRoute
   '/accounts/new': typeof AccountsNewRoute
   '/budgets/new': typeof BudgetsNewRoute
+  '/goals/new': typeof GoalsNewRoute
   '/recurring/new': typeof RecurringNewRoute
   '/transactions/$id': typeof TransactionsIdRoute
   '/': typeof TabsIndexRoute
   '/budgets': typeof BudgetsIndexRoute
+  '/goals': typeof GoalsIndexRoute
   '/recurring': typeof RecurringIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
@@ -232,10 +248,12 @@ export interface FileRoutesById {
   '/_tabs/transactions': typeof TabsTransactionsRoute
   '/accounts/new': typeof AccountsNewRoute
   '/budgets/new': typeof BudgetsNewRoute
+  '/goals/new': typeof GoalsNewRoute
   '/recurring/new': typeof RecurringNewRoute
   '/transactions/$id': typeof TransactionsIdRoute
   '/_tabs/': typeof TabsIndexRoute
   '/budgets/': typeof BudgetsIndexRoute
+  '/goals/': typeof GoalsIndexRoute
   '/recurring/': typeof RecurringIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
@@ -262,9 +280,11 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/accounts/new'
     | '/budgets/new'
+    | '/goals/new'
     | '/recurring/new'
     | '/transactions/$id'
     | '/budgets/'
+    | '/goals/'
     | '/recurring/'
     | '/settings/'
     | '/accounts/$id/edit'
@@ -288,10 +308,12 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/accounts/new'
     | '/budgets/new'
+    | '/goals/new'
     | '/recurring/new'
     | '/transactions/$id'
     | '/'
     | '/budgets'
+    | '/goals'
     | '/recurring'
     | '/settings'
     | '/accounts/$id/edit'
@@ -316,10 +338,12 @@ export interface FileRouteTypes {
     | '/_tabs/transactions'
     | '/accounts/new'
     | '/budgets/new'
+    | '/goals/new'
     | '/recurring/new'
     | '/transactions/$id'
     | '/_tabs/'
     | '/budgets/'
+    | '/goals/'
     | '/recurring/'
     | '/settings/'
     | '/accounts/$id/edit'
@@ -341,9 +365,11 @@ export interface RootRouteChildren {
   TransferRoute: typeof TransferRoute
   AccountsNewRoute: typeof AccountsNewRoute
   BudgetsNewRoute: typeof BudgetsNewRoute
+  GoalsNewRoute: typeof GoalsNewRoute
   RecurringNewRoute: typeof RecurringNewRoute
   TransactionsIdRoute: typeof TransactionsIdRoute
   BudgetsIndexRoute: typeof BudgetsIndexRoute
+  GoalsIndexRoute: typeof GoalsIndexRoute
   RecurringIndexRoute: typeof RecurringIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   AccountsIdEditRoute: typeof AccountsIdEditRoute
@@ -442,6 +468,20 @@ declare module '@tanstack/react-router' {
       path: '/budgets/new'
       fullPath: '/budgets/new'
       preLoaderRoute: typeof BudgetsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/goals/': {
+      id: '/goals/'
+      path: '/goals'
+      fullPath: '/goals/'
+      preLoaderRoute: typeof GoalsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/goals/new': {
+      id: '/goals/new'
+      path: '/goals/new'
+      fullPath: '/goals/new'
+      preLoaderRoute: typeof GoalsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recurring/': {
@@ -570,9 +610,11 @@ const rootRouteChildren: RootRouteChildren = {
   TransferRoute: TransferRoute,
   AccountsNewRoute: AccountsNewRoute,
   BudgetsNewRoute: BudgetsNewRoute,
+  GoalsNewRoute: GoalsNewRoute,
   RecurringNewRoute: RecurringNewRoute,
   TransactionsIdRoute: TransactionsIdRoute,
   BudgetsIndexRoute: BudgetsIndexRoute,
+  GoalsIndexRoute: GoalsIndexRoute,
   RecurringIndexRoute: RecurringIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   AccountsIdEditRoute: AccountsIdEditRoute,

@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { AccountForm } from "@/components/account-form";
+import { GoalForm } from "@/components/goal-form";
 import { Page, useGoBack } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -9,6 +10,7 @@ import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { toAccountDraft } from "@/shared/accounts";
+import { toGoalDraft } from "@/shared/goals";
 import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/accounts/$id/edit")({
@@ -19,6 +21,7 @@ function EditAccount() {
   const { id } = Route.useParams();
   const goBack = useGoBack();
   const update = useMutation(api.accounts.update);
+  const updateGoal = useMutation(api.goals.update);
   const setArchived = useMutation(api.accounts.setArchived);
   const { pending, run } = useSubmit();
   const account = useAccounts()?.find(({ _id }) => _id === id);
@@ -31,27 +34,38 @@ function EditAccount() {
     }
   };
   return (
-    <Page title="Edit account">
-      <AccountForm
-        initial={toAccountDraft(account)}
-        onSave={(next) =>
-          save(() =>
-            update({
-              card:
-                next.type === "credit"
-                  ? {
-                      dueDay: next.dueDay,
-                      limit: next.limit,
-                      statementDay: next.statementDay,
-                    }
-                  : undefined,
-              id: account._id,
-              name: next.name,
-            })
-          )
-        }
-        pending={pending}
-      />
+    <Page title={account.type === "goal" ? "Edit goal" : "Edit account"}>
+      {account.type === "goal" ? (
+        <GoalForm
+          initial={toGoalDraft(account)}
+          onSave={(goal) =>
+            save(() => updateGoal({ ...goal, id: account._id }))
+          }
+          pending={pending}
+          saved={account.balance}
+        />
+      ) : (
+        <AccountForm
+          initial={toAccountDraft(account)}
+          onSave={(next) =>
+            save(() =>
+              update({
+                card:
+                  next.type === "credit"
+                    ? {
+                        dueDay: next.dueDay,
+                        limit: next.limit,
+                        statementDay: next.statementDay,
+                      }
+                    : undefined,
+                id: account._id,
+                name: next.name,
+              })
+            )
+          }
+          pending={pending}
+        />
+      )}
       {account.archived ? null : (
         <div {...stylex.props(styles.group)}>
           <Button

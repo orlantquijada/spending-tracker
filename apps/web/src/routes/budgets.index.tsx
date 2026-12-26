@@ -1,12 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { BudgetRow } from "@/components/budget-row";
+import { CategoryBadge } from "@/components/category-tile";
 import { Page } from "@/components/page";
+import { ProgressRow } from "@/components/progress-row";
 import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
+import { categoryColor } from "@/lib/category-color";
 import { useBudgets } from "@/lib/use-budgets";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod, groupBudgets } from "@/shared/budgets";
@@ -40,12 +42,18 @@ function Budgets() {
           </div>
           <List>
             {group.budgets.map((budget) => (
-              <BudgetRow
-                budget={budget}
+              <ProgressRow
+                badge={<CategoryBadge category={budget} />}
+                caption={`${formatPeso(budget.spent)} of ${formatPeso(budget.amount)}`}
+                color={categoryColor(budget.color)}
                 key={budget._id}
+                late={budgetState(budget).over}
+                name={budget.name}
                 onClick={() =>
                   navigate({ params: { id: budget._id }, to: "/budgets/$id" })
                 }
+                share={budgetState(budget).share}
+                text={budgetState(budget).text}
               />
             ))}
           </List>

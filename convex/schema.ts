@@ -61,6 +61,9 @@ export default defineSchema({
       v.object({
         ...account,
         endDate: v.optional(v.string()),
+        // Where its pace starts: when the target or end date was last set, and
+        // what was saved by then.
+        plan: v.optional(v.object({ date: v.string(), saved: v.number() })),
         target: v.number(),
         type: v.literal("goal"),
       }),

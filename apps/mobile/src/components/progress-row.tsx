@@ -1,43 +1,51 @@
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
-import { useCategoryColor } from "@/lib/category-color";
-import type { Budget } from "@/lib/use-budgets";
-import { budgetState } from "@/shared/budgets";
-import { formatPeso } from "@/shared/format";
-import { CategoryBadge } from "./category-tile";
 import { Row, RowText } from "./ui/list";
 import { Progress } from "./ui/progress";
 import { Text } from "./ui/text";
 
-/** A budget in a list: its category, what's left, and how much is used. */
-export function BudgetRow({
-  budget,
+/** A budget or goal in a list: how it's doing, and how much of it is used or
+ * saved. */
+export function ProgressRow({
+  badge,
+  caption,
+  color,
+  late,
+  name,
   onPress,
+  share,
+  text,
 }: {
-  budget: Budget;
+  badge: ReactNode;
+  caption: string;
+  color: string;
+  /** Turns the text red. */
+  late: boolean;
+  name: string;
   onPress: () => void;
+  share: number;
+  text: string;
 }) {
   const { theme } = useUnistyles();
-  const colorOf = useCategoryColor();
-  const { over, share, text } = budgetState(budget);
   return (
     <Row onPress={onPress}>
-      <CategoryBadge category={budget} />
+      {badge}
       <View style={styles.middle}>
         <View style={styles.line}>
-          <RowText title={budget.name} />
-          <Text numeric tone={over ? "destructive" : "default"}>
+          <RowText title={name} />
+          <Text numeric tone={late ? "destructive" : "default"}>
             {text}
           </Text>
         </View>
         <View style={styles.line}>
           <Progress
-            color={over ? theme.colors.destructive : colorOf(budget.color)}
+            color={late ? theme.colors.destructive : color}
             share={share}
           />
         </View>
         <Text numeric tone="muted" variant="caption">
-          {formatPeso(budget.spent)} of {formatPeso(budget.amount)}
+          {caption}
         </Text>
       </View>
     </Row>

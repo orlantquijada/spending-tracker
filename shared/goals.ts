@@ -1,0 +1,186 @@
+import { monthsSince, nextRepeat } from "./dates";
+import {
+  dayBefore,
+  formatDate,
+  formatPeso,
+  parsePeso,
+  toTyped,
+} from "./format";
+
+// How saving goals are doing, and the goal form's draft. A goal is an account,
+// so its balance is what's saved.
+
+/** Where an even pace starts: the day the target or end date was last set, and
+ * what was saved by then. */
+interface Plan {
+  date: string;
+  saved: number;
+}
+
+interface Goal {
+  balance: number;
+  endDate?: string;
+  plan?: Plan;
+  target: number;
+}
+
+/** How a goal is doing. With an end date, what's left is split evenly over the
+ * months until then. It's `behind` when a month ends without its part, so a new
+ * goal never starts behind. */
+export function goalState(goal: Goal, today: string) {
+  const { balance, target } = goal;
+  const done = balance >= target;
+  const pace = done ? undefined : paceOf(goal, today);
+  const behind = pace && pace.short > 0 ? pace : undefined;
+  const brief = briefText(target - balance, behind?.short);
+  return {
+    /** What to add to catch up, and since when. */
+    behind,
+    /** For a list. */
+    brief,
+    /** What to add by the end of this month of the plan. */
+    next: pace?.next ?? 0,
+    /** How much of it is saved, from 0 to 1. */
+    share: Math.min(1, Math.max(0, balance / target)),
+    text: pace && !behind ? nextText(pace, today) : brief,
+  };
+}
+
+function briefText(left: number, short?: number) {
+  if (left <= 0) {
+    return "Reached";
+  }
+  return short ? `${formatPeso(short)} behind` : `${formatPeso(left)} to go`;
+}
+
+const nextText = ({ next, to }: { next: number; to: string }, today: string) =>
+  next > 0 ? `Add ${formatPeso(next)} by ${formatDate(to, today)}` : "On track";
+
+function paceOf({ balance, endDate, plan, target }: Goal, today: string) {
+  if (!(endDate && plan)) {
+    return;
+  }
+  const { date } = plan;
+  const months = Math.max(1, monthsSince(date, dayBefore(endDate)) + 1);
+  // How many ended. The last one ends on the end date.
+  const passed =
+    today > endDate
+      ? months
+      : Math.min(months - 1, Math.max(0, monthsSince(date, today)));
+  const coming = Math.min(months, passed + 1);
+  const endOf = (month: number) =>
+    month === months
+      ? endDate
+      : dayBefore(nextRepeat(date, { count: month, unit: "month" }, date));
+  const start = Math.min(plan.saved, target);
+  const lacking = (month: number) =>
+    start + Math.ceil(((target - start) * month) / months) - balance;
+  let missed = 1;
+  while (missed < passed && lacking(missed) <= 0) {
+    missed += 1;
+  }
+  return {
+    /** What to add by `to`. */
+    next: lacking(coming),
+    /** What the months that ended still lack. */
+    short: passed > 0 ? lacking(passed) : 0,
+    /** The end of the first month that lacks its part. */
+    since: endOf(missed),
+    to: endOf(coming),
+  };
+}
+
+/** Home's one line about all the goals. */
+export function goalsText(goals: Goal[], today: string) {
+  if (goals.length === 0) {
+    return { late: false, text: "Save up for something" };
+  }
+  const behind = goals.filter((goal) => goalState(goal, today).behind).length;
+  const sum = (of: (goal: Goal) => number) =>
+    formatPeso(goals.reduce((all, goal) => all + of(goal), 0));
+  return behind > 0
+    ? { late: true, text: `${behind} behind` }
+    : {
+        late: false,
+        text: `${sum(({ balance }) => balance)} of ${sum(({ target }) => target)} saved`,
+      };
+}
+
+/** The goals among someone's open accounts. */
+export const openGoals = <T extends { archived: boolean; type: string }>(
+  accounts: T[]
+) =>
+  accounts.filter(
+    (account): account is Extract<T, { type: "goal" }> =>
+      account.type === "goal" && !account.archived
+  );
+
+/** "of ₱50,000 by Dec 31". */
+export const targetText = (
+  { endDate, target }: { endDate?: string; target: number },
+  today: string
+) =>
+  `of ${formatPeso(target)}${endDate ? ` by ${formatDate(endDate, today)}` : ""}`;
+
+export const ENDS = [
+  { label: "None", value: "none" },
+  { label: "By a date", value: "date" },
+] as const;
+
+/** The end date to start from. */
+export const inAYear = (today: string) =>
+  nextRepeat(today, { count: 12, unit: "month" }, today);
+
+/** What the goal form holds while someone types. */
+export interface GoalDraft {
+  endDate?: string;
+  name: string;
+  target: string;
+}
+
+export const EMPTY_GOAL: GoalDraft = { name: "", target: "" };
+
+/** A goal as its form would show it. */
+export const toGoalDraft = ({
+  endDate,
+  name,
+  target,
+}: {
+  endDate?: string;
+  name: string;
+  target: number;
+}): GoalDraft => ({ endDate, name, target: toTyped(target) });
+
+/** What the draft would save, or undefined while something is missing. */
+export function readGoal({ endDate, name, target: typed }: GoalDraft) {
+  const target = parsePeso(typed);
+  return name.trim() && target && target > 0
+    ? { endDate, name: name.trim(), target }
+    : undefined;
+}
+
+/** What reaching a draft in time takes, from today. Nothing until its target or
+ * end date changes, because a new name keeps the pace. */
+export function paceText(
+  draft: GoalDraft,
+  initial: GoalDraft,
+  saved: number,
+  today: string
+) {
+  const goal = readGoal({ ...draft, name: "Goal" });
+  const before = readGoal(initial);
+  if (
+    !goal ||
+    (goal.target === before?.target && goal.endDate === before.endDate)
+  ) {
+    return;
+  }
+  const plan = { date: today, saved };
+  const pace = paceOf({ ...goal, balance: saved, plan }, today);
+  if (!pace || pace.next <= 0) {
+    return;
+  }
+  return pace.to === goal.endDate
+    ? `Add ${formatPeso(pace.next)} by ${formatDate(pace.to, today)}.`
+    : `Add ${formatPeso(pace.next)} a month to reach it in time.`;
+}

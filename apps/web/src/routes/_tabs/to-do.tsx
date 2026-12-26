@@ -51,8 +51,8 @@ function ToDo() {
       {rows?.length === 0 ? (
         <div {...stylex.props(styles.empty)}>
           <Text as="p" tone="muted" variant="small">
-            Nothing to do. Bills, cards to pay, and budgets running out show
-            here.
+            Nothing to do. Bills, cards to pay, budgets running out, and goals
+            falling behind show here.
           </Text>
         </div>
       ) : null}
@@ -75,7 +75,7 @@ function useOpen() {
     } else if (row.type === "card" && row.ask) {
       navigate({ params: { id: row.accountId }, to: "/accounts/$id" });
     } else {
-      const amount = row.type === "low" ? row.short : undefined;
+      const amount = "short" in row ? row.short : undefined;
       navigate({ search: { amount, to: row.accountId }, to: "/transfer" });
     }
   };
@@ -85,7 +85,7 @@ function Badge({ row }: { row: TodoRow }) {
   return row.type === "bill" || row.type === "budget" ? (
     <CategoryBadge category={row} />
   ) : (
-    <AccountBadge type={row.type === "low" ? row.accountType : "credit"} />
+    <AccountBadge type={"accountType" in row ? row.accountType : "credit"} />
   );
 }
 

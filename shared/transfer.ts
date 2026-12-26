@@ -1,6 +1,8 @@
+import { isEveryday } from "./accounts";
 import type { BaseDraft } from "./entry";
 import { useDraft } from "./entry";
 import { formatPeso, toTyped } from "./format";
+import { goalState } from "./goals";
 
 // The transfer form's state, the same on both apps. Paying a card is a transfer
 // to it.
@@ -10,6 +12,10 @@ interface Account {
   archived: boolean;
   balance: number;
   card?: { ask: boolean; full: number; minimum: number };
+  /** On a goal, with `endDate` and `plan`. */
+  endDate?: string;
+  plan?: { date: string; saved: number };
+  target?: number;
   type: string;
 }
 
@@ -39,22 +45,36 @@ export function toTransferDraft<A>(row: {
   };
 }
 
-/** The amounts people usually pay on a card, largest first. */
-export function payChoices({ balance, card }: Account) {
-  const choices = [
-    { amount: 0 - balance, label: "Everything" },
-    { amount: card && !card.ask ? card.full : 0, label: "Statement" },
-    { amount: card?.minimum ?? 0, label: "Minimum" },
-  ];
-  return choices
+/** The amounts people usually pay on a card or add to a goal, largest first. */
+export function payChoices(account: Account, today: string) {
+  return usualAmounts(account, today)
     .filter(
-      ({ amount }, i) =>
-        amount > 0 && choices.findIndex((c) => c.amount === amount) === i
+      ({ amount }, i, all) =>
+        amount > 0 && all.findIndex((c) => c.amount === amount) === i
     )
     .map(({ amount, label }) => ({
       label: `${label} ${formatPeso(amount)}`,
       typed: toTyped(amount),
     }));
+}
+
+function usualAmounts({ target, ...account }: Account, today: string) {
+  const { balance, card, type } = account;
+  if (target !== undefined) {
+    const { behind, next } = goalState({ ...account, target }, today);
+    return [
+      { amount: target - balance, label: "The rest" },
+      { amount: next, label: "This month" },
+      { amount: behind?.short ?? 0, label: "Catch up" },
+    ];
+  }
+  return type === "credit"
+    ? [
+        { amount: 0 - balance, label: "Everything" },
+        { amount: card && !card.ask ? card.full : 0, label: "Statement" },
+        { amount: card?.minimum ?? 0, label: "Minimum" },
+      ]
+    : [];
 }
 
 /** What to type first: the amount asked for, or a card's statement. */
@@ -79,9 +99,13 @@ export function useTransfer<A extends Account>({
   const form = useDraft(initial, today);
   const { amount, date, draft } = form;
   const openAccounts = accounts.filter(({ archived }) => !archived);
-  // Money rarely leaves a card, so start from the last bank or cash used.
+  // Money rarely leaves a card or a goal, so start from the last bank or cash
+  // used.
   const sources = openAccounts.filter(
-    ({ _id, type }) => type !== "credit" && _id !== draft.to
+    (account) =>
+      account.type !== "credit" &&
+      isEveryday(account) &&
+      account._id !== draft.to
   );
   const from =
     accounts.find(({ _id }) => _id === draft.from) ??
@@ -90,9 +114,8 @@ export function useTransfer<A extends Account>({
   const to = accounts.find(({ _id }) => _id === draft.to);
   return {
     ...form,
-    /** Only for a new payment. A saved one already lowered what's owed. */
-    choices:
-      to?.type === "credit" && initial.date === undefined ? payChoices(to) : [],
+    /** Only for a new one. A saved one already changed the balance. */
+    choices: to && initial.date === undefined ? payChoices(to, today) : [],
     /** What to save, or undefined while something is missing. */
     entry:
       from && to && from !== to && amount !== undefined && amount > 0

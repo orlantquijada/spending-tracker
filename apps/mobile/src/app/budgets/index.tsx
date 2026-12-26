@@ -1,12 +1,14 @@
 import { router, Stack } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { BudgetRow } from "@/components/budget-row";
+import { CategoryBadge } from "@/components/category-tile";
+import { ProgressRow } from "@/components/progress-row";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
+import { useCategoryColor } from "@/lib/category-color";
 import { useBudgets } from "@/lib/use-budgets";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod, groupBudgets } from "@/shared/budgets";
@@ -16,6 +18,7 @@ const add = () => router.push("/budgets/new");
 
 export default function BudgetsScreen() {
   const today = useToday();
+  const colorOf = useCategoryColor();
   const budgets = useBudgets();
   return (
     <Screen>
@@ -40,15 +43,21 @@ export default function BudgetsScreen() {
           </View>
           <List>
             {group.budgets.map((budget) => (
-              <BudgetRow
-                budget={budget}
+              <ProgressRow
+                badge={<CategoryBadge category={budget} />}
+                caption={`${formatPeso(budget.spent)} of ${formatPeso(budget.amount)}`}
+                color={colorOf(budget.color)}
                 key={budget._id}
+                late={budgetState(budget).over}
+                name={budget.name}
                 onPress={() =>
                   router.push({
                     params: { id: budget._id },
                     pathname: "/budgets/[id]",
                   })
                 }
+                share={budgetState(budget).share}
+                text={budgetState(budget).text}
               />
             ))}
           </List>

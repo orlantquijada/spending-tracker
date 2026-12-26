@@ -32,7 +32,7 @@ Two agents can work side by side, one on each list. Each list goes in order.
 - [x] CSV export
 - [x] Calendar and stats
 - [x] Budgets
-- [ ] Saving goals
+- [x] Saving goals
 
 ## Accounts and keys
 

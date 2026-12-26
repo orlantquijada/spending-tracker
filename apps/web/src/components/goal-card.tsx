@@ -1,0 +1,95 @@
+import * as stylex from "@stylexjs/stylex";
+import { useNavigate } from "@tanstack/react-router";
+import { useMutation } from "convex/react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Text } from "@/components/ui/text";
+import { api } from "@/convex/_generated/api";
+import type { Account } from "@/lib/use-accounts";
+import { useSubmit } from "@/lib/use-submit";
+import { useToday } from "@/lib/use-today";
+import { formatPeso } from "@/shared/format";
+import { goalState, targetText } from "@/shared/goals";
+import { colors, layout } from "@/styles/tokens.stylex";
+
+/** What's saved toward a goal, and the ways to move money in and out. */
+export function GoalCard({
+  goal,
+}: {
+  goal: Extract<Account, { type: "goal" }>;
+}) {
+  const { _id: id, archived, balance } = goal;
+  const navigate = useNavigate();
+  const today = useToday();
+  const setArchived = useMutation(api.accounts.setArchived);
+  const { pending, run } = useSubmit();
+  const { behind, share, text } = goalState(goal, today);
+  const late = !archived && behind !== undefined;
+  return (
+    <section {...stylex.props(styles.card)}>
+      <Text tone="muted" variant="label">
+        Saved
+      </Text>
+      <Text as="p" numeric variant="title">
+        {formatPeso(balance)}
+      </Text>
+      <Progress
+        color={late ? colors.destructive : colors.accent}
+        share={share}
+        thick
+      />
+      <Text as="p" numeric tone="muted" variant="small">
+        {targetText(goal, today)}
+      </Text>
+      {archived ? null : (
+        <Text numeric tone={late ? "destructive" : "default"}>
+          {text}
+        </Text>
+      )}
+      <div {...stylex.props(styles.actions)}>
+        {archived ? null : (
+          <Button
+            onClick={() => navigate({ search: { to: id }, to: "/transfer" })}
+            variant="secondary"
+          >
+            Add money
+          </Button>
+        )}
+        {balance === 0 ? (
+          <Button
+            loading={pending}
+            onClick={() => run(() => setArchived({ archived: !archived, id }))}
+            variant="secondary"
+          >
+            {archived ? "Restore goal" : "Archive"}
+          </Button>
+        ) : (
+          <Button
+            onClick={() => navigate({ search: { from: id }, to: "/transfer" })}
+            variant="secondary"
+          >
+            Take out
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const styles = stylex.create({
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: layout.spaceSmall,
+    marginTop: layout.spaceSmall,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: layout.radiusTile,
+    display: "flex",
+    flexDirection: "column",
+    gap: layout.spaceSmall,
+    overflowWrap: "anywhere",
+    padding: layout.spaceMedium,
+  },
+});

@@ -18,6 +18,7 @@ import { budgetsText } from "@/shared/budgets";
 import { topLevel } from "@/shared/categories";
 import { isDate } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
+import { goalsText, openGoals } from "@/shared/goals";
 import type { By } from "@/shared/summary";
 import { groupSums } from "@/shared/summary";
 import { layout } from "@/styles/tokens.stylex";
@@ -147,10 +148,13 @@ function Home() {
   );
 }
 
-/** The way into budgets, with how they're doing now. */
+/** The ways into budgets and goals, with how they're doing now. */
 function Planning() {
   const navigate = useNavigate();
+  const today = useToday();
   const budgets = useBudgets();
+  const accounts = useAccounts();
+  const goals = goalsText(openGoals(accounts ?? []), today);
   const { late, text } = budgetsText(budgets ?? []);
   return (
     <List>
@@ -160,6 +164,15 @@ function Planning() {
           detail={budgets ? text : "\u00A0"}
           late={late}
           title="Budgets"
+        />
+        <ChevronRight aria-hidden size={18} />
+      </Row>
+      <Row onClick={() => navigate({ to: "/goals" })}>
+        <AccountBadge type="goal" />
+        <RowText
+          detail={accounts ? goals.text : "\u00A0"}
+          late={goals.late}
+          title="Saving goals"
         />
         <ChevronRight aria-hidden size={18} />
       </Row>

@@ -12,6 +12,7 @@ What people can do in the app, how they get there, and what proves it works. Rea
 - [Transactions](transactions.md)
 - [Stats](stats.md)
 - [Budgets](budgets.md)
+- [Saving goals](goals.md)
 - [Categories](categories.md)
 - [Settings](settings.md)
 

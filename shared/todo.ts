@@ -31,6 +31,16 @@ export interface BudgetTodo<Id = string> extends Shared {
   type: "budget";
 }
 
+/** A goal that's behind. Its date is when that money was due. */
+export interface GoalTodo<Id = string> extends Shared {
+  accountId: Id;
+  accountType: "goal";
+  name: string;
+  /** What to add to catch up. */
+  short: number;
+  type: "goal";
+}
+
 /** A recurring item that asks first. */
 export interface BillTodo extends Shared {
   /** Missing when it varies. */
@@ -53,7 +63,11 @@ export interface LowTodo<Id = string> extends Shared {
 }
 
 export type Todo<AccountId = string, BudgetId = string> =
-  BillTodo | BudgetTodo<BudgetId> | CardTodo<AccountId> | LowTodo<AccountId>;
+  | BillTodo
+  | BudgetTodo<BudgetId>
+  | CardTodo<AccountId>
+  | GoalTodo<AccountId>
+  | LowTodo<AccountId>;
 
 interface Words {
   amount?: number;
@@ -107,6 +121,13 @@ function describe(row: Todo, today: string): Words | undefined {
         title: row.name,
       };
     }
+    case "goal":
+      return {
+        amount: row.short,
+        detail: `Behind since ${formatDate(row.date, today)}`,
+        late: true,
+        title: row.name,
+      };
     default:
       return;
   }

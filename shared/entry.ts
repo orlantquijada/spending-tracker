@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isEveryday } from "./accounts";
 import { subsOf } from "./categories";
 import { toTyped } from "./format";
 import { evaluate } from "./keypad";
@@ -80,7 +81,9 @@ export function useEntry<A extends Account, C extends Category>({
 }) {
   const form = useDraft(initial, today);
   const { amount, date, draft } = form;
-  const open = accounts.filter(({ archived }) => !archived);
+  const open = accounts.filter(
+    (choice) => !choice.archived && isEveryday(choice)
+  );
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   // Income rarely goes to a card, so start from the last bank or cash used.
   const usual =

@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { budgetState } from "../shared/budgets";
 import { isDate, nextRepeat } from "../shared/dates";
+import { goalState, openGoals } from "../shared/goals";
 import { dueAmount, isActive, upcoming } from "../shared/recurring";
 import type { Todo } from "../shared/todo";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -41,6 +42,7 @@ export const list = query({
       ...cards(accounts),
       ...bills(recurring, categories, until),
       ...budgets(await listBudgets(ctx, userId, day)),
+      ...goals(accounts, day),
     ];
     return rows.sort((a, b) => a.date.localeCompare(b.date));
   },
@@ -178,6 +180,26 @@ const budgets = (all: Awaited<ReturnType<typeof listBudgets>>): Row[] =>
             name,
             spent,
             type: "budget",
+          },
+        ]
+      : [];
+  });
+
+/** Goals that are behind, until they catch up or their plan changes. */
+const goals = (accounts: Accounts, day: string): Row[] =>
+  openGoals(accounts).flatMap((goal) => {
+    const { behind } = goalState(goal, day);
+    const { _id: accountId, name } = goal;
+    return behind
+      ? [
+          {
+            accountId,
+            accountType: "goal",
+            date: behind.since,
+            key: accountId,
+            name,
+            short: behind.short,
+            type: "goal",
           },
         ]
       : [];
