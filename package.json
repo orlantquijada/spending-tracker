@@ -18,6 +18,7 @@
   },
   "scripts": {
     "check": "ultracite check",
+    "deploy": "convex deploy --cmd 'bun run --cwd apps/web build' --cmd-url-env-var-name VITE_CONVEX_URL",
     "dev": "bun run --cwd apps/mobile start",
     "dev:backend": "convex dev",
     "dev:web": "bun run --cwd apps/web dev",

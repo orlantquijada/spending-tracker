@@ -5,7 +5,8 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 ## 0. Setup
 
 - [x] Repo, checks, and both apps with a sign-in screen
-- [ ] Accounts and keys (below)
+- [x] Clerk, Convex, and Cloudflare (below)
+- [ ] Production sign-in (below)
 - [ ] Database schema, reviewed by the council, in `convex/schema.ts` and `docs/SCHEMA.md`
 
 ## 1. First version
@@ -29,12 +30,22 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 
 ## Accounts and keys
 
-Orlan does these once. Keys go in `.env.local` files, which Git ignores.
+| Service | What it does | Where |
+|---|---|---|
+| Clerk | Google sign-in | "Spending Tracker" app, development instance |
+| Convex | Database and server functions | `spending-tracker` project: dev is `hearty-robin-360`, production is `proper-toad-871` |
+| Cloudflare Pages | Hosts the web app | `spending-tracker` project |
 
-1. **Clerk:** create an app at <https://dashboard.clerk.com> with Google as the only sign-in method. Then turn on the Convex integration. Copy the publishable key and the Frontend API URL.
-2. **Convex:** run `bun run dev:backend` and create a project named `spending-tracker`. It stops until the next step is done.
-3. **Connect them:** run `bunx convex env set CLERK_JWT_ISSUER_DOMAIN <Frontend API URL>`, then start `bun run dev:backend` again.
-4. **App keys:** create `apps/web/.env.local` and `apps/mobile/.env.local` from [.env.example](../.env.example).
-5. **Check:** run `bun run dev:web` and sign in. The page says "Connected".
+**On a new machine:** run `bun run dev:backend` to pick the existing Convex project. Then create `apps/web/.env.local` and `apps/mobile/.env.local` from [.env.example](../.env.example). The Clerk publishable key is public, and neither app uses its secret key.
 
-Google sign-in on Android also needs its own setup in Clerk and Google Cloud. Do that with the first Android build, because it needs the app's signing fingerprint.
+**Deploys:** every push to `main` runs `bun run deploy` on Cloudflare. It updates Convex production, then builds the web app against it. Preview deploys stay off, because they would push unmerged code to production.
+
+**Cloudflare settings:** `CONVEX_DEPLOY_KEY` (secret), `VITE_CLERK_PUBLISHABLE_KEY`, `BUN_VERSION`, and `NODE_VERSION`. The output folder is `apps/web/dist`.
+
+### Before other people sign in
+
+Clerk's development instance is for testing. Records belong to a Clerk user ID, so switching instances later would hide everyone's data. Do this before anyone logs real spending:
+
+- [ ] Clerk production instance on our own domain, with its DNS records
+- [ ] Google sign-in keys for that instance
+- [ ] Android's signing fingerprint in Clerk and Google Cloud, with the first Android build
