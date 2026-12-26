@@ -16,7 +16,7 @@ import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { hideAsync, preventAutoHideAsync } from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import type { PropsWithChildren } from "react";
-import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { env } from "@/env";
 import { Toaster } from "./ui/toast";
@@ -24,9 +24,10 @@ import { Toaster } from "./ui/toast";
 const convex = new ConvexReactClient(env.EXPO_PUBLIC_CONVEX_URL, {
   unsavedChangesWarning: false,
 });
-preventAutoHideAsync().catch(() => {
+const ignore = () => {
   /* The splash may already be hidden during a reload. */
-});
+};
+preventAutoHideAsync().catch(ignore);
 
 export function Providers({ children }: PropsWithChildren) {
   const [loaded, error] = useFonts({
@@ -36,17 +37,8 @@ export function Providers({ children }: PropsWithChildren) {
     Nunito_500Medium,
     Nunito_600SemiBold,
   });
-  useEffect(() => {
-    if (loaded || error) {
-      hideAsync().catch(() => {
-        /* The splash may already be hidden during a reload. */
-      });
-    }
-  }, [loaded, error]);
-  if (error) {
-    throw error;
-  }
-  if (!loaded) {
+  // A font that fails falls back to the phone's own.
+  if (!(loaded || error)) {
     return null;
   }
   return (
@@ -58,10 +50,14 @@ export function Providers({ children }: PropsWithChildren) {
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
         <KeyboardProvider>
           <StatusBar style="auto" />
-          {children}
-          <Toaster />
+          <View onLayout={() => hideAsync().catch(ignore)} style={styles.app}>
+            {children}
+            <Toaster />
+          </View>
         </KeyboardProvider>
       </ConvexProviderWithClerk>
     </ClerkProvider>
   );
 }
+
+const styles = StyleSheet.create({ app: { flex: 1 } });

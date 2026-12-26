@@ -6,12 +6,11 @@ import {
   Outlet,
   useRouterState,
 } from "@tanstack/react-router";
-import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { Toaster } from "@/components/ui/toast";
-import { api } from "@/convex/_generated/api";
+import { useStarter } from "@/shared/use-starter";
 import { colors, fonts } from "@/styles/tokens.stylex";
 
 export const Route = createRootRoute({ component: Root });
@@ -50,14 +49,7 @@ function Root() {
 }
 
 function SignedIn() {
-  const categories = useQuery(api.categories.list);
-  const ensureStarter = useMutation(api.categories.ensureStarter);
-  const isNew = categories?.length === 0;
-  useEffect(() => {
-    if (isNew) {
-      ensureStarter();
-    }
-  }, [isNew, ensureStarter]);
+  useStarter();
   return <Outlet />;
 }
 

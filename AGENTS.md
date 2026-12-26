@@ -24,6 +24,8 @@ Orlan is hands-off here. A handful of people use the app.
 - Transaction dates are `"YYYY-MM-DD"` strings in Asia/Manila, not timestamps.
 - Android only: no `.ios.tsx` files. iPhone users get the web app.
 - Web is one phone-width column. No desktop layout.
+- No effects or timers. Lint allows them only in the files listed in the last override in `biome.jsonc`. Add a file there only when nothing else works, never a `biome-ignore`.
+- When Orlan corrects a repeated mistake, block it with a lint rule or check if one can catch it. Write a rule here only if none can.
 - Copy Spending Tracker's layout and flow, never its name, icons, or artwork.
 
 ## Tests
