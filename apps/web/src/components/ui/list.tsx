@@ -1,0 +1,109 @@
+import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
+import { colors, layout, text } from "@/styles/tokens.stylex";
+
+/** Rows on one card, with a line between them. */
+export function List({ children }: { children: ReactNode }) {
+  return <div {...stylex.props(styles.list)}>{children}</div>;
+}
+
+/** A row that does something when tapped. */
+export function Row({
+  children,
+  expanded,
+  onClick,
+}: {
+  children: ReactNode;
+  /** For a row that opens more under it. */
+  expanded?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      aria-expanded={expanded}
+      onClick={onClick}
+      type="button"
+      {...stylex.props(styles.row, styles.button)}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A row that only shows something, or holds its own controls. */
+export function PlainRow({ children }: { children: ReactNode }) {
+  return <div {...stylex.props(styles.row)}>{children}</div>;
+}
+
+/** The middle of a row: a title over a detail, cut off when too long. */
+export function RowText({
+  detail,
+  title,
+}: {
+  detail?: ReactNode;
+  title: ReactNode;
+}) {
+  return (
+    <span {...stylex.props(styles.text)}>
+      <span {...stylex.props(styles.line)}>{title}</span>
+      {detail ? (
+        <span {...stylex.props(styles.line, styles.detail)}>{detail}</span>
+      ) : null}
+    </span>
+  );
+}
+
+const HOVER = "@media (hover: hover)";
+
+const styles = stylex.create({
+  button: {
+    backgroundColor: {
+      ":active": colors.muted,
+      ":hover": { default: null, [HOVER]: colors.muted },
+      default: "transparent",
+    },
+    cursor: "pointer",
+    outlineColor: colors.ring,
+    outlineOffset: -2,
+    outlineStyle: { ":focus-visible": "solid", default: "none" },
+    outlineWidth: 2,
+  },
+  detail: {
+    color: colors.mutedForeground,
+    fontSize: text.smallSize,
+    lineHeight: text.smallLine,
+  },
+  line: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  list: {
+    backgroundColor: colors.card,
+    borderRadius: layout.radiusTile,
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
+  },
+  row: {
+    alignItems: "center",
+    borderStyle: "none",
+    borderTopColor: colors.border,
+    borderTopStyle: { ":first-child": "none", default: "solid" },
+    borderTopWidth: 1,
+    color: colors.foreground,
+    display: "flex",
+    gap: 12,
+    minHeight: 60,
+    paddingBlock: 10,
+    paddingInline: layout.spaceMedium,
+    textAlign: "start",
+    width: "100%",
+  },
+  text: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    minWidth: 0,
+  },
+});

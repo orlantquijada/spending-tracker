@@ -37,6 +37,7 @@ export function generateTokens() {
     controlHeight: `${layout.controlHeight.default}px`,
     controlHeightLg: `${layout.controlHeight.lg}px`,
     radius: `${layout.radius}px`,
+    radiusTile: `${layout.radiusTile}px`,
     spaceLarge: `${layout.spacing.large}px`,
     spaceMedium: `${layout.spacing.medium}px`,
     spaceSmall: `${layout.spacing.small}px`,

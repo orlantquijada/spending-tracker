@@ -1,0 +1,22 @@
+import { colors } from "@/styles/tokens.stylex";
+
+const palette = [
+  colors.category0,
+  colors.category1,
+  colors.category2,
+  colors.category3,
+  colors.category4,
+  colors.category5,
+  colors.category6,
+  colors.category7,
+  colors.category8,
+  colors.category9,
+  colors.category10,
+  colors.category11,
+];
+
+export const categoryColor = (color: number) => palette[color] ?? palette[11];
+
+/** A see-through step of a color, for tile backgrounds and fills. */
+export const tint = (color: string, percent: number) =>
+  `color-mix(in srgb, ${color} ${percent}%, transparent)`;

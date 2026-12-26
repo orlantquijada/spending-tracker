@@ -37,6 +37,11 @@ video {
   max-width: 100%;
 }
 
+/* Long text beside an icon must not squash it. */
+svg {
+  flex-shrink: 0;
+}
+
 button,
 input,
 select,

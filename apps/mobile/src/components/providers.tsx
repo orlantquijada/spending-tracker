@@ -17,7 +17,9 @@ import { hideAsync, preventAutoHideAsync } from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import type { PropsWithChildren } from "react";
 import { useEffect } from "react";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { env } from "@/env";
+import { Toaster } from "./ui/toast";
 
 const convex = new ConvexReactClient(env.EXPO_PUBLIC_CONVEX_URL, {
   unsavedChangesWarning: false,
@@ -54,8 +56,11 @@ export function Providers({ children }: PropsWithChildren) {
       tokenCache={tokenCache}
     >
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-        <StatusBar style="auto" />
-        {children}
+        <KeyboardProvider>
+          <StatusBar style="auto" />
+          {children}
+          <Toaster />
+        </KeyboardProvider>
       </ConvexProviderWithClerk>
     </ClerkProvider>
   );
