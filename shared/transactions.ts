@@ -131,3 +131,17 @@ function showsTransfer(row: ListRow, accounts: Side[]) {
 /** What a day's spending and income come to. Transfers don't count. */
 export const dayTotal = (rows: ListRow[]) =>
   rows.reduce((sum, row) => ("categoryId" in row ? sum + row.amount : sum), 0);
+
+/** What deleting a transaction does, for its confirmation. */
+export function deleteText(
+  kind: "payment" | "transaction" | "transfer",
+  bill: boolean
+) {
+  if (kind === "payment") {
+    return "The loan is owed this money again. Any interest saved with it goes too.";
+  }
+  if (kind === "transfer") {
+    return "Both accounts go back to what they were without it.";
+  }
+  return `The account's balance goes back to what it was without it.${bill ? " A bill's latest payment also returns it to To do." : ""}`;
+}

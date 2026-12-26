@@ -247,18 +247,9 @@ export async function checkLoans(
         );
       }
       if (loan.balance * sign < 0) {
-        throw new ConvexError("That's more than what's owed");
+        throw new ConvexError("Payments can't be more than the loan");
       }
-      const { schedule } = loan;
-      if (
-        schedule.length > 0 &&
-        (schedule.some(
-          ({ amount, date }) =>
-            !(Number.isSafeInteger(amount) && amount > 0 && isDate(date))
-        ) ||
-          schedule.reduce((sum, { amount }) => sum + amount, 0) !==
-            first.amount * sign)
-      ) {
+      if (!fits(loan.schedule, first.amount * sign)) {
         throw new ConvexError("The schedule must add up to the loan");
       }
     })
@@ -270,6 +261,15 @@ function checkGoal(account: Doc<"accounts"> | null) {
     throw new ConvexError("That's more than the goal has");
   }
 }
+
+/** Whether a schedule is empty, or adds up to the loan. */
+const fits = (schedule: { amount: number; date: string }[], total: number) =>
+  schedule.length === 0 ||
+  (schedule.every(
+    ({ amount, date }) =>
+      Number.isSafeInteger(amount) && amount > 0 && isDate(date)
+  ) &&
+    schedule.reduce((sum, { amount }) => sum + amount, 0) === total);
 
 // Changes a balance by `delta` at a row's place in its account's history. A
 // later adjustment already matched the real balance, so it takes the change

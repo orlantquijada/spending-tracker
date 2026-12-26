@@ -58,9 +58,7 @@ export function peopleIn<T extends Loan>(loans: T[], today: string) {
       // The loan that asks first speaks for the rest.
       const [first] = states
         .filter(({ due }) => due)
-        .sort((a, b) =>
-          (a.due?.date ?? "").localeCompare(b.due?.date ?? "")
-        );
+        .sort((a, b) => (a.due?.date ?? "").localeCompare(b.due?.date ?? ""));
       const settled = states.every(({ owed }) => owed === 0);
       return {
         late: first?.late ?? false,
@@ -113,6 +111,49 @@ export function loanTitle(
   );
 }
 
+/** "₱10,000 lent Dec 15 from BPI". */
+export function originText(
+  loan: {
+    direction: Direction;
+    start?: { accountId: string; amount: number; date: string };
+  },
+  accounts: { _id: string; name: string }[],
+  today: string
+) {
+  if (!loan.start) {
+    return;
+  }
+  const { accountId, amount, date } = loan.start;
+  const how = loan.direction === "lent" ? ["lent", "from"] : ["borrowed", "to"];
+  const name = accounts.find(({ _id }) => _id === accountId)?.name;
+  return `${formatPeso(amount)} ${how[0]} ${formatDate(date, today)} ${how[1]} ${name}`;
+}
+
+/** Each due date, soonest first, and how much of it is paid. */
+export function scheduleRows(
+  { balance, schedule }: Pick<Loan, "balance" | "schedule">,
+  today: string
+) {
+  // What's still owed belongs to the latest dates.
+  let owed = Math.abs(balance);
+  return schedule
+    .toReversed()
+    .map(({ amount, date }) => {
+      const left = Math.min(amount, owed);
+      owed -= left;
+      const late = left > 0 && date < today;
+      const open = date === today ? "Due today" : "To come";
+      const part = left < amount ? `${formatPeso(left)} left` : undefined;
+      return {
+        amount,
+        date,
+        late,
+        text: left === 0 ? "Paid" : (part ?? (late ? "Late" : open)),
+      };
+    })
+    .reverse();
+}
+
 interface LogRow {
   _id: string;
   accountId: string;
@@ -133,6 +174,9 @@ export function toLog<T extends LogRow>(
   today: string
 ) {
   const lent = loan.direction === "lent";
+  const [began, gaveUp] = lent
+    ? ["Lent", "Written off"]
+    : ["Borrowed", "Forgiven"];
   let owed = Math.abs(loan.balance);
   return rows.map((row) => {
     const { accountId, amount, categoryId, date, kind, note } = row;
@@ -143,14 +187,8 @@ export function toLog<T extends LogRow>(
       owed += lent ? 0 - amount : amount;
     }
     const about = own ? (row.otherAccountId ?? categoryId) : accountId;
-    let title = lent ? "Written off" : "Forgiven";
-    if (!own) {
-      title = "Interest";
-    } else if (starts) {
-      title = lent ? "Lent" : "Borrowed";
-    } else if (kind === "transfer") {
-      title = "Payment";
-    }
+    const moved = starts ? began : "Payment";
+    const title = kind === "transfer" ? moved : gaveUp;
     return {
       after,
       amount: Math.abs(amount),
@@ -162,8 +200,7 @@ export function toLog<T extends LogRow>(
         .filter(Boolean)
         .join(". "),
       id: row._id as T["_id"],
-      starts,
-      title,
+      title: own ? title : "Interest",
     };
   });
 }
@@ -332,16 +369,24 @@ export interface LoanPayDraft<A, C> {
 }
 
 /** The payment form for a loan. A write-off starts at everything owed. */
-export function toLoanPayDraft<A>(
-  loan: Pick<Loan, "balance" | "schedule"> & { start?: { accountId: A } },
+export function toLoanPayDraft<A, C>(
+  loan: Omit<Loan, "person"> & { start?: { accountId: A } },
+  categories: { _id: C; archived: boolean; kind: string; name: string }[],
   writeOff: boolean,
   today: string
 ) {
+  // One that new people start with.
+  const interest = categories.find(
+    ({ archived, kind, name }) =>
+      name === "Interest" && kind === "income" && !archived
+  );
   const { due, owed } = loanState(loan, today);
   const amount = writeOff ? owed : (due?.amount ?? 0);
   return {
     accountId: loan.start?.accountId,
     amount: amount > 0 ? toTyped(amount) : "",
+    categoryId:
+      loan.direction === "lent" && !writeOff ? interest?._id : undefined,
     interest: "",
     note: "",
   };

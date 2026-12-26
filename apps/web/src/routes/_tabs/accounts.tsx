@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRightLeft, ChevronDown, Plus } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { useToday } from "@/lib/use-today";
 import { cardDue, netWorth } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 import { openGoals } from "@/shared/goals";
+import { loansIn, loansText } from "@/shared/loans";
 import { colors, layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/_tabs/accounts")({
@@ -92,6 +93,15 @@ function Accounts() {
         title="Credit cards"
       />
       <Group accounts={openGoals(open)} title="Saving goals" />
+      {open.length > 0 ? (
+        <List>
+          <Row onClick={() => navigate({ to: "/loans" })}>
+            <AccountBadge type="loan" />
+            <RowText detail={loansText(loansIn(open))} title="Loans" />
+            <ChevronRight aria-hidden size={18} />
+          </Row>
+        </List>
+      ) : null}
       {archived.length > 0 ? (
         <List>
           <Row

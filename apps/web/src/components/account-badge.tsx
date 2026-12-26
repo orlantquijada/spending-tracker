@@ -3,6 +3,7 @@ import {
   Banknote,
   ChartPie,
   CreditCard,
+  Handshake,
   Landmark,
   PiggyBank,
 } from "lucide-react";
@@ -13,6 +14,7 @@ const icons = {
   credit: CreditCard,
   debit: Landmark,
   goal: PiggyBank,
+  loan: Handshake,
 } as const;
 
 /** An account's icon, or the budgets' one. Neutral, because color means a

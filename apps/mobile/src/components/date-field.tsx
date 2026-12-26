@@ -24,8 +24,8 @@ export function DateField({
 }: {
   label?: string;
   onChange: (date: string) => void;
-  /** Which days can be picked. Each includes today. */
-  range?: "future" | "past";
+  /** Which days can be picked. Past and future include today. */
+  range?: "any" | "future" | "past";
   value: string;
 }) {
   const [open, setOpen] = useState(false);

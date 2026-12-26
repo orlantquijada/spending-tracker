@@ -94,7 +94,7 @@ test("a loan is paid in parts, with interest, and the rest given up", async () =
     requestId: "off",
   };
   await expect(me.mutation(api.loans.writeOff, off)).rejects.toThrow(
-    "more than what's owed"
+    "more than the loan"
   );
   await me.mutation(api.loans.writeOff, { ...off, amount: 480_000 });
   expect(await balances(bank, id)).toEqual([-465_000, 0]);
@@ -161,7 +161,7 @@ test("editing a loan keeps its amount, schedule, and payments in step", async ()
   ).rejects.toThrow("add up");
   await expect(
     me.mutation(api.loans.update, { ...next, amount: 200_000, schedule: [] })
-  ).rejects.toThrow("more than what's owed");
+  ).rejects.toThrow("more than the loan");
   expect(await balances(bank, id)).toEqual([-350_000, 350_000]);
   await me.mutation(api.loans.update, next);
   expect(await balances(bank, id)).toEqual([-150_000, 150_000]);

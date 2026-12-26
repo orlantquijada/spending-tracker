@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import { budgetState } from "../shared/budgets";
 import { isDate, nextRepeat } from "../shared/dates";
-import { goalState, openGoals } from "../shared/goals";
 import { nextLoanDue } from "../shared/due";
+import { goalState, openGoals } from "../shared/goals";
 import { dueAmount, isActive, upcoming } from "../shared/recurring";
 import type { Todo } from "../shared/todo";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -112,6 +112,7 @@ const loans = (
           {
             ...due,
             accountId,
+            accountType: loan.type,
             key: accountId,
             lent: direction === "lent",
             name,

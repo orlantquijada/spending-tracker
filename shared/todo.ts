@@ -55,6 +55,7 @@ export interface BillTodo extends Shared {
 /** A loan with a payment due. */
 export interface LoanTodo<Id = string> extends Shared {
   accountId: Id;
+  accountType: "loan";
   /** Everything that's late, or else the next payment. */
   amount: number;
   lent: boolean;

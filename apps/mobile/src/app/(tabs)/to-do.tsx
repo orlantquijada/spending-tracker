@@ -44,8 +44,8 @@ export default function ToDoScreen() {
       ) : null}
       {rows?.length === 0 ? (
         <Text style={styles.empty} tone="muted" variant="small">
-          Nothing to do. Bills, cards to pay, budgets running out, and goals
-          falling behind show here.
+          Nothing to do. Bills, cards and loans to pay, budgets running out, and
+          goals falling behind show here.
         </Text>
       ) : null}
     </TabScreen>
@@ -59,6 +59,8 @@ function open(row: TodoRow) {
   } else if (row.type === "bill") {
     const params = { due: row.date, id: row.recurringId };
     router.push({ params, pathname: "/recurring/[id]/pay" });
+  } else if (row.type === "loan") {
+    router.push({ params: { id: row.accountId }, pathname: "/loans/[id]/pay" });
   } else if (row.type === "card" && row.ask) {
     router.push({ params: { id: row.accountId }, pathname: "/accounts/[id]" });
   } else {

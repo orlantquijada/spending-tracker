@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import {
   assert,
   constantFrom,
+  record as fields,
   integer,
   property,
-  record as fields,
 } from "fast-check";
 import type { LoanDraft } from "./loans";
 import { readLoan, readLoanPay, toLoanDraft, toLog } from "./loans";

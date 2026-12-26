@@ -8,7 +8,7 @@ import type { Account } from "@/lib/use-accounts";
 import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
-import { useTransfer } from "@/shared/transfer";
+import { transferTitle, useTransfer } from "@/shared/transfer";
 import { AccountBadge } from "./account-badge";
 import { AccountPicker } from "./account-picker";
 import { Chips, EntryScreen } from "./entry-screen";
@@ -65,9 +65,7 @@ export function TransferForm({
         onSave={entry && save}
         saving={pending}
         title={
-          <Heading variant="dialogTitle">
-            {to?.type === "credit" ? "Pay card" : "Transfer"}
-          </Heading>
+          <Heading variant="dialogTitle">{transferTitle(from, to)}</Heading>
         }
       >
         {choices.length > 0 ? (

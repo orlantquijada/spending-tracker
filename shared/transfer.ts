@@ -84,6 +84,14 @@ export function firstTyped(account: Account | undefined, asked?: number) {
   return amount > 0 ? toTyped(amount) : "";
 }
 
+/** What the form calls itself. */
+export function transferTitle(from?: { type: string }, to?: { type: string }) {
+  if (from?.type === "loan" || to?.type === "loan") {
+    return "Loan payment";
+  }
+  return to?.type === "credit" ? "Pay card" : "Transfer";
+}
+
 export function useTransfer<A extends Account>({
   accounts,
   initial,

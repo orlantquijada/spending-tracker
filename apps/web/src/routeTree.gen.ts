@@ -23,6 +23,9 @@ import { Route as BudgetsIndexRouteImport } from './routes/budgets.index'
 import { Route as BudgetsNewRouteImport } from './routes/budgets.new'
 import { Route as GoalsIndexRouteImport } from './routes/goals.index'
 import { Route as GoalsNewRouteImport } from './routes/goals.new'
+import { Route as LoansIndexRouteImport } from './routes/loans.index'
+import { Route as LoansNewRouteImport } from './routes/loans.new'
+import { Route as LoansPersonRouteImport } from './routes/loans.person'
 import { Route as RecurringIndexRouteImport } from './routes/recurring.index'
 import { Route as RecurringNewRouteImport } from './routes/recurring.new'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -31,6 +34,9 @@ import { Route as AccountsIdIndexRouteImport } from './routes/accounts.$id.index
 import { Route as AccountsIdEditRouteImport } from './routes/accounts.$id.edit'
 import { Route as BudgetsIdIndexRouteImport } from './routes/budgets.$id.index'
 import { Route as BudgetsIdEditRouteImport } from './routes/budgets.$id.edit'
+import { Route as LoansIdIndexRouteImport } from './routes/loans.$id.index'
+import { Route as LoansIdEditRouteImport } from './routes/loans.$id.edit'
+import { Route as LoansIdPayRouteImport } from './routes/loans.$id.pay'
 import { Route as RecurringIdIndexRouteImport } from './routes/recurring.$id.index'
 import { Route as RecurringIdEditRouteImport } from './routes/recurring.$id.edit'
 import { Route as RecurringIdPayRouteImport } from './routes/recurring.$id.pay'
@@ -107,6 +113,21 @@ const GoalsNewRoute = GoalsNewRouteImport.update({
   path: '/goals/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoansIndexRoute = LoansIndexRouteImport.update({
+  id: '/loans/',
+  path: '/loans/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoansNewRoute = LoansNewRouteImport.update({
+  id: '/loans/new',
+  path: '/loans/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoansPersonRoute = LoansPersonRouteImport.update({
+  id: '/loans/person',
+  path: '/loans/person',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecurringIndexRoute = RecurringIndexRouteImport.update({
   id: '/recurring/',
   path: '/recurring/',
@@ -145,6 +166,21 @@ const BudgetsIdIndexRoute = BudgetsIdIndexRouteImport.update({
 const BudgetsIdEditRoute = BudgetsIdEditRouteImport.update({
   id: '/budgets/$id/edit',
   path: '/budgets/$id/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoansIdIndexRoute = LoansIdIndexRouteImport.update({
+  id: '/loans/$id/',
+  path: '/loans/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoansIdEditRoute = LoansIdEditRouteImport.update({
+  id: '/loans/$id/edit',
+  path: '/loans/$id/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoansIdPayRoute = LoansIdPayRouteImport.update({
+  id: '/loans/$id/pay',
+  path: '/loans/$id/pay',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecurringIdIndexRoute = RecurringIdIndexRouteImport.update({
@@ -190,20 +226,26 @@ export interface FileRoutesByFullPath {
   '/accounts/new': typeof AccountsNewRoute
   '/budgets/new': typeof BudgetsNewRoute
   '/goals/new': typeof GoalsNewRoute
+  '/loans/new': typeof LoansNewRoute
+  '/loans/person': typeof LoansPersonRoute
   '/recurring/new': typeof RecurringNewRoute
   '/transactions/$id': typeof TransactionsIdRoute
   '/budgets/': typeof BudgetsIndexRoute
   '/goals/': typeof GoalsIndexRoute
+  '/loans/': typeof LoansIndexRoute
   '/recurring/': typeof RecurringIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
   '/budgets/$id/edit': typeof BudgetsIdEditRoute
+  '/loans/$id/edit': typeof LoansIdEditRoute
+  '/loans/$id/pay': typeof LoansIdPayRoute
   '/recurring/$id/edit': typeof RecurringIdEditRoute
   '/recurring/$id/pay': typeof RecurringIdPayRoute
   '/settings/categories/$id': typeof SettingsCategoriesIdRoute
   '/settings/categories/new': typeof SettingsCategoriesNewRoute
   '/accounts/$id/': typeof AccountsIdIndexRoute
   '/budgets/$id/': typeof BudgetsIdIndexRoute
+  '/loans/$id/': typeof LoansIdIndexRoute
   '/recurring/$id/': typeof RecurringIdIndexRoute
   '/settings/categories/': typeof SettingsCategoriesIndexRoute
 }
@@ -218,21 +260,27 @@ export interface FileRoutesByTo {
   '/accounts/new': typeof AccountsNewRoute
   '/budgets/new': typeof BudgetsNewRoute
   '/goals/new': typeof GoalsNewRoute
+  '/loans/new': typeof LoansNewRoute
+  '/loans/person': typeof LoansPersonRoute
   '/recurring/new': typeof RecurringNewRoute
   '/transactions/$id': typeof TransactionsIdRoute
   '/': typeof TabsIndexRoute
   '/budgets': typeof BudgetsIndexRoute
   '/goals': typeof GoalsIndexRoute
+  '/loans': typeof LoansIndexRoute
   '/recurring': typeof RecurringIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
   '/budgets/$id/edit': typeof BudgetsIdEditRoute
+  '/loans/$id/edit': typeof LoansIdEditRoute
+  '/loans/$id/pay': typeof LoansIdPayRoute
   '/recurring/$id/edit': typeof RecurringIdEditRoute
   '/recurring/$id/pay': typeof RecurringIdPayRoute
   '/settings/categories/$id': typeof SettingsCategoriesIdRoute
   '/settings/categories/new': typeof SettingsCategoriesNewRoute
   '/accounts/$id': typeof AccountsIdIndexRoute
   '/budgets/$id': typeof BudgetsIdIndexRoute
+  '/loans/$id': typeof LoansIdIndexRoute
   '/recurring/$id': typeof RecurringIdIndexRoute
   '/settings/categories': typeof SettingsCategoriesIndexRoute
 }
@@ -249,21 +297,27 @@ export interface FileRoutesById {
   '/accounts/new': typeof AccountsNewRoute
   '/budgets/new': typeof BudgetsNewRoute
   '/goals/new': typeof GoalsNewRoute
+  '/loans/new': typeof LoansNewRoute
+  '/loans/person': typeof LoansPersonRoute
   '/recurring/new': typeof RecurringNewRoute
   '/transactions/$id': typeof TransactionsIdRoute
   '/_tabs/': typeof TabsIndexRoute
   '/budgets/': typeof BudgetsIndexRoute
   '/goals/': typeof GoalsIndexRoute
+  '/loans/': typeof LoansIndexRoute
   '/recurring/': typeof RecurringIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
   '/budgets/$id/edit': typeof BudgetsIdEditRoute
+  '/loans/$id/edit': typeof LoansIdEditRoute
+  '/loans/$id/pay': typeof LoansIdPayRoute
   '/recurring/$id/edit': typeof RecurringIdEditRoute
   '/recurring/$id/pay': typeof RecurringIdPayRoute
   '/settings/categories/$id': typeof SettingsCategoriesIdRoute
   '/settings/categories/new': typeof SettingsCategoriesNewRoute
   '/accounts/$id/': typeof AccountsIdIndexRoute
   '/budgets/$id/': typeof BudgetsIdIndexRoute
+  '/loans/$id/': typeof LoansIdIndexRoute
   '/recurring/$id/': typeof RecurringIdIndexRoute
   '/settings/categories/': typeof SettingsCategoriesIndexRoute
 }
@@ -281,20 +335,26 @@ export interface FileRouteTypes {
     | '/accounts/new'
     | '/budgets/new'
     | '/goals/new'
+    | '/loans/new'
+    | '/loans/person'
     | '/recurring/new'
     | '/transactions/$id'
     | '/budgets/'
     | '/goals/'
+    | '/loans/'
     | '/recurring/'
     | '/settings/'
     | '/accounts/$id/edit'
     | '/budgets/$id/edit'
+    | '/loans/$id/edit'
+    | '/loans/$id/pay'
     | '/recurring/$id/edit'
     | '/recurring/$id/pay'
     | '/settings/categories/$id'
     | '/settings/categories/new'
     | '/accounts/$id/'
     | '/budgets/$id/'
+    | '/loans/$id/'
     | '/recurring/$id/'
     | '/settings/categories/'
   fileRoutesByTo: FileRoutesByTo
@@ -309,21 +369,27 @@ export interface FileRouteTypes {
     | '/accounts/new'
     | '/budgets/new'
     | '/goals/new'
+    | '/loans/new'
+    | '/loans/person'
     | '/recurring/new'
     | '/transactions/$id'
     | '/'
     | '/budgets'
     | '/goals'
+    | '/loans'
     | '/recurring'
     | '/settings'
     | '/accounts/$id/edit'
     | '/budgets/$id/edit'
+    | '/loans/$id/edit'
+    | '/loans/$id/pay'
     | '/recurring/$id/edit'
     | '/recurring/$id/pay'
     | '/settings/categories/$id'
     | '/settings/categories/new'
     | '/accounts/$id'
     | '/budgets/$id'
+    | '/loans/$id'
     | '/recurring/$id'
     | '/settings/categories'
   id:
@@ -339,21 +405,27 @@ export interface FileRouteTypes {
     | '/accounts/new'
     | '/budgets/new'
     | '/goals/new'
+    | '/loans/new'
+    | '/loans/person'
     | '/recurring/new'
     | '/transactions/$id'
     | '/_tabs/'
     | '/budgets/'
     | '/goals/'
+    | '/loans/'
     | '/recurring/'
     | '/settings/'
     | '/accounts/$id/edit'
     | '/budgets/$id/edit'
+    | '/loans/$id/edit'
+    | '/loans/$id/pay'
     | '/recurring/$id/edit'
     | '/recurring/$id/pay'
     | '/settings/categories/$id'
     | '/settings/categories/new'
     | '/accounts/$id/'
     | '/budgets/$id/'
+    | '/loans/$id/'
     | '/recurring/$id/'
     | '/settings/categories/'
   fileRoutesById: FileRoutesById
@@ -366,20 +438,26 @@ export interface RootRouteChildren {
   AccountsNewRoute: typeof AccountsNewRoute
   BudgetsNewRoute: typeof BudgetsNewRoute
   GoalsNewRoute: typeof GoalsNewRoute
+  LoansNewRoute: typeof LoansNewRoute
+  LoansPersonRoute: typeof LoansPersonRoute
   RecurringNewRoute: typeof RecurringNewRoute
   TransactionsIdRoute: typeof TransactionsIdRoute
   BudgetsIndexRoute: typeof BudgetsIndexRoute
   GoalsIndexRoute: typeof GoalsIndexRoute
+  LoansIndexRoute: typeof LoansIndexRoute
   RecurringIndexRoute: typeof RecurringIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   AccountsIdEditRoute: typeof AccountsIdEditRoute
   BudgetsIdEditRoute: typeof BudgetsIdEditRoute
+  LoansIdEditRoute: typeof LoansIdEditRoute
+  LoansIdPayRoute: typeof LoansIdPayRoute
   RecurringIdEditRoute: typeof RecurringIdEditRoute
   RecurringIdPayRoute: typeof RecurringIdPayRoute
   SettingsCategoriesIdRoute: typeof SettingsCategoriesIdRoute
   SettingsCategoriesNewRoute: typeof SettingsCategoriesNewRoute
   AccountsIdIndexRoute: typeof AccountsIdIndexRoute
   BudgetsIdIndexRoute: typeof BudgetsIdIndexRoute
+  LoansIdIndexRoute: typeof LoansIdIndexRoute
   RecurringIdIndexRoute: typeof RecurringIdIndexRoute
   SettingsCategoriesIndexRoute: typeof SettingsCategoriesIndexRoute
 }
@@ -484,6 +562,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GoalsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/loans/': {
+      id: '/loans/'
+      path: '/loans'
+      fullPath: '/loans/'
+      preLoaderRoute: typeof LoansIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loans/new': {
+      id: '/loans/new'
+      path: '/loans/new'
+      fullPath: '/loans/new'
+      preLoaderRoute: typeof LoansNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loans/person': {
+      id: '/loans/person'
+      path: '/loans/person'
+      fullPath: '/loans/person'
+      preLoaderRoute: typeof LoansPersonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recurring/': {
       id: '/recurring/'
       path: '/recurring'
@@ -538,6 +637,27 @@ declare module '@tanstack/react-router' {
       path: '/budgets/$id/edit'
       fullPath: '/budgets/$id/edit'
       preLoaderRoute: typeof BudgetsIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loans/$id/': {
+      id: '/loans/$id/'
+      path: '/loans/$id'
+      fullPath: '/loans/$id/'
+      preLoaderRoute: typeof LoansIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loans/$id/edit': {
+      id: '/loans/$id/edit'
+      path: '/loans/$id/edit'
+      fullPath: '/loans/$id/edit'
+      preLoaderRoute: typeof LoansIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loans/$id/pay': {
+      id: '/loans/$id/pay'
+      path: '/loans/$id/pay'
+      fullPath: '/loans/$id/pay'
+      preLoaderRoute: typeof LoansIdPayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recurring/$id/': {
@@ -611,20 +731,26 @@ const rootRouteChildren: RootRouteChildren = {
   AccountsNewRoute: AccountsNewRoute,
   BudgetsNewRoute: BudgetsNewRoute,
   GoalsNewRoute: GoalsNewRoute,
+  LoansNewRoute: LoansNewRoute,
+  LoansPersonRoute: LoansPersonRoute,
   RecurringNewRoute: RecurringNewRoute,
   TransactionsIdRoute: TransactionsIdRoute,
   BudgetsIndexRoute: BudgetsIndexRoute,
   GoalsIndexRoute: GoalsIndexRoute,
+  LoansIndexRoute: LoansIndexRoute,
   RecurringIndexRoute: RecurringIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   AccountsIdEditRoute: AccountsIdEditRoute,
   BudgetsIdEditRoute: BudgetsIdEditRoute,
+  LoansIdEditRoute: LoansIdEditRoute,
+  LoansIdPayRoute: LoansIdPayRoute,
   RecurringIdEditRoute: RecurringIdEditRoute,
   RecurringIdPayRoute: RecurringIdPayRoute,
   SettingsCategoriesIdRoute: SettingsCategoriesIdRoute,
   SettingsCategoriesNewRoute: SettingsCategoriesNewRoute,
   AccountsIdIndexRoute: AccountsIdIndexRoute,
   BudgetsIdIndexRoute: BudgetsIdIndexRoute,
+  LoansIdIndexRoute: LoansIdIndexRoute,
   RecurringIdIndexRoute: RecurringIdIndexRoute,
   SettingsCategoriesIndexRoute: SettingsCategoriesIndexRoute,
 }

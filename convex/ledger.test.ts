@@ -347,7 +347,7 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
   });
   await expect(
     on(today, (ctx) => record(ctx, ME, "r", move(bank, loan, 10_001)))
-  ).rejects.toThrow("more than what's owed");
+  ).rejects.toThrow("more than the loan");
   await expect(
     on(today, async (ctx) => remove(ctx, ME, await idOf(ctx, "borrow")))
   ).rejects.toThrow("payments first");
