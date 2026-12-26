@@ -110,7 +110,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Search | `search_note`, plus categories and accounts whose name matches |
 | Card details | `by_account_date` after the last closing date, and `recurring.by_user` for unbilled installments |
 | Recurring item | `transactions.by_recurring` |
-| Hourly job | `recurring.by_auto_next`, with `nextDate` after `""` and up to today. Items with no `nextDate` sort first, so the lower limit skips them |
+| Hourly job | `recurring.by_auto_next`, with `nextDate` after `undefined` and up to today. Without that lower limit, it rereads every stopped item |
 | To do | `accounts`, `categories`, `recurring`, and `budgets` `by_user`, then the card and budget reads |
 | Budgets | `by_category_date` for the period. For a sub-category, read its parent and keep the matching `subcategoryId` |
 | Stats and CSV | `by_user_date`, one month or page at a time |

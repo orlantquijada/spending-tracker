@@ -32,7 +32,7 @@ const history = (ctx: MutationCtx, id: Id<"accounts">) =>
     .collect();
 
 const balanceOf = async (ctx: MutationCtx, id: Id<"accounts">) =>
-  (await ctx.db.get(id))?.balance ?? Number.NaN;
+  (await ctx.db.get("accounts", id))?.balance ?? Number.NaN;
 
 const idOf = async (ctx: MutationCtx, requestId: string) => {
   const row = await ctx.db
@@ -165,7 +165,9 @@ ledgerTest(
     await on("2027-01-18", async (ctx) => {
       await handleDate(ctx, ME, bill, "2027-01-20", payment);
       await handleDate(ctx, ME, bill, "2027-01-20", payment); // on two phones
-      expect((await ctx.db.get(bill))?.nextDate).toBe("2027-02-20");
+      expect((await ctx.db.get("recurring", bill))?.nextDate).toBe(
+        "2027-02-20"
+      );
       // Skipped on one phone, then paid from the other's stale screen.
       await handleDate(ctx, ME, bill, "2027-02-20");
       await handleDate(ctx, ME, bill, "2027-02-20", payment);
@@ -222,8 +224,8 @@ ledgerTest(
     });
     const available = async (ctx: MutationCtx) => {
       const [account, item] = [
-        await ctx.db.get(card),
-        await ctx.db.get(laptop),
+        await ctx.db.get("accounts", card),
+        await ctx.db.get("recurring", laptop),
       ];
       return account?.type === "credit" && item
         ? availableCredit(account, [item])
@@ -239,7 +241,7 @@ ledgerTest(
     await on("2027-03-31", async (ctx) => {
       await runJob(ctx, laptop);
       await runJob(ctx, laptop);
-      await ctx.db.patch(laptop, { nextDate: "2027-02-28" });
+      await ctx.db.patch("recurring", laptop, { nextDate: "2027-02-28" });
       await runJob(ctx, laptop);
       const posted = await history(ctx, card);
       expect(posted.map(({ date }) => date)).toEqual([
@@ -264,7 +266,9 @@ ledgerTest(
       expect(await balanceOf(ctx, card)).toBe(-900_000);
       expect(await available(ctx)).toBe(4_100_000);
       // It ended by itself, so there's nothing left to stop.
-      expect((await ctx.db.get(laptop))?.installment?.left).toBe(0);
+      expect((await ctx.db.get("recurring", laptop))?.installment?.left).toBe(
+        0
+      );
       // Deleting a payment never brings it back.
       await remove(ctx, ME, (await history(ctx, card))[0]._id);
       await runJob(ctx, laptop);
@@ -310,7 +314,7 @@ ledgerTest("installments bill the exact total", async (on) => {
     });
     await expect(pay("2027-03-01", 1001)).rejects.toThrow("more than");
     await pay("2027-03-01", 1000);
-    const ended = await ctx.db.get(manual);
+    const ended = await ctx.db.get("recurring", manual);
     expect(ended?.nextDate).toBeUndefined();
     expect(ended?.installment).toEqual({ count: 2, left: 0, unbilled: 0 });
     expect(await balanceOf(ctx, bank)).toBe(-20_000);
@@ -466,7 +470,9 @@ ledgerTest(
         spend(25_000, "2027-01-05")
       );
       expect(await balanceOf(ctx, cash)).toBe(400_000);
-      expect(await ctx.db.get(await idOf(ctx, "count"))).toMatchObject({
+      expect(
+        await ctx.db.get("transactions", await idOf(ctx, "count"))
+      ).toMatchObject({
         amount: 440_000,
         oldBalance: -20_000,
       });

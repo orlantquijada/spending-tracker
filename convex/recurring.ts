@@ -11,7 +11,7 @@ import { bill, record } from "./ledger";
 /** Posts an automatic item's next date if it has come. Returns true when it
  * did, so the job runs again for any other date it missed. */
 export async function postNext(ctx: MutationCtx, id: Id<"recurring">) {
-  const item = await ctx.db.get(id);
+  const item = await ctx.db.get("recurring", id);
   if (!(item?.auto && item.nextDate) || item.nextDate > today()) {
     return false;
   }
@@ -38,7 +38,7 @@ export async function handleDate(
   dueDate: string,
   payment?: { accountId: Id<"accounts">; amount: number; date: string }
 ) {
-  const item = await getOwned(ctx, userId, id);
+  const item = await getOwned(ctx, userId, "recurring", id);
   if (item.nextDate !== dueDate) {
     return;
   }
@@ -46,7 +46,7 @@ export async function handleDate(
   if (payment) {
     const billed = installment && bill(installment, payment.amount, 1);
     const { categoryId, name, subcategoryId } = item;
-    const { kind } = await getOwned(ctx, userId, categoryId);
+    const { kind } = await getOwned(ctx, userId, "categories", categoryId);
     const saved = await record(
       ctx,
       userId,
@@ -56,7 +56,7 @@ export async function handleDate(
     );
     installment = saved ? billed : installment;
   }
-  await ctx.db.patch(id, {
+  await ctx.db.patch("recurring", id, {
     installment,
     nextDate:
       installment?.left === 0

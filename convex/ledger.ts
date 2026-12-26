@@ -53,8 +53,8 @@ export async function record(
   }
   await Promise.all([
     ...entries.map((entry) => entry && check(ctx, userId, entry)),
-    source.loanId && getOwned(ctx, userId, source.loanId),
-    source.recurring && getOwned(ctx, userId, source.recurring.id),
+    source.loanId && getOwned(ctx, userId, "accounts", source.loanId),
+    source.recurring && getOwned(ctx, userId, "recurring", source.recurring.id),
   ]);
   const rows = entries.flatMap((entry) => (entry ? toRows(entry) : []));
   await inOrder(rows, (row) =>
@@ -78,7 +78,7 @@ export async function adjust(
   balance: number,
   note?: string
 ) {
-  const account = await getOwned(ctx, userId, accountId);
+  const account = await getOwned(ctx, userId, "accounts", accountId);
   if (!Number.isSafeInteger(balance) || account.type === "loan") {
     throw new ConvexError("Enter a valid amount");
   }
@@ -104,7 +104,7 @@ export async function edit(
   id: Id<"transactions">,
   entry: Entry
 ) {
-  const row = await getOwned(ctx, userId, id);
+  const row = await getOwned(ctx, userId, "transactions", id);
   if (row.kind !== entry.kind) {
     throw new ConvexError("Can't change the kind of a transaction");
   }
@@ -124,7 +124,7 @@ export async function edit(
     if (moved) {
       await shift(ctx, old, -old.amount);
     }
-    await ctx.db.patch(old._id, next);
+    await ctx.db.patch("transactions", old._id, next);
     if (moved) {
       await shift(ctx, { ...old, ...next }, next.amount);
     }
@@ -142,13 +142,13 @@ export async function remove(
   userId: string,
   id: Id<"transactions">
 ) {
-  const row = await getOwned(ctx, userId, id);
+  const row = await getOwned(ctx, userId, "transactions", id);
   const rows =
     row.kind === "transfer"
       ? await findSaved(ctx, userId, row.requestId)
       : [row];
   await inOrder(rows, async (old) => {
-    await ctx.db.delete(old._id);
+    await ctx.db.delete("transactions", old._id);
     await shift(ctx, old, -old.amount);
   });
   await checkLoans(ctx, rows);
@@ -176,12 +176,12 @@ export function bill(
 
 // An installment's total is fixed, so what one payment gains, the rest lose.
 async function rebill(ctx: MutationCtx, id: Id<"recurring">, change: number) {
-  const item = await ctx.db.get(id);
+  const item = await ctx.db.get("recurring", id);
   if (!(item?.nextDate && item.installment)) {
     return;
   }
   const installment = bill(item.installment, change, 0);
-  await ctx.db.patch(id, {
+  await ctx.db.patch("recurring", id, {
     installment,
     nextDate: installment.left === 0 ? undefined : item.nextDate,
   });
@@ -196,7 +196,7 @@ async function checkLoans(
   const ids = new Set(changed.map(({ accountId }) => accountId));
   await Promise.all(
     [...ids].map(async (id) => {
-      const loan = await ctx.db.get(id);
+      const loan = await ctx.db.get("accounts", id);
       const rows =
         loan?.type === "loan"
           ? await ctx.db
@@ -231,33 +231,43 @@ async function checkLoans(
 // instead, and the balance stays right.
 async function shift(
   ctx: MutationCtx,
-  row: Pick<Transaction, "_creationTime" | "accountId" | "date">,
+  {
+    _creationTime,
+    accountId,
+    date,
+  }: Pick<Transaction, "_creationTime" | "accountId" | "date">,
   delta: number
 ) {
-  const account = await ctx.db.get(row.accountId);
+  const account = await ctx.db.get("accounts", accountId);
   if (!account || account.archived) {
     throw new ConvexError("Restore this account first");
   }
-  const adjustment = await ctx.db
+  const sameDay = await ctx.db
     .query("transactions")
     .withIndex("by_account_kind_date", (q) =>
       q
-        .eq("accountId", row.accountId)
+        .eq("accountId", accountId)
         .eq("kind", "adjustment")
-        .gte("date", row.date)
-    )
-    // On the same day, the one saved later is later.
-    .filter((q) =>
-      q.or(
-        q.gt(q.field("date"), row.date),
-        q.gt(q.field("_creationTime"), row._creationTime)
-      )
+        .eq("date", date)
+        .gt("_creationTime", _creationTime)
     )
     .first();
+  const adjustment =
+    sameDay ??
+    (await ctx.db
+      .query("transactions")
+      .withIndex("by_account_kind_date", (q) =>
+        q.eq("accountId", accountId).eq("kind", "adjustment").gt("date", date)
+      )
+      .first());
   if (adjustment) {
-    await ctx.db.patch(adjustment._id, { amount: adjustment.amount - delta });
+    await ctx.db.patch("transactions", adjustment._id, {
+      amount: adjustment.amount - delta,
+    });
   } else {
-    await ctx.db.patch(account._id, { balance: account.balance + delta });
+    await ctx.db.patch("accounts", accountId, {
+      balance: account.balance + delta,
+    });
   }
 }
 
@@ -265,7 +275,10 @@ async function insert(
   ctx: MutationCtx,
   fields: WithoutSystemFields<Transaction>
 ) {
-  const row = await ctx.db.get(await ctx.db.insert("transactions", fields));
+  const row = await ctx.db.get(
+    "transactions",
+    await ctx.db.insert("transactions", fields)
+  );
   if (row) {
     await shift(ctx, row, row.amount);
   }
@@ -320,14 +333,15 @@ async function check(ctx: MutationCtx, userId: string, entry: Entry) {
     if (entry.from === entry.to) {
       throw new ConvexError("Choose two different accounts");
     }
-    await getOwned(ctx, userId, entry.from);
-    await getOwned(ctx, userId, entry.to);
+    await getOwned(ctx, userId, "accounts", entry.from);
+    await getOwned(ctx, userId, "accounts", entry.to);
     return;
   }
-  await getOwned(ctx, userId, entry.accountId);
-  const category = await getOwned(ctx, userId, entry.categoryId);
+  await getOwned(ctx, userId, "accounts", entry.accountId);
+  const category = await getOwned(ctx, userId, "categories", entry.categoryId);
   const sub =
-    entry.subcategoryId && (await getOwned(ctx, userId, entry.subcategoryId));
+    entry.subcategoryId &&
+    (await getOwned(ctx, userId, "categories", entry.subcategoryId));
   if (
     category.kind !== entry.kind ||
     category.parentId ||

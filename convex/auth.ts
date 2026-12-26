@@ -15,9 +15,10 @@ export async function requireUserId(ctx: Pick<QueryCtx, "auth">) {
 export async function getOwned<T extends TableNames>(
   ctx: Pick<QueryCtx, "db">,
   userId: string,
+  table: T,
   id: Id<T>
 ): Promise<Doc<T>> {
-  const doc = await ctx.db.get(id);
+  const doc = await ctx.db.get(table, id);
   if (!doc || doc.userId !== userId) {
     throw new ConvexError("Not found");
   }
