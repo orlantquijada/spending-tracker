@@ -49,6 +49,7 @@ export async function loadSample(convex: ConvexHttpClient) {
     ...{ balance: -6480_25, name: "Visa", type: "credit" },
     ...{ dueDay: 15, limit: 50_000_00, statementDay: 25 },
   });
+  const trip = await convex.mutation(api.goals.create, { name: "Japan trip", target: 20_000_00 });
 
   type Entry = (typeof api.transactions.save)["_args"]["entry"];
   const save = (entry: Entry) =>
@@ -69,6 +70,7 @@ export async function loadSample(convex: ConvexHttpClient) {
   await spend(last("18"), "Food: Dinner", visa, 1420_00, "Birthday dinner");
   await move(last("20"), bank, visa, 5000_00, "Card payment");
   await spend(last("22"), "Bills: Electricity", gcash, 2145_25, "Meralco");
+  await move(last("25"), bank, trip, 3000_00, "First savings");
   await spend(last("28"), "Food: Coffee", cash, 165_00, "Coffee with Ana");
   await spend(day, "Food: Snacks", cash, 75_00, "Banana cue");
 

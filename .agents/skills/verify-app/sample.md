@@ -12,8 +12,9 @@ What `app.ts sample` saves, and what the app must show for it. The totals are wo
 | GCash | ₱2,500.50 | |
 | Wallet | ₱1,125 | Opened at ₱1,200, then ₱75 spent today |
 | Visa | −₱6,480.25 | ₱31,519.75 available: 50,000 − 6,480.25 − 12,000 unbilled |
+| Japan trip | ₱3,000 | A goal of ₱20,000 with no end date: ₱17,000 to go |
 
-Have ₱43,625.50, owe ₱6,480.25, net worth ₱37,145.25.
+Have ₱46,625.50, owe ₱6,480.25, net worth ₱40,145.25.
 
 ## Last month
 
@@ -29,12 +30,13 @@ Have ₱43,625.50, owe ₱6,480.25, net worth ₱37,145.25.
 | 18 | Food: Dinner | Visa | −1,420 |
 | 20 | Card payment | BPI Savings to Visa | 5,000 |
 | 22 | Bills: Electricity | GCash | −2,145.25 |
+| 25 | Transfer | BPI Savings to Japan trip | 3,000 |
 | 28 | Food: Coffee | Wallet | −165 |
 
 - **Spent ₱19,226.50, earned ₱34,500.** Home and Stats both show it.
 - **By category:** Home ₱12,000, Groceries ₱3,250.75, Bills ₱2,145.25, Food ₱1,770.50, Transport ₱60.
 - **By account:** BPI Savings ₱12,000, Visa ₱4,670.75, GCash ₱2,330.75, Wallet ₱225.
-- **Transactions:** 11 rows.
+- **Transactions:** 12 rows.
 
 ## This month
 
@@ -56,11 +58,11 @@ Both are monthly.
 
 ## CSV
 
-18 rows under the heading. Each account's amounts add up to its balance above, and all of them to ₱37,145.25.
+20 rows under the heading. Each account's amounts add up to its balance above, and all of them to ₱40,145.25.
 
 | Type | Rows | Sum |
 |---|---|---|
 | Income | 2 | 34,500.00 |
 | Spending | 8 | −19,301.50 |
-| Transfer | 4 | 0.00 |
-| Adjustment | 4 | 21,946.75 |
+| Transfer | 6 | 0.00 |
+| Adjustment | 4 | 24,946.75 |

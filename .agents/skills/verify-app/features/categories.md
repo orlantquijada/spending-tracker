@@ -27,4 +27,3 @@ People organize spending and income into categories and sub-categories, each wit
 
 - On web, text typed right after opening a page can disappear. Wait for the page's text first, then check the field's value before saving.
 - `Save` stays disabled until there's a name.
-- On Android, `Save` matches its label too. Use the reference of the button from a new snapshot.

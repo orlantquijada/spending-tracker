@@ -43,7 +43,17 @@ Read [features/README.md](features/README.md), then the files for what you chang
   ```
 
   `tap` takes a control's whole name, or its first words if only one control starts with them. Like a finger, it fails when the control is disabled, hidden, or covered. `see` waits for text, then returns everything on the screen. `ui.open("/settings")` changes screens. Each step waits up to 4 seconds, and a call stops at 15. `preview_snapshot` returns about 20 times more text, so save it for screenshots and for what `ui` can't do.
-- **Android:** use the `agent-device` command from `device_open`. Open screens with `spending-tracker://<path>`.
+- **Android:** use the `agent-device` command from `device_open`. Open screens with `spending-tracker://<path>`. Chain a whole flow in one shell call, and it stops at the first step that fails:
+
+  ```sh
+  a() { <agent-device> "$@"; }
+  see() { a wait text "$1" >/dev/null && a snapshot -i | grep -oE '\] "[^"]{2,}".*'; }
+  a press 'role=button label="Food, ₱0"' && a press 'role=button label="1"' &&
+    a fill 'label="Add a note" editable=true' "Lunch" && a press 'role=button label="Save"' &&
+    see "Where it went" && a press 'role=group label="Accounts"' && see "Net worth"
+  ```
+
+  A name alone often matches both a control and its text, and then nothing happens. So add `role=button`, `role=group` for a tab, or `editable=true` for a field.
 - **Several web screens at once:** open `/__grid?p=light:/settings&p=dark:/`.
 
 **Sample data:** `app.ts sample` fills a new test user with a small household. [sample.md](sample.md) has the amounts each screen must show. It's only background: do what you're proving by hand, on top of it.
