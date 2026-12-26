@@ -357,15 +357,25 @@ async function check(ctx: MutationCtx, userId: string, entry: Entry) {
       throw new ConvexError("Choose a loan, and the account the interest used");
     }
   }
-  const category = await getOwned(ctx, userId, "categories", entry.categoryId);
-  const sub =
-    entry.subcategoryId &&
-    (await getOwned(ctx, userId, "categories", entry.subcategoryId));
-  if (
-    category.kind !== entry.kind ||
-    category.parentId ||
-    (sub && sub.parentId !== category._id)
-  ) {
+  if ((await checkCategory(ctx, userId, entry)).kind !== entry.kind) {
     throw new ConvexError("Choose a category");
   }
+}
+
+/** The top-level category, once its sub-category is known to be inside it. */
+export async function checkCategory(
+  ctx: MutationCtx,
+  userId: string,
+  {
+    categoryId,
+    subcategoryId,
+  }: { categoryId: Id<"categories">; subcategoryId?: Id<"categories"> }
+) {
+  const category = await getOwned(ctx, userId, "categories", categoryId);
+  const sub =
+    subcategoryId && (await getOwned(ctx, userId, "categories", subcategoryId));
+  if (category.parentId || (sub && sub.parentId !== categoryId)) {
+    throw new ConvexError("Choose a category");
+  }
+  return category;
 }

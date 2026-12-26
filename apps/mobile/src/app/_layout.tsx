@@ -69,6 +69,22 @@ function RootStack() {
               title: "Transaction",
             }}
           />
+          <Stack.Screen
+            name="recurring/index"
+            options={{ title: "Recurring items" }}
+          />
+          <Stack.Screen
+            name="recurring/new"
+            options={{ title: "New recurring item" }}
+          />
+          <Stack.Screen
+            name="recurring/[id]/index"
+            options={{ title: "Recurring item" }}
+          />
+          <Stack.Screen
+            name="recurring/[id]/edit"
+            options={{ title: "Edit recurring item" }}
+          />
           <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
           <Stack.Screen
             name="settings/categories/index"

@@ -1,11 +1,12 @@
 import { View } from "react-native";
-import { StyleSheet } from "react-native-unistyles";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { formatChange } from "@/shared/format";
 import { describe } from "@/shared/transactions";
 import { AccountBadge } from "./account-badge";
 import { CategoryBadge } from "./category-tile";
+import { Icon } from "./ui/icon";
 import { PlainRow, Row, RowText } from "./ui/list";
 import { Text } from "./ui/text";
 
@@ -26,6 +27,7 @@ export function TransactionRow({
   onPress?: () => void;
   row: Doc<"transactions">;
 }) {
+  const { theme } = useUnistyles();
   const { detail, title } = describe(row, accounts, categories, after);
   const content = (
     <>
@@ -40,9 +42,20 @@ export function TransactionRow({
       )}
       <RowText detail={detail} title={title} wrap />
       <View style={styles.end}>
-        <Text numeric tone={row.kind === "income" ? "accent" : "default"}>
-          {formatChange(row.amount)}
-        </Text>
+        <View style={styles.amount}>
+          {"recurring" in row && row.recurring ? (
+            <View accessibilityLabel="Recurring" accessible>
+              <Icon
+                color={theme.colors.mutedForeground}
+                name="repeat"
+                size={14}
+              />
+            </View>
+          ) : null}
+          <Text numeric tone={row.kind === "income" ? "accent" : "default"}>
+            {formatChange(row.amount)}
+          </Text>
+        </View>
         {aside ? (
           <Text numberOfLines={1} tone="muted" variant="caption">
             {aside}
@@ -59,5 +72,6 @@ export function TransactionRow({
 }
 
 const styles = StyleSheet.create({
+  amount: { alignItems: "center", flexDirection: "row", gap: 6 },
   end: { alignItems: "flex-end", maxWidth: "45%" },
 });

@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
 import { TabScreen } from "@/components/tab-screen";
+import { IconButton } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
 import { useTodos } from "@/lib/use-todos";
@@ -12,7 +13,16 @@ type TodoRow = NonNullable<ReturnType<typeof useTodos>>[number];
 export default function ToDoScreen() {
   const rows = useTodos();
   return (
-    <TabScreen title={<Heading>To do</Heading>}>
+    <TabScreen
+      actions={
+        <IconButton
+          icon="repeat"
+          label="Recurring items"
+          onPress={() => router.push("/recurring")}
+        />
+      }
+      title={<Heading>To do</Heading>}
+    >
       {rows && rows.length > 0 ? (
         <List>
           {rows.map((row) => (

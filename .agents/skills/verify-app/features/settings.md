@@ -4,7 +4,7 @@ Opens the less common screens, and signs out.
 
 ## Sub-features
 
-- Open Categories.
+- Open Categories and Recurring items.
 - Export every transaction to a CSV file.
 - See which account is signed in, and sign out.
 

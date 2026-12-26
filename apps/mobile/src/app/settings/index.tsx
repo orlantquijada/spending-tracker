@@ -33,6 +33,11 @@ export default function SettingsScreen() {
           <RowText title="Categories" />
           <Icon name="chevron_right" />
         </Row>
+        <Row onPress={() => router.push("/recurring")}>
+          <Icon name="repeat" />
+          <RowText title="Recurring items" />
+          <Icon name="chevron_right" />
+        </Row>
         <Row
           onPress={() =>
             run(

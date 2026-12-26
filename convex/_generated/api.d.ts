@@ -11,6 +11,7 @@
 import type * as accounts from "../accounts.js";
 import type * as auth from "../auth.js";
 import type * as categories from "../categories.js";
+import type * as crons from "../crons.js";
 import type * as env from "../env.js";
 import type * as ledger from "../ledger.js";
 import type * as names from "../names.js";
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
   auth: typeof auth;
   categories: typeof categories;
+  crons: typeof crons;
   env: typeof env;
   ledger: typeof ledger;
   names: typeof names;

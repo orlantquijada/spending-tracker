@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { Repeat } from "lucide-react";
 import type { ReactNode } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { CategoryBadge } from "@/components/category-tile";
@@ -8,6 +9,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { formatChange } from "@/shared/format";
 import { describe } from "@/shared/transactions";
+import { colors } from "@/styles/tokens.stylex";
 
 /** One transaction: what it was, its amount, and `aside` under the amount. */
 export function TransactionRow({
@@ -41,6 +43,14 @@ export function TransactionRow({
       <RowText detail={detail} title={title} wrap />
       <span {...stylex.props(styles.end)}>
         <Text numeric tone={row.kind === "income" ? "accent" : "default"}>
+          {"recurring" in row && row.recurring ? (
+            <Repeat
+              aria-label="Recurring"
+              role="img"
+              size={14}
+              {...stylex.props(styles.repeats)}
+            />
+          ) : null}
           {formatChange(row.amount)}
         </Text>
         {aside ? (
@@ -75,5 +85,11 @@ const styles = stylex.create({
     flexShrink: 0,
     maxWidth: "45%",
     textAlign: "end",
+  },
+  repeats: {
+    color: colors.mutedForeground,
+    display: "inline-block",
+    marginInlineEnd: 6,
+    verticalAlign: "-2px",
   },
 });

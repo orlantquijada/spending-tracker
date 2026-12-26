@@ -5,7 +5,7 @@ import { v } from "convex/values";
 // docs/SCHEMA.md explains each table and the rules the server keeps true.
 
 // How often something repeats, counted from its start date.
-const every = v.object({
+export const every = v.object({
   count: v.number(),
   unit: v.union(v.literal("day"), v.literal("week"), v.literal("month")),
 });
