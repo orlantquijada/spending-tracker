@@ -58,6 +58,10 @@ function RootStack() {
             options={{ animation: "fade_from_bottom", headerShown: false }}
           />
           <Stack.Screen
+            name="transfer"
+            options={{ animation: "fade_from_bottom", headerShown: false }}
+          />
+          <Stack.Screen
             name="transactions/[id]"
             options={{
               animation: "fade_from_bottom",

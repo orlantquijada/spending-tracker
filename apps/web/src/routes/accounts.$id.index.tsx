@@ -27,6 +27,7 @@ export const Route = createFileRoute("/accounts/$id/")({
 
 function AccountPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const accounts = useAccounts();
   const account = accounts?.find(({ _id }) => _id === id);
   const setArchived = useMutation(api.accounts.setArchived);
@@ -68,9 +69,25 @@ function AccountPage() {
               Restore account
             </Button>
           ) : (
-            <Button onClick={() => setUpdating(true)} variant="secondary">
-              Update balance
-            </Button>
+            <>
+              <Button
+                onClick={() =>
+                  navigate({
+                    search:
+                      account.type === "credit"
+                        ? { from: undefined, to: account._id }
+                        : { from: account._id, to: undefined },
+                    to: "/transfer",
+                  })
+                }
+                variant="secondary"
+              >
+                {account.type === "credit" ? "Pay card" : "Transfer"}
+              </Button>
+              <Button onClick={() => setUpdating(true)} variant="secondary">
+                Update balance
+              </Button>
+            </>
           )}
         </div>
       </section>
@@ -173,13 +190,13 @@ function History({
                 categories={categories}
                 key={row._id}
                 onClick={
-                  "categoryId" in row
-                    ? () =>
+                  row.kind === "adjustment"
+                    ? undefined
+                    : () =>
                         navigate({
                           params: { id: row._id },
                           to: "/transactions/$id",
                         })
-                    : undefined
                 }
                 row={row}
               />
@@ -199,6 +216,7 @@ function History({
 const styles = stylex.create({
   actions: {
     display: "flex",
+    flexWrap: "wrap",
     gap: layout.spaceSmall,
     marginTop: layout.spaceSmall,
   },

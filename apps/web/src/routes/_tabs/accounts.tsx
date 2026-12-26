@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Plus } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { Button } from "@/components/ui/button";
@@ -31,12 +31,22 @@ function Accounts() {
         <Text as="h1" variant="heading">
           Accounts
         </Text>
-        <IconLink
-          icon={Plus}
-          label="Add an account"
-          size="lg"
-          to="/accounts/new"
-        />
+        <div {...stylex.props(styles.actions)}>
+          {open.length > 1 ? (
+            <IconLink
+              icon={ArrowRightLeft}
+              label="Transfer"
+              size="lg"
+              to="/transfer"
+            />
+          ) : null}
+          <IconLink
+            icon={Plus}
+            label="Add an account"
+            size="lg"
+            to="/accounts/new"
+          />
+        </div>
       </header>
       {all && open.length === 0 ? (
         <section {...stylex.props(styles.panel, styles.empty)}>
@@ -162,6 +172,7 @@ function AccountCard({ account }: { account: Account }) {
 }
 
 const styles = stylex.create({
+  actions: { display: "flex", gap: layout.spaceSmall },
   card: {
     alignItems: "flex-start",
     color: colors.foreground,

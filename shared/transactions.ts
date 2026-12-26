@@ -29,15 +29,20 @@ const nameOf = (all: Named[], id: string | undefined) =>
 /** A row's title and detail. `after` is the balance after it, when known. */
 export function describe(
   row: ListRow,
-  accounts: (Named & { openingId?: string })[],
+  accounts: (Named & { openingId?: string; type: string })[],
   categories: Named[],
   after?: number
 ) {
   if (row.kind === "transfer") {
     const other = nameOf(accounts, row.otherAccountId) ?? "an account";
+    const out = row.amount < 0;
+    const to = out ? row.otherAccountId : row.accountId;
+    const paid = accounts.some(
+      ({ _id, type }) => _id === to && type === "credit"
+    );
     return {
       detail: row.note,
-      title: row.amount < 0 ? `Transfer to ${other}` : `Transfer from ${other}`,
+      title: `${paid ? "Payment" : "Transfer"} ${out ? "to" : "from"} ${other}`,
     };
   }
   if (row.kind === "adjustment") {
