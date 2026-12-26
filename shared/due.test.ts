@@ -72,6 +72,9 @@ test("a statement estimate asks for more when the log can't tell", () => {
     full: 50_000,
     minimum: 50_000,
   });
+  // Counting the card since then beats the minimum. The log had ₱300 at closing.
+  const counted = [{ amount: 30_000, kind: "adjustment" }];
+  expect(statementDue(0, counted, { minimum: 50_000 }).full).toBe(0);
   // Never more than what's owed, and lunch waits once nothing is.
   expect(due(["income", 480_000])).toEqual({ full: 20_000, minimum: 20_000 });
   for (const kind of ["income", "adjustment"]) {

@@ -27,8 +27,8 @@ const transaction = {
   amount: v.number(),
   date: v.string(),
   note: v.optional(v.string()),
-  // Made by the client, so a retried save finds the first one. Rows saved
-  // together share it: both sides of a transfer, and any interest with it.
+  // Made by the client, so a retried save finds the first one. Both sides of a
+  // transfer share it.
   requestId: v.string(),
   userId: v.string(),
 };
@@ -108,13 +108,13 @@ export default defineSchema({
     auto: v.boolean(),
     categoryId: v.id("categories"),
     every,
-    // A set number of payments: how many are left, and how much money. Ends
-    // when unbilled reaches 0.
+    // A set number of payments: how many are left, and how much money. It has
+    // ended when unbilled is 0.
     installment: v.optional(
       v.object({ count: v.number(), left: v.number(), unbilled: v.number() })
     ),
     name: v.string(),
-    // The oldest date not posted or skipped yet. Missing once it ends.
+    // The oldest date not posted or skipped yet. Missing once it's stopped.
     nextDate: v.optional(v.string()),
     startDate: v.string(),
     subcategoryId: v.optional(v.id("categories")),

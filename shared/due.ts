@@ -63,13 +63,15 @@ export function statementDue(
 // What was owed at closing, minus payments since. Never more than what's owed
 // now, and settled once nothing is. When the log can't tell, this asks for more:
 // a refund may not count as a payment, and debt that an adjustment adds may be
-// from before closing. A minimum means at least that much was owed.
+// from before closing. A minimum means at least that much was owed, unless the
+// card's real balance was entered since.
 function estimate(balance: number, since: Change[], minimum = 0) {
   const moves = since.filter(
     ({ amount, kind }) => kind !== "adjustment" || amount > 0
   );
   const closed = moves.reduce((sum, { amount }) => sum + amount, 0) - balance;
-  let owed = Math.max(closed, minimum);
+  const counted = since.some(({ kind }) => kind === "adjustment");
+  let owed = counted ? closed : Math.max(closed, minimum);
   let left = owed;
   for (const { amount, kind } of moves) {
     owed -= amount;

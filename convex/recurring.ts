@@ -12,7 +12,11 @@ import { bill, record } from "./ledger";
  * did, so the job runs again for any other date it missed. */
 export async function postNext(ctx: MutationCtx, id: Id<"recurring">) {
   const item = await ctx.db.get("recurring", id);
-  if (!(item?.auto && item.nextDate) || item.nextDate > today()) {
+  if (
+    !(item?.auto && item.nextDate) ||
+    item.nextDate > today() ||
+    item.installment?.unbilled === 0
+  ) {
     return false;
   }
   const { accountId, amount, installment, nextDate } = item;
@@ -51,16 +55,13 @@ export async function handleDate(
       ctx,
       userId,
       `${id}:${dueDate}`,
-      [{ ...payment, categoryId, kind, note: name, subcategoryId }],
-      { recurring: { dueDate, id } }
+      { ...payment, categoryId, kind, note: name, subcategoryId },
+      { dueDate, id }
     );
     installment = saved ? billed : installment;
   }
   await ctx.db.patch("recurring", id, {
     installment,
-    nextDate:
-      installment?.unbilled === 0
-        ? undefined
-        : nextRepeat(item.startDate, item.every, dueDate),
+    nextDate: nextRepeat(item.startDate, item.every, dueDate),
   });
 }

@@ -70,7 +70,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 1. ✓ Only `convex/ledger.ts` writes transactions or balances. Each change updates both in one mutation, which Convex saves completely or not at all.
 2. ✓ Amounts are whole centavos. Spending is negative, income is positive, and a transfer's two rows add up to zero.
-3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late. An entry you add after counting, dated the same day, does change the balance.
+3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late.
 4. ✓ Dates are real days, today or earlier. So a balance is always today's.
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
 6. Goals and loans don't get one. For an old loan, backdate its transfers.
@@ -80,7 +80,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 ### Saving once
 
 9. ✓ The client makes a UUID `requestId` for each save. Saving it again changes nothing.
-10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one.
+10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`.
 11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two.
 12. ✓ Paying, skipping, or posting a recurring item moves its `nextDate` in the same mutation, and only if `nextDate` is still the date being handled. A retry, a late job, or a second phone finds it already moved.
 13. An hourly job posts automatic items, one date per mutation, oldest first, until it catches up.
@@ -94,7 +94,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 ### Archiving and deleting
 
-18. An account can be archived only at ₱0, with no active recurring items. Its balance then can't change until it's restored, so hidden money never affects net worth.
+18. An account can be archived only at ₱0, with no active recurring items. Archiving stops its finished installments. Its balance then can't change until it's restored, so hidden money never affects net worth.
 19. An archived category disappears from entry. Old transactions and recurring items keep it.
 20. An account or category can be deleted only if nothing uses it. An account's own adjustments don't count, and go with it.
 21. Stopping a recurring item clears its `nextDate`. What it posted stays.
@@ -110,7 +110,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Search | `search_note`, plus categories and accounts whose name matches |
 | Card details | `by_account_date` after the last closing date, and `recurring.by_user` for unbilled installments |
 | Recurring item | `transactions.by_recurring` |
-| Hourly job | `recurring.by_auto_next`, with `nextDate` after `undefined` and up to today. Without that lower limit, it rereads every stopped item |
+| Hourly job | `recurring.by_auto_next`, with `nextDate` after `undefined` and up to today. Without that lower limit, it rereads every stopped item. It skips the few finished installments |
 | To do | `accounts`, `categories`, `recurring`, and `budgets` `by_user`, then the card and budget reads |
 | Budgets | `by_category_date` for the period. For a sub-category, read its parent and keep the matching `subcategoryId` |
 | Stats and CSV | `by_user_date`, one month or page at a time |
@@ -119,15 +119,15 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 ## How the harder parts work
 
-**Cards.** Days 29 to 31 use the last day of a short month. A statement is due on the first due day after it closes. What's left to pay is **what you owed at closing, minus payments since**. It's never more than you owe now, and it's settled once you owe nothing. When the app can't tell, it asks for more, so you don't get charged interest. For example, a refund isn't a payment, and debt that an adjustment adds counts as owed at closing. If you entered only the minimum, at least that much was owed. Entering the bank's figure replaces the estimate, and then only payments lower it. A card added after its last closing date has no estimate yet, so ask for the figure.
+**Cards.** Days 29 to 31 use the last day of a short month. A statement is due on the first due day after it closes. What's left to pay is **what you owed at closing, minus payments since**. It's never more than you owe now, and it's settled once you owe nothing. When the app can't tell, it asks for more, so you don't get charged interest. For example, a refund isn't a payment, and debt that an adjustment adds counts as owed at closing. If you entered only the minimum, at least that much was owed, even if the log shows less. Correcting the card's balance after closing overrides that. Entering the bank's figure replaces the estimate, and then only payments lower it. A card added after its last closing date has no estimate yet, so ask for the figure.
 
 **Available credit.** Limit minus owed, minus `unbilled` on the card's items that still have a `nextDate`.
 
-**Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. Changing the amount of a posted payment changes `unbilled` by the difference, and opens an installment again if it ended too early. Deleting one doesn't, unless you undo it.
+**Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. A finished installment keeps its `nextDate`, so an item is active while it has one and something left to bill. Changing the amount of a posted payment changes `unbilled` by the difference. So if a typo ended an installment early, fixing the typo brings it back.
 
 **Undoing a paid bill.** Deleting its transaction doesn't bring the bill back. If it was the last date handled, the screen can offer to set `nextDate` back to the row's `dueDate`, and an installment's `left` and `unbilled` with it.
 
-**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one save adds a ₱2,000 transfer and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. Editing or deleting either one changes both. To add interest to a payment later, or move the payment to another loan, delete it and record it again in one mutation. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
+**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. An overall total skips a sub-category's budget when its parent has one.
 
@@ -154,6 +154,19 @@ Two mutations on one account can't mix up its balance. Convex reruns one if the 
 - Money in a goal has left its bank account, as FEATURES.md says. So keep goals for money you really set aside.
 - FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
 - The app remembers the last account used on the device, so there's no settings table.
+
+## Known gaps
+
+Rare cases the shared helpers don't handle. Each one belongs to the screen that can cause it.
+
+| Screen | Gap | What to do |
+|---|---|---|
+| Account history | An entry added after a balance correction, but dated the same day, counts as after it | Show the new balance, so it can be corrected again |
+| Card details | A same-day purchase and return, logged in the wrong order, can clear the estimate too early | Let the person enter the bank's figure |
+| Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
+| Recurring item | Deleting a posted installment payment doesn't add it back to `unbilled` | Offer undo, as above |
+| Loan | Deleting a payment leaves its interest | Offer to delete both |
+| Transactions | An edit clears any field it leaves out, including the `loanId` on interest | Send every field |
 
 ## Changing it later
 

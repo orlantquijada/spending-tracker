@@ -179,9 +179,13 @@ ledgerTest(
       "2027-02-10"
     );
     const pay = (ctx: MutationCtx, amount: number, date: string) =>
-      record(ctx, ME, date, [
-        { amount, date, from: bank, kind: "transfer", to: card },
-      ]);
+      record(ctx, ME, date, {
+        amount,
+        date,
+        from: bank,
+        kind: "transfer",
+        to: card,
+      });
     const due = async (ctx: MutationCtx) =>
       statementDue(
         await balanceOf(ctx, card),
@@ -250,15 +254,13 @@ ledgerTest(
         "2027-03-31",
       ]);
       expect(await available(ctx)).toBe(3_800_000);
-      await record(ctx, ME, "pay", [
-        {
-          amount: 300_000,
-          date: "2027-03-31",
-          from: bank,
-          kind: "transfer",
-          to: card,
-        },
-      ]);
+      await record(ctx, ME, "pay", {
+        amount: 300_000,
+        date: "2027-03-31",
+        from: bank,
+        kind: "transfer",
+        to: card,
+      });
       expect(await available(ctx)).toBe(4_100_000);
     });
     await on("2028-06-01", async (ctx) => {
@@ -278,93 +280,69 @@ ledgerTest(
 );
 
 ledgerTest("installments bill the exact total", async (on) => {
-  const today = "2027-12-31";
   const start = { count: 3, startDate: "2027-01-01", total: 10_000 };
-  const { bank, categoryId } = await on(today, async (ctx) => ({
-    bank: await addBank(ctx),
-    categoryId: await addCategory(ctx),
-  }));
-  const pay = (
-    ctx: MutationCtx,
-    item: Id<"recurring">,
-    date: string,
-    amount: number
-  ) => handleDate(ctx, ME, item, date, { accountId: bank, amount, date });
-  const fix = async (
-    ctx: MutationCtx,
-    item: Id<"recurring">,
-    date: string,
-    amount: number
-  ) =>
-    edit(ctx, ME, await idOf(ctx, `${item}:${date}`), {
-      accountId: bank,
-      amount,
-      categoryId,
-      date,
-      kind: "spending",
-    });
+  await on("2027-12-31", async (ctx) => {
+    const [bank, categoryId] = [await addBank(ctx), await addCategory(ctx)];
+    const pay = (item: Id<"recurring">, date: string, amount: number) =>
+      handleDate(ctx, ME, item, date, { accountId: bank, amount, date });
+    const fix = async (item: Id<"recurring">, date: string, amount: number) =>
+      edit(ctx, ME, await idOf(ctx, `${item}:${date}`), {
+        accountId: bank,
+        amount,
+        categoryId,
+        date,
+        kind: "spending",
+      });
 
-  const auto = await on(today, async (ctx) => {
-    const id = await addInstallment(ctx, bank, categoryId, {
+    const auto = await addInstallment(ctx, bank, categoryId, {
       ...start,
       amount: 3333,
     });
-    // A typo, saved or edited in, ends it early. Fixing it brings back the
-    // other payments.
-    await pay(ctx, id, "2027-01-01", 10_000);
-    await runJob(ctx, id);
-    await fix(ctx, id, "2027-01-01", 3333);
-    await fix(ctx, id, "2027-01-01", 10_000);
-    await runJob(ctx, id);
-    await fix(ctx, id, "2027-01-01", 3333);
-    await runJob(ctx, id);
+    // A typo ends it early. Fixing it brings back the other payments.
+    await pay(auto, "2027-01-01", 10_000);
+    await runJob(ctx, auto);
+    await fix(auto, "2027-01-01", 3333);
+    await runJob(ctx, auto);
     const amounts = (await history(ctx, bank)).map(({ amount }) => amount);
     expect(amounts).toEqual([-3333, -3333, -3334]);
-    return id;
-  });
 
-  await on(today, async (ctx) => {
-    // Paid by hand: a short last payment leaves the rest due.
+    // Paid by hand, with February skipped before the typo.
     const manual = await addInstallment(ctx, bank, categoryId, {
       ...start,
       amount: 5000,
       auto: false,
       count: 2,
     });
-    await pay(ctx, manual, "2027-01-01", 5000);
-    await pay(ctx, manual, "2027-02-01", 5000);
-    const ended = await ctx.db.get("recurring", manual);
-    expect(ended?.nextDate).toBeUndefined();
-    await fix(ctx, manual, "2027-01-01", 4000);
-    await fix(ctx, manual, "2027-02-01", 4500);
+    await pay(manual, "2027-01-01", 5000);
+    await handleDate(ctx, ME, manual, "2027-02-01");
+    await fix(manual, "2027-01-01", 10_000);
+    await fix(manual, "2027-01-01", 4000);
     expect(await ctx.db.get("recurring", manual)).toMatchObject({
-      installment: { count: 2, left: 1, unbilled: 1500 },
+      installment: { count: 2, left: 1, unbilled: 6000 },
       nextDate: "2027-03-01",
     });
-    await expect(pay(ctx, manual, "2027-03-01", 1501)).rejects.toThrow(
-      "more than"
-    );
-    await pay(ctx, manual, "2027-03-01", 1500);
-    expect(await ctx.db.get("recurring", manual)).toEqual(ended);
+    // A short last payment leaves the rest due.
+    await pay(manual, "2027-03-01", 4500);
+    await expect(pay(manual, "2027-04-01", 1501)).rejects.toThrow("more than");
+    await pay(manual, "2027-04-01", 1500);
+    expect((await ctx.db.get("recurring", manual))?.installment).toEqual({
+      count: 2,
+      left: 0,
+      unbilled: 0,
+    });
     expect(await balanceOf(ctx, bank)).toBe(-20_000);
 
-    // One that was stopped stays stopped.
-    await ctx.db.patch("recurring", manual, {
+    // One that was stopped stays as it was.
+    const stopped = {
       installment: { count: 2, left: 1, unbilled: 1000 },
-    });
-    await fix(ctx, manual, "2027-03-01", 1000);
-    expect((await ctx.db.get("recurring", manual))?.nextDate).toBeUndefined();
+      nextDate: undefined,
+    };
+    await ctx.db.patch("recurring", manual, stopped);
+    await fix(manual, "2027-04-01", 1000);
+    expect((await ctx.db.get("recurring", manual))?.installment).toEqual(
+      stopped.installment
+    );
   });
-
-  // It can't open again on an archived account.
-  await expect(
-    on(today, async (ctx) => {
-      const accountId = await addBank(ctx);
-      await ctx.db.patch("accounts", accountId, { archived: true });
-      await ctx.db.patch("recurring", auto, { accountId });
-      await fix(ctx, auto, "2027-01-01", 1000);
-    })
-  ).rejects.toThrow("Restore this account");
 });
 
 ledgerTest(
@@ -411,53 +389,30 @@ ledgerTest(
         categoryId: interest,
         date,
         kind: "income",
+        loanId: loan,
       }) as const;
 
     await on(today, async (ctx) => {
       const due = async (day: string) =>
         loanDue(await balanceOf(ctx, loan), schedule, day);
-      await record(ctx, ME, "lend", [lend(1_000_000)]);
+      await record(ctx, ME, "lend", lend(1_000_000));
       expect(await due("2027-01-14")).toBe(0);
-      await record(ctx, ME, "jan", [repay(200_000, "2027-01-15")]);
+      await record(ctx, ME, "jan", repay(200_000, "2027-01-15"));
       expect(await due("2027-01-15")).toBe(0);
-      await record(ctx, ME, "feb", [repay(120_000, "2027-02-15")]);
+      await record(ctx, ME, "feb", repay(120_000, "2027-02-15"));
       expect(await balanceOf(ctx, loan)).toBe(680_000);
       expect(await due("2027-02-15")).toBe(80_000);
       expect(await due("2027-03-15")).toBe(280_000);
 
       // ₱2,900, of which ₱100 is interest. Only ₱2,800 repays the loan.
-      await record(
-        ctx,
-        ME,
-        "mar",
-        [repay(280_000, "2027-03-15"), paidInterest("2027-03-15")],
-        { loanId: loan }
-      );
+      await record(ctx, ME, "mar", repay(280_000, "2027-03-15"));
+      await record(ctx, ME, "mar:interest", paidInterest("2027-03-15"));
       expect(await due("2027-03-15")).toBe(0);
       expect(await balanceOf(ctx, bank)).toBe(-390_000);
-      // They change together, from either one.
-      const { _id: mar } = (
-        await ctx.db
-          .query("transactions")
-          .withIndex("by_loan", (q) => q.eq("loanId", loan))
-          .collect()
-      )[0];
-      const payment = repay(270_000, "2027-03-14");
-      const alone = paidInterest("2027-03-14");
-      await expect(edit(ctx, ME, mar, payment)).rejects.toThrow("add it again");
-      await expect(edit(ctx, ME, mar, alone)).rejects.toThrow("add it again");
-      await expect(
-        edit(ctx, ME, mar, payment, paidInterest("2027-02-28"))
-      ).rejects.toThrow("goes with");
-      await edit(ctx, ME, mar, payment, alone);
-      expect(await balanceOf(ctx, loan)).toBe(410_000);
-      expect(await balanceOf(ctx, bank)).toBe(-400_000);
-      // Deleting the payment takes its interest too.
-      await remove(ctx, ME, mar);
-      expect(await balanceOf(ctx, bank)).toBe(-680_000);
-      // Only interest this time. The loan's log can still find it.
-      await record(ctx, ME, "fee", [paidInterest(today)], { loanId: loan });
+      // The loan's log can still find the interest without the payment.
+      await remove(ctx, ME, await idOf(ctx, "mar"));
       expect(await due("2027-03-15")).toBe(280_000);
+      expect(await balanceOf(ctx, bank)).toBe(-670_000);
       const log = await ctx.db
         .query("transactions")
         .withIndex("by_loan", (q) => q.eq("loanId", loan))
@@ -471,21 +426,9 @@ ledgerTest(
       async (ctx) => edit(ctx, ME, await idOf(ctx, "lend"), lend(1_100_000)),
       async (ctx) =>
         edit(ctx, ME, await idOf(ctx, "lend"), lend(1_000_000, "2027-02-01")),
-      (ctx) => record(ctx, ME, "more", [lend(100_000, today)]),
-      (ctx) => record(ctx, ME, "over", [repay(680_001, today)]),
+      (ctx) => record(ctx, ME, "more", lend(100_000, today)),
+      (ctx) => record(ctx, ME, "over", repay(680_001, today)),
       (ctx) => adjust(ctx, ME, "adjust", loan, 0),
-      // Interest with no loan, in another account, or saved twice at once.
-      (ctx) => record(ctx, ME, "r", [repay(1000, today), paidInterest(today)]),
-      async (ctx) => {
-        const other = { ...paidInterest(today), accountId: await addBank(ctx) };
-        await record(ctx, ME, "r", [repay(1000, today), other], {
-          loanId: loan,
-        });
-      },
-      (ctx) =>
-        record(ctx, ME, "r", [paidInterest(today), paidInterest(today)], {
-          loanId: loan,
-        }),
       ...[schedule.slice(1), [...schedule, { amount: 0, date: today }]].map(
         (wrong) => async (ctx: MutationCtx) => {
           await ctx.db.patch("accounts", loan, { schedule: wrong });
@@ -501,15 +444,13 @@ ledgerTest(
     await on(today, async (ctx) => {
       expect(await balanceOf(ctx, loan)).toBe(680_000);
       // Giving up on the rest is spending, not a payment.
-      await record(ctx, ME, "write-off", [
-        {
-          accountId: loan,
-          amount: 680_000,
-          categoryId: writeOffs,
-          date: today,
-          kind: "spending",
-        },
-      ]);
+      await record(ctx, ME, "write-off", {
+        accountId: loan,
+        amount: 680_000,
+        categoryId: writeOffs,
+        date: today,
+        kind: "spending",
+      });
       expect(loanDue(await balanceOf(ctx, loan), schedule, "2027-12-31")).toBe(
         0
       );
@@ -542,28 +483,32 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
     categoryId: spending,
     date: today,
     kind: "spending",
+    loanId: loan,
   } as const;
 
   await expect(
-    on(today, (ctx) => record(ctx, ME, "r", [{ ...interest, accountId: loan }]))
+    on(today, (ctx) =>
+      record(ctx, ME, "r", { ...interest, accountId: loan, loanId: undefined })
+    )
   ).rejects.toThrow("starts with one transfer");
   await on(today, async (ctx) => {
-    await record(ctx, ME, "borrow", [move(loan, bank, 10_000)]);
-    await record(ctx, ME, "pay", [move(bank, loan, 4000)]);
+    await record(ctx, ME, "borrow", move(loan, bank, 10_000));
+    await record(ctx, ME, "pay", move(bank, loan, 4000));
     expect(await balanceOf(ctx, loan)).toBe(-6000);
     await remove(ctx, ME, await idOf(ctx, "pay"));
-    await expect(
-      record(ctx, ME, "fee", [interest], { loanId: bank })
-    ).rejects.toThrow("Choose a loan");
-    await expect(
-      record(ctx, ME, "fee", [{ ...interest, accountId: loan }], {
-        loanId: loan,
-      })
-    ).rejects.toThrow("goes with");
-    await record(ctx, ME, "fee", [interest], { loanId: loan });
+    // Interest paid is spending, from an account that isn't a loan.
+    const wrong = [{ loanId: bank }, { accountId: loan }, { kind: "income" }];
+    await Promise.all(
+      wrong.map((fields) =>
+        expect(
+          record(ctx, ME, "fee", { ...interest, ...fields } as Entry)
+        ).rejects.toThrow("Choose a loan")
+      )
+    );
+    await record(ctx, ME, "fee", interest);
   });
   await expect(
-    on(today, (ctx) => record(ctx, ME, "r", [move(bank, loan, 10_001)]))
+    on(today, (ctx) => record(ctx, ME, "r", move(bank, loan, 10_001)))
   ).rejects.toThrow("more than what's owed");
   await expect(
     on(today, async (ctx) => remove(ctx, ME, await idOf(ctx, "borrow")))
@@ -607,12 +552,12 @@ ledgerTest(
       kind: "spending",
     });
     await on("2027-01-10", async (ctx) => {
-      await record(ctx, ME, "lunch", [spend(20_000, "2027-01-05")]);
+      await record(ctx, ME, "lunch", spend(20_000, "2027-01-05"));
       await adjust(ctx, ME, "count", cash, 400_000);
     });
     await on("2027-01-12", async (ctx) => {
       // The wallet was counted on the 10th, so older entries can't change it.
-      await record(ctx, ME, "forgot", [spend(15_000, "2027-01-08")]);
+      await record(ctx, ME, "forgot", spend(15_000, "2027-01-08"));
       await edit(
         ctx,
         ME,
@@ -635,7 +580,7 @@ ledgerTest(
       );
       expect(await balanceOf(ctx, cash)).toBe(400_000);
       // Newer ones do, and moving one across the count moves its effect.
-      await record(ctx, ME, "snack", [spend(5000, "2027-01-10")]);
+      await record(ctx, ME, "snack", spend(5000, "2027-01-10"));
       expect(await balanceOf(ctx, cash)).toBe(395_000);
       await edit(
         ctx,
@@ -655,8 +600,8 @@ ledgerTest(
         kind: "transfer",
         to,
       });
-      await record(ctx, ME, "move", [move(cash, bank)]);
-      await record(ctx, ME, "move", [move(cash, bank)]); // a retry
+      await record(ctx, ME, "move", move(cash, bank));
+      await record(ctx, ME, "move", move(cash, bank)); // a retry
       expect(await balanceOf(ctx, bank)).toBe(100_000);
       await edit(ctx, ME, await idOf(ctx, "move"), move(bank, other));
       expect(await balanceOf(ctx, cash)).toBe(385_000);
@@ -681,8 +626,7 @@ ledgerTest("entries reject other people's records and bad details", (on) =>
       subcategoryId: await addCategory(ctx, { parentId: food }),
     } as const;
     const { amount, date } = good;
-    const save = (entry: Entry, userId = ME) =>
-      record(ctx, userId, "r", [entry]);
+    const save = (entry: Entry, userId = ME) => record(ctx, userId, "r", entry);
     const another = await addCategory(ctx);
     const rejected: [error: string, entry: Entry, userId?: string][] = [
       ["Not found", { amount, date, from: mine, kind: "transfer", to: theirs }],
@@ -701,5 +645,9 @@ ledgerTest("entries reject other people's records and bad details", (on) =>
     const id = await idOf(ctx, "r");
     await expect(remove(ctx, "them", id)).rejects.toThrow("Not found");
     await expect(edit(ctx, "them", id, good)).rejects.toThrow("Not found");
+    const to = await addBank(ctx);
+    await expect(
+      edit(ctx, ME, id, { amount, date, from: mine, kind: "transfer", to })
+    ).rejects.toThrow("change the kind");
   })
 );
