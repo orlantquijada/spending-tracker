@@ -70,12 +70,12 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 1. ✓ Only `convex/ledger.ts` writes transactions or balances. Each change updates both in one mutation, which Convex saves completely or not at all.
 2. ✓ Amounts are whole centavos. Spending is negative, income is positive, and a transfer's two rows add up to zero.
-3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late.
+3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late. An entry you add after counting, dated the same day, does change the balance.
 4. ✓ Dates are real days, today or earlier. So a balance is always today's.
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
 6. Goals and loans don't get one. For an old loan, backdate its transfers.
-7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. So its first transfer can't be deleted while other rows exist.
-8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest. To change the amount, save the new schedule and edit the transfer in one mutation.
+7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan.
+8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest. After saving a new schedule, call `checkLoans`. To change the amount too, edit the transfer in the same mutation, which checks it for you.
 
 ### Saving once
 
@@ -119,15 +119,15 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 ## How the harder parts work
 
-**Cards.** Days 29 to 31 use the last day of a short month. A statement is due on the first due day after it closes. What's left to pay is **what you owe now, minus what was charged since closing**. If you entered the bank's figure, it's that figure minus payments since closing. Refunds don't lower it, because the app can't tell if the bank counted them. A card added after its last closing date has no estimate yet, so ask for the figure.
+**Cards.** Days 29 to 31 use the last day of a short month. A statement is due on the first due day after it closes. What's left to pay is **what you owed at closing, minus payments since**. It's never more than you owe now, and it's settled once you owe nothing. When the app can't tell, it asks for more, so you don't get charged interest. For example, a refund isn't a payment, and debt that an adjustment adds counts as owed at closing. Entering the bank's figure replaces the estimate, and then only payments lower it. A card added after its last closing date has no estimate yet, so ask for the figure.
 
 **Available credit.** Limit minus owed, minus `unbilled` on the card's items that still have a `nextDate`.
 
-**Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. Changing the amount of a posted payment changes `unbilled` by the difference. Deleting one doesn't, unless you undo it.
+**Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. Changing the amount of a posted payment changes `unbilled` by the difference, and opens an installment again if it ended too early. Deleting one doesn't, unless you undo it.
 
 **Undoing a paid bill.** Deleting its transaction doesn't bring the bill back. If it was the last date handled, the screen can offer to set `nextDate` back to the row's `dueDate`, and an installment's `left` and `unbilled` with it.
 
-**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one save adds a ₱2,000 transfer and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. Deleting the payment deletes both. Editing one edits both, in one mutation. A write-off is spending on the loan itself, because no bank paid it. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
+**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one save adds a ₱2,000 transfer and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. Editing or deleting the payment changes both. To add interest to a payment later, or move the payment to another loan, delete it and record it again in one mutation. A write-off is spending on the loan itself, because no bank paid it. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. An overall total skips a sub-category's budget when its parent has one.
 

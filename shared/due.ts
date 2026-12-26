@@ -32,26 +32,51 @@ export function availableCredit(
   return limit + balance - unbilled;
 }
 
+interface Change {
+  amount: number;
+  kind: string;
+}
+
 /** What's left to pay on a card's last statement. `since` is the card's
- * transactions dated after it closed. */
+ * transactions dated after it closed, oldest first. Only payments lower the
+ * bank's own figure. */
 export function statementDue(
   balance: number,
-  since: { amount: number; kind: string }[],
+  since: Change[],
   bank: { balance?: number; minimum?: number } = {}
 ) {
-  let charged = 0;
-  let paid = 0;
-  for (const { amount, kind } of since) {
-    charged += Math.max(0, -amount);
-    paid += kind === "transfer" ? Math.max(0, amount) : 0;
-  }
-  // The estimate is what's owed now, minus what was charged since. Only
-  // payments lower the bank's figure, because the log may be missing something.
-  const left =
-    bank.balance === undefined ? -balance - charged : bank.balance - paid;
-  const full = Math.max(0, left);
+  const paid = since.reduce(
+    (sum, { amount, kind }) =>
+      kind === "transfer" ? sum + Math.max(0, amount) : sum,
+    0
+  );
+  const full = Math.max(
+    0,
+    bank.balance === undefined ? estimate(balance, since) : bank.balance - paid
+  );
   const minimum = Math.max(0, (bank.minimum ?? 0) - paid);
   return { full, minimum: Math.min(full, minimum) };
+}
+
+// What was owed at closing, minus payments since. Never more than what's owed
+// now, and settled once nothing is. When the log can't tell, this asks for more:
+// a refund may not count as a payment, and debt that an adjustment adds may be
+// from before closing.
+function estimate(balance: number, since: Change[]) {
+  let owed = since.reduce((sum, { amount }) => sum + amount, 0) - balance;
+  let left = owed;
+  for (const { amount, kind } of since) {
+    owed -= amount;
+    const payment = kind === "transfer" && amount > 0;
+    const missedDebt = kind === "adjustment" && amount < 0;
+    if (payment || missedDebt) {
+      left -= amount;
+    }
+    if (owed <= 0) {
+      left = Math.min(left, 0);
+    }
+  }
+  return Math.min(left, owed);
 }
 
 /** What a loan should have paid by `day` and hasn't. Payments cover the oldest

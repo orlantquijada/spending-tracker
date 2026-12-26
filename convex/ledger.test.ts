@@ -9,7 +9,7 @@ import {
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import type { Entry } from "./ledger";
-import { adjust, edit, record, remove } from "./ledger";
+import { adjust, checkLoans, edit, record, remove } from "./ledger";
 import { handleDate, postNext } from "./recurring";
 import schema from "./schema";
 
@@ -302,22 +302,36 @@ ledgerTest("installments bill the exact total", async (on) => {
         amount,
         date: dueDate,
       });
+    const fix = async (dueDate: string, amount: number) =>
+      edit(ctx, ME, await idOf(ctx, `${manual}:${dueDate}`), {
+        accountId: bank,
+        amount,
+        categoryId,
+        date: dueDate,
+        kind: "spending",
+      });
     await pay("2027-01-01", 5000);
-    await pay("2027-02-01", 400);
-    // Fixing the typo takes the difference from what's left.
-    await edit(ctx, ME, await idOf(ctx, `${manual}:2027-02-01`), {
-      accountId: bank,
-      amount: 4000,
-      categoryId,
-      date: "2027-02-01",
-      kind: "spending",
-    });
-    await expect(pay("2027-03-01", 1001)).rejects.toThrow("more than");
-    await pay("2027-03-01", 1000);
+    await pay("2027-02-01", 5000);
     const ended = await ctx.db.get("recurring", manual);
     expect(ended?.nextDate).toBeUndefined();
-    expect(ended?.installment).toEqual({ count: 2, left: 0, unbilled: 0 });
+    // The first payment was a typo, so ₱10 is still left after the last one.
+    await fix("2027-01-01", 4000);
+    expect(await ctx.db.get("recurring", manual)).toMatchObject({
+      installment: { count: 2, left: 1, unbilled: 1000 },
+      nextDate: "2027-03-01",
+    });
+    await fix("2027-02-01", 4500);
+    await expect(pay("2027-03-01", 1501)).rejects.toThrow("more than");
+    await pay("2027-03-01", 1500);
+    expect(await ctx.db.get("recurring", manual)).toEqual(ended);
     expect(await balanceOf(ctx, bank)).toBe(-20_000);
+
+    // One that was stopped stays stopped.
+    await ctx.db.patch("recurring", manual, {
+      installment: { count: 2, left: 1, unbilled: 1000 },
+    });
+    await fix("2027-03-01", 1000);
+    expect((await ctx.db.get("recurring", manual))?.nextDate).toBeUndefined();
   });
 });
 
@@ -389,6 +403,13 @@ ledgerTest(
       );
       expect(await due("2027-03-15")).toBe(0);
       expect(await balanceOf(ctx, bank)).toBe(-390_000);
+      // They change together, so neither is left on the wrong date or loan.
+      const mar = await idOf(ctx, "mar");
+      const payment = repay(270_000, "2027-03-14");
+      await expect(edit(ctx, ME, mar, payment)).rejects.toThrow("add it again");
+      await edit(ctx, ME, mar, payment, paidInterest("2027-03-14"));
+      expect(await balanceOf(ctx, loan)).toBe(410_000);
+      expect(await balanceOf(ctx, bank)).toBe(-400_000);
       // Deleting the payment takes its interest too.
       await remove(ctx, ME, await idOf(ctx, "mar"));
       expect(await balanceOf(ctx, bank)).toBe(-680_000);
@@ -411,6 +432,10 @@ ledgerTest(
       (ctx) => record(ctx, ME, "more", [lend(100_000, today)]),
       (ctx) => record(ctx, ME, "over", [repay(680_001, today)]),
       (ctx) => adjust(ctx, ME, "adjust", loan, 0),
+      async (ctx) => {
+        await ctx.db.patch("accounts", loan, { schedule: schedule.slice(1) });
+        await checkLoans(ctx, [{ accountId: loan }]);
+      },
     ];
     for (const step of refused) {
       // biome-ignore lint/performance/noAwaitInLoops: each is one transaction.
@@ -436,6 +461,66 @@ ledgerTest(
     });
   }
 );
+
+ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
+  const today = "2027-01-10";
+  const { bank, loan, spending } = await on(today, async (ctx) => ({
+    bank: await addBank(ctx),
+    loan: await ctx.db.insert("accounts", {
+      ...base,
+      direction: "borrowed",
+      person: "Ben",
+      schedule: [],
+      type: "loan",
+    }),
+    spending: await addCategory(ctx),
+  }));
+  const move = (
+    from: Id<"accounts">,
+    to: Id<"accounts">,
+    amount: number
+  ): Entry => ({ amount, date: today, from, kind: "transfer", to });
+  const interest = {
+    accountId: bank,
+    amount: 500,
+    categoryId: spending,
+    date: today,
+    kind: "spending",
+  } as const;
+
+  await expect(
+    on(today, (ctx) => record(ctx, ME, "r", [{ ...interest, accountId: loan }]))
+  ).rejects.toThrow("starts with one transfer");
+  await on(today, async (ctx) => {
+    await record(ctx, ME, "borrow", [move(loan, bank, 10_000)]);
+    await record(ctx, ME, "pay", [move(bank, loan, 4000)]);
+    expect(await balanceOf(ctx, loan)).toBe(-6000);
+    await remove(ctx, ME, await idOf(ctx, "pay"));
+    await expect(
+      record(ctx, ME, "fee", [interest], { loanId: bank })
+    ).rejects.toThrow("Choose a loan");
+    await record(ctx, ME, "fee", [interest], { loanId: loan });
+  });
+  const refused: ((ctx: MutationCtx) => Promise<unknown>)[] = [
+    (ctx) => record(ctx, ME, "over", [move(bank, loan, 10_001)]),
+    async (ctx) => remove(ctx, ME, await idOf(ctx, "borrow")),
+    async (ctx) => {
+      const other = await addBank(ctx);
+      await edit(ctx, ME, await idOf(ctx, "borrow"), move(other, bank, 10_000));
+    },
+  ];
+  for (const step of refused) {
+    // biome-ignore lint/performance/noAwaitInLoops: each is one transaction.
+    await expect(on(today, step)).rejects.toThrow();
+  }
+  // Once nothing else points at it, deleting the transfer deletes the loan.
+  await on(today, async (ctx) => {
+    await remove(ctx, ME, await idOf(ctx, "fee"));
+    await remove(ctx, ME, await idOf(ctx, "borrow"));
+    expect(await ctx.db.get("accounts", loan)).toBeNull();
+    expect(await balanceOf(ctx, bank)).toBe(0);
+  });
+});
 
 ledgerTest(
   "balances survive edits, deletes, and backdating around an adjustment",

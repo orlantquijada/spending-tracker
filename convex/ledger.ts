@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { ConvexError } from "convex/values";
-import { isDate, today } from "../shared/dates";
+import { isDate, nextRepeat, today } from "../shared/dates";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { getOwned } from "./auth";
@@ -9,7 +9,7 @@ import { getOwned } from "./auth";
 // rule holds everywhere: a balance is the sum of its account's transactions.
 
 type Transaction = Doc<"transactions">;
-type Kept = "_creationTime" | "_id" | "recurring" | "requestId" | "userId";
+type Kept = "_creationTime" | "_id" | "requestId" | "userId" | keyof Source;
 // What an edit can change on a row, for each kind of entry.
 type Row =
   | Omit<Extract<Transaction, { kind: "transfer" }>, Kept>
@@ -51,11 +51,15 @@ export async function record(
   if ((await findSaved(ctx, userId, requestId)).length > 0) {
     return false;
   }
-  await Promise.all([
-    ...entries.map((entry) => entry && check(ctx, userId, entry)),
+  const [loan] = await Promise.all([
     source.loanId && getOwned(ctx, userId, "accounts", source.loanId),
     source.recurring && getOwned(ctx, userId, "recurring", source.recurring.id),
+    ...entries.map((entry) => entry && check(ctx, userId, entry)),
   ]);
+  if (loan && loan.type !== "loan") {
+    throw new ConvexError("Choose a loan");
+  }
+  checkInterest(entries[0], entries[1], source.loanId);
   const rows = entries.flatMap((entry) => (entry ? toRows(entry) : []));
   await inOrder(rows, (row) =>
     insert(ctx, {
@@ -97,26 +101,36 @@ export async function adjust(
   });
 }
 
-/** Changes an entry's details. Its kind and source stay the same. */
+/** Changes an entry's details. Its kind and source stay the same. A payment
+ * saved with interest needs both, so they can't drift apart. */
 export async function edit(
   ctx: MutationCtx,
   userId: string,
   id: Id<"transactions">,
-  entry: Entry
+  entry: Entry,
+  interest?: Flow
 ) {
   const row = await getOwned(ctx, userId, "transactions", id);
-  if (row.kind !== entry.kind) {
-    throw new ConvexError("Can't change the kind of a transaction");
-  }
   await check(ctx, userId, entry);
-  const saved = await findSaved(ctx, userId, row.requestId);
-  // Money out first, to line up with toRows.
-  const sides = saved
-    .filter(({ kind }) => kind === "transfer")
-    .sort((a, b) => a.amount - b.amount);
-  const rows = toRows(entry);
+  if (interest) {
+    await check(ctx, userId, interest);
+  }
+  const saved = await savedWith(ctx, row);
+  const rows = [entry, interest].flatMap((part) => (part ? toRows(part) : []));
+  if (
+    saved.length !== rows.length ||
+    saved.some(({ kind }, i) => kind !== rows[i].kind)
+  ) {
+    throw new ConvexError("Delete this and add it again instead");
+  }
+  const last = saved.at(-1);
+  checkInterest(
+    entry,
+    interest,
+    last && "loanId" in last ? last.loanId : undefined
+  );
   await inOrder(rows, async (next, i) => {
-    const old = row.kind === "transfer" ? sides[i] : row;
+    const old = saved[i];
     const moved =
       old.accountId !== next.accountId ||
       old.amount !== next.amount ||
@@ -129,29 +143,26 @@ export async function edit(
       await shift(ctx, { ...old, ...next }, next.amount);
     }
   });
-  await checkLoans(ctx, [...sides, row, ...rows]);
+  await checkLoans(ctx, [...saved, ...rows]);
   if ("recurring" in row && row.recurring) {
     await rebill(ctx, row.recurring.id, entry.amount - Math.abs(row.amount));
   }
 }
 
 /** Deletes a transaction. A transfer takes its other side with it, and any
- * interest saved with it. */
+ * interest saved with it. A loan's only transfer takes the loan. */
 export async function remove(
   ctx: MutationCtx,
   userId: string,
   id: Id<"transactions">
 ) {
   const row = await getOwned(ctx, userId, "transactions", id);
-  const rows =
-    row.kind === "transfer"
-      ? await findSaved(ctx, userId, row.requestId)
-      : [row];
+  const rows = await savedWith(ctx, row);
   await inOrder(rows, async (old) => {
     await ctx.db.delete("transactions", old._id);
     await shift(ctx, old, -old.amount);
   });
-  await checkLoans(ctx, rows);
+  await checkLoans(ctx, rows, true);
 }
 
 type Installment = NonNullable<Doc<"recurring">["installment"]>;
@@ -175,51 +186,90 @@ export function bill(
 }
 
 // An installment's total is fixed, so what one payment gains, the rest lose.
+// One that ended by a typo opens again. One that was stopped stays stopped.
 async function rebill(ctx: MutationCtx, id: Id<"recurring">, change: number) {
   const item = await ctx.db.get("recurring", id);
-  if (!(item?.nextDate && item.installment)) {
+  if (!item?.installment || (item.installment.left > 0 && !item.nextDate)) {
     return;
   }
   const installment = bill(item.installment, change, 0);
-  await ctx.db.patch("recurring", id, {
-    installment,
-    nextDate: installment.left === 0 ? undefined : item.nextDate,
-  });
+  let { nextDate } = item;
+  if (installment.left === 0) {
+    nextDate = undefined;
+  } else if (!nextDate) {
+    const last = await ctx.db
+      .query("transactions")
+      .withIndex("by_recurring", (q) => q.eq("recurring.id", id))
+      .order("desc")
+      .first();
+    if (last && "recurring" in last && last.recurring) {
+      nextDate = nextRepeat(item.startDate, item.every, last.recurring.dueDate);
+    }
+  }
+  await ctx.db.patch("recurring", id, { installment, nextDate });
 }
 
-// A loan is one transfer, then repayments and write-offs of up to that much.
-// Without this, what's owed, the original amount, and due dates go wrong.
-async function checkLoans(
+// Interest saved with a payment belongs to the loan it pays.
+function checkInterest(entry: Entry, interest?: Flow, loanId?: Id<"accounts">) {
+  if (
+    entry.kind === "transfer" &&
+    (interest || loanId) &&
+    entry.from !== loanId &&
+    entry.to !== loanId
+  ) {
+    throw new ConvexError("Interest goes with a payment on its loan");
+  }
+}
+
+/** Keeps each loan to one transfer, then repayments and write-offs of up to
+ * that much, with a schedule that adds up to it. Otherwise what's owed, the
+ * original amount, and due dates go wrong. */
+export async function checkLoans(
   ctx: MutationCtx,
-  changed: { accountId: Id<"accounts"> }[]
+  changed: { accountId: Id<"accounts"> }[],
+  removed = false
 ) {
   const ids = new Set(changed.map(({ accountId }) => accountId));
   await Promise.all(
     [...ids].map(async (id) => {
       const loan = await ctx.db.get("accounts", id);
-      const rows =
-        loan?.type === "loan"
-          ? await ctx.db
-              .query("transactions")
-              .withIndex("by_account_date", (q) => q.eq("accountId", id))
-              .collect()
-          : [];
-      if (loan?.type !== "loan" || rows.length === 0) {
+      if (loan?.type !== "loan") {
         return;
       }
+      const [first, ...rest] = await ctx.db
+        .query("transactions")
+        .withIndex("by_account_date", (q) => q.eq("accountId", id))
+        .collect();
+      if (removed && !first) {
+        const interest = await ctx.db
+          .query("transactions")
+          .withIndex("by_loan", (q) => q.eq("loanId", id))
+          .first();
+        if (!interest) {
+          await ctx.db.delete("accounts", id);
+          return;
+        }
+      }
       const sign = loan.direction === "lent" ? 1 : -1;
-      const [first, ...rest] = rows.map(({ amount }) => amount * sign);
-      const scheduled = loan.schedule.reduce(
-        (sum, { amount }) => sum + amount,
-        0
-      );
-      if (rest.some((amount) => amount > 0)) {
+      if (
+        first?.kind !== "transfer" ||
+        rest.some(({ amount }) => amount * sign > 0)
+      ) {
         throw new ConvexError("A loan starts with one transfer");
       }
       if (loan.balance * sign < 0) {
         throw new ConvexError("That's more than what's owed");
       }
-      if (scheduled > 0 && scheduled !== first) {
+      const { schedule } = loan;
+      if (
+        schedule.length > 0 &&
+        (schedule.some(
+          ({ amount, date }) =>
+            !(Number.isSafeInteger(amount) && amount > 0 && isDate(date))
+        ) ||
+          schedule.reduce((sum, { amount }) => sum + amount, 0) !==
+            first.amount * sign)
+      ) {
         throw new ConvexError("The schedule must add up to the loan");
       }
     })
@@ -293,6 +343,18 @@ async function inOrder<T>(
     // biome-ignore lint/performance/noAwaitInLoops: order matters, see above.
     await step(item, index);
   }
+}
+
+// What changes together with a row: both sides of a transfer and any interest,
+// in the order toRows makes them.
+async function savedWith(ctx: MutationCtx, row: Transaction) {
+  if (row.kind !== "transfer") {
+    return [row];
+  }
+  const place = ({ amount, kind }: Transaction) =>
+    kind === "transfer" ? Math.sign(amount) : 2;
+  const rows = await findSaved(ctx, row.userId, row.requestId);
+  return rows.sort((a, b) => place(a) - place(b));
 }
 
 function findSaved(ctx: MutationCtx, userId: string, requestId: string) {

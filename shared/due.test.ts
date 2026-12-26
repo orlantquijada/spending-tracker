@@ -45,15 +45,34 @@ test("a statement counts payments, not other changes after it closed", () => {
   expect(statementDue(-430_000, since, { balance: 550_000 }).full).toBe(
     350_000
   );
-  // A full refund, then a new ₱300 lunch. Lunch waits for the next statement.
-  const refunded = [
-    { amount: 500_000, kind: "income" },
-    { amount: -30_000, kind: "spending" },
-  ];
-  expect(statementDue(-30_000, refunded, { minimum: 50_000 })).toEqual({
-    full: 0,
-    minimum: 0,
-  });
+});
+
+test("a statement estimate asks for more when the log can't tell", () => {
+  // ₱5,000 at closing, then these changes.
+  const due = (...since: [kind: string, amount: number][]) =>
+    statementDue(
+      since.reduce((sum, [, amount]) => sum + amount, -500_000),
+      since.map(([kind, amount]) => ({ amount, kind })),
+      { minimum: 50_000 }
+    );
+  // Buying something new and returning it changes nothing.
+  expect(due(["spending", -500_000], ["income", 500_000]).full).toBe(500_000);
+  // The bank may not count a refund as a payment.
+  expect(due(["income", 200_000], ["spending", -200_000]).full).toBe(500_000);
+  // An adjustment may be a purchase missing from before it closed, or one
+  // logged too high after.
+  expect(due(["adjustment", -50_000]).full).toBe(550_000);
+  expect(due(["spending", -200_000], ["adjustment", 100_000]).full).toBe(
+    500_000
+  );
+  // Never more than what's owed, and lunch waits once nothing is.
+  expect(due(["income", 480_000])).toEqual({ full: 20_000, minimum: 20_000 });
+  for (const kind of ["income", "adjustment"]) {
+    expect(due([kind, 500_000], ["spending", -30_000])).toEqual({
+      full: 0,
+      minimum: 0,
+    });
+  }
 });
 
 test("repeats keep their day after a short month", () => {
