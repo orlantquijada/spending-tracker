@@ -17,10 +17,12 @@ export const today = (ms = Date.now()) => toDate(ms + MANILA_MS);
 
 export const dayAfter = (date: string) => toDate(Date.parse(date) + DAY_MS);
 
-/** True for a real calendar day written as "YYYY-MM-DD". */
+const WRITTEN = /^[1-9]\d{3}-\d{2}-\d{2}$/u;
+
+/** True for a real calendar day written as "YYYY-MM-DD", from the year 1000. */
 export function isDate(value: string) {
   const ms = Date.parse(value);
-  return !Number.isNaN(ms) && toDate(ms) === value;
+  return WRITTEN.test(value) && !Number.isNaN(ms) && toDate(ms) === value;
 }
 
 const parts = (date: string) => date.split("-").map(Number);

@@ -11,6 +11,7 @@ What people can do in the app, how they get there, and what proves it works. Rea
 - [Recurring items](recurring.md)
 - [Transactions](transactions.md)
 - [Stats](stats.md)
+- [Budgets](budgets.md)
 - [Categories](categories.md)
 - [Settings](settings.md)
 

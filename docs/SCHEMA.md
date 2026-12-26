@@ -112,7 +112,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Recurring item | `transactions.by_recurring` |
 | Hourly job | `recurring.by_auto_next`, with `nextDate` after `undefined` and up to today. Without that lower limit, it rereads every stopped item. It skips the few finished installments |
 | To do | `accounts`, `categories`, `recurring`, and `budgets` `by_user`, then the card and budget reads |
-| Budgets | `by_category_date` for the period. For a sub-category, read its parent and keep the matching `subcategoryId` |
+| Budgets | `by_category_date` for the period. For a sub-category, read its parent and keep the matching `subcategoryId`. A list reads each parent once, from its earliest period |
 | Stats and CSV | `by_user_date`, one month or page at a time |
 
 **Balance after each entry:** start from the account's balance and subtract each row going down the list. Nothing is stored per row, so backdating rewrites nothing. Hide it on rows older than an opening adjustment, where the real balance isn't known. An adjustment's new amount is the balance after its row, and its old amount is `oldBalance`.
@@ -129,7 +129,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
 
-**Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. An overall total skips a sub-category's budget when its parent has one.
+**Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. Budgets with the same dates show a total together. It skips a sub-category's budget when its parent has one there. Periods count from `startDate`, both ways, so earlier ones show too. A budget is almost used up from nine tenths. It then waits in To do until its period ends.
 
 **To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough. A card shows from the day its statement closes until it's paid, even if that's weeks before it's due. To add a kind of row, follow the note at the top of [shared/todo.ts](../shared/todo.ts). An older Android build skips kinds it doesn't know.
 
@@ -144,7 +144,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Installments | What posted, plus what's left, is the price. Each date is handled once, in order |
 | Cards | With a complete log, the estimate is exactly what's owed. With one entry missing and the balance corrected, it's never too low |
 | Loans | The amount due matches paying the schedule's oldest dates first |
-| Dates | Repeats and statements match walking the calendar one day at a time |
+| Dates | Repeats, budget periods, and statements match walking the calendar one day at a time |
 
 **No TLA+ model.** We tried one with [everystate](https://github.com/mattzcarey/everystate) 0.4.14, for the hourly job, retries, two phones, edits, and deletes. It found nothing wrong. It caught a retry that posts twice, but so does the installment check, on the real code. Convex runs each mutation alone, and one mutation posts a date and moves `nextDate`, so there are no half-done steps to model. Try it again if one action ever takes several mutations, or calls an outside service.
 
@@ -165,6 +165,7 @@ Two mutations on one account can't mix up its balance. Convex reruns one if the 
 
 - An installment counts as spending month by month, not all at once.
 - A custom budget period repeats every set number of days, weeks, or months. Changing a budget also changes how its past periods look.
+- A budget's category never changes. Delete the budget and add another. Its period is a year at most.
 - Paying only the minimum keeps the card in To do, with the rest of the statement still to pay.
 - Money in a goal has left its bank account, as FEATURES.md says. So keep goals for money you really set aside.
 - FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
@@ -186,6 +187,8 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Any entry | Two phones editing one entry: the last save wins, even for fields it didn't change | The amount shows before saving, so check it |
 | Any entry | Tapping Save right after midnight can keep yesterday's date | Edit the date |
 | Any entry | Amounts above about ₱80 trillion can be off by a centavo | Nothing |
+| Any screen | One left open past midnight shows yesterday's period until you leave the app and come back | Come back to it |
+| Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
 | Any form | Saving with no connection, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
 | Recurring item | Deleting a posted installment payment doesn't add it back to `unbilled` | Offer undo, as above |
 | Loan | Deleting a payment leaves its interest | Offer to delete both |

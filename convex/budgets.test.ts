@@ -125,6 +125,9 @@ test("a category has one budget, and only its owner can use it", async () => {
   await expect(
     me.mutation(api.budgets.create, { ...budget, categoryId: pay })
   ).rejects.toThrow("spending category");
+  await expect(
+    me.mutation(api.budgets.create, { ...budget, startDate: "+010000-01" })
+  ).rejects.toThrow("valid date");
 
   const id = await me.mutation(api.budgets.create, budget);
   // A retry finds the first one. A different one doesn't replace it.

@@ -25,15 +25,27 @@ export const list = query({
     await listBudgets(ctx, await requireUserId(ctx), today),
 });
 
-/** Someone's budgets, with what's spent in the period a day is in. */
+/** Someone's budgets, with what's spent in the period a day is in. Budgets in
+ * one category share a read, so many of them can't pass Convex's limits. */
 export async function listBudgets(ctx: QueryCtx, userId: string, day: string) {
-  const budgets = await all(ctx, userId);
-  return await Promise.all(
-    budgets.map(async (budget) => {
-      const { rows, ...period } = await readPeriod(ctx, userId, budget, day);
-      return period;
+  const budgets = await Promise.all(
+    (await all(ctx, userId)).map((budget) => inPeriod(ctx, userId, budget, day))
+  );
+  const tops = [...new Set(budgets.map(({ topId }) => topId))];
+  const rows = await Promise.all(
+    tops.map(async (topId) => {
+      const starts = budgets.flatMap((budget) =>
+        budget.topId === topId ? [budget.from] : []
+      );
+      // The longest period starts first. None can end before today.
+      const [from] = starts.sort();
+      return await readRows(ctx, topId, from);
     })
   );
+  return budgets.map((budget) => ({
+    ...budget,
+    spent: spentOf(rowsOf(budget, rows[tops.indexOf(budget.topId)])),
+  }));
 }
 
 /** One budget in the period a day is in, with its transactions, newest first.
@@ -42,10 +54,16 @@ export const get = query({
   args: { day: v.string(), id: v.id("budgets") },
   handler: async (ctx, { day, id }) => {
     const userId = await requireUserId(ctx);
-    const budget = await ctx.db.get("budgets", id);
-    return budget?.userId === userId
-      ? await readPeriod(ctx, userId, budget, day)
-      : null;
+    const found = await ctx.db.get("budgets", id);
+    if (found?.userId !== userId) {
+      return null;
+    }
+    const budget = await inPeriod(ctx, userId, found, day);
+    const rows = rowsOf(
+      budget,
+      await readRows(ctx, budget.topId, budget.from, budget.to)
+    );
+    return { ...budget, rows, spent: spentOf(rows) };
   },
 });
 
@@ -110,9 +128,8 @@ const isSame = (a: Rule, b: Rule) =>
   a.every.count === b.every.count &&
   a.every.unit === b.every.unit;
 
-// Transactions store the top-level category, so a sub-category's budget reads
-// its parent's rows and keeps its own.
-async function readPeriod(
+/** A budget with its category's look, and its period on a day. */
+async function inPeriod(
   ctx: QueryCtx,
   userId: string,
   budget: Doc<"budgets">,
@@ -125,31 +142,48 @@ async function readPeriod(
   const top = own.parentId
     ? await getOwned(ctx, userId, "categories", own.parentId)
     : own;
-  const { from, to } = periodOf(budget.startDate, budget.every, day);
-  const inTop = await ctx.db
-    .query("transactions")
-    .withIndex("by_category_date", (q) =>
-      q.eq("categoryId", top._id).gte("date", from).lte("date", to)
-    )
-    .order("desc")
-    .collect();
-  const rows = inTop.filter(
-    (row) =>
-      own === top ||
-      ("subcategoryId" in row && row.subcategoryId === budget.categoryId)
-  );
   return {
     ...budget,
+    ...periodOf(budget.startDate, budget.every, day),
     color: top.color,
-    from,
     icon: top.icon,
     name: own === top ? own.name : `${top.name}: ${own.name}`,
     parentId: own.parentId,
-    rows,
-    spent: rows.reduce((sum, { amount }) => sum - amount, 0),
-    to,
+    topId: top._id,
   };
 }
+
+/** A top-level category's transactions, newest first. Check its owner first. */
+const readRows = (
+  ctx: QueryCtx,
+  topId: Id<"categories">,
+  from: string,
+  to = "9999-12-31"
+) =>
+  ctx.db
+    .query("transactions")
+    .withIndex("by_category_date", (q) =>
+      q.eq("categoryId", topId).gte("date", from).lte("date", to)
+    )
+    .order("desc")
+    .collect();
+
+// Transactions store the top-level category, so a sub-category's budget keeps
+// its own from its parent's.
+const rowsOf = (
+  { categoryId, from, parentId, to }: Awaited<ReturnType<typeof inPeriod>>,
+  rows: Doc<"transactions">[]
+) =>
+  rows.filter(
+    (row) =>
+      row.date >= from &&
+      row.date <= to &&
+      (!parentId ||
+        ("subcategoryId" in row && row.subcategoryId === categoryId))
+  );
+
+const spentOf = (rows: Doc<"transactions">[]) =>
+  rows.reduce((sum, { amount }) => sum - amount, 0);
 
 function check({
   amount,

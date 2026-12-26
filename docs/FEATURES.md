@@ -107,7 +107,7 @@ Items leave once handled. The tab icon shows how many are left. Each row above a
 ### Budgets
 
 - Weekly, monthly, or custom periods, for a category or sub-category.
-- Show what's spent and what's left.
+- Show what's spent and what's left, now and in earlier periods. Home says how many are over or almost used up.
 
 ### Calendar and stats
 
