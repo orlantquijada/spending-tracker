@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as categories from "../categories.js";
 import type * as env from "../env.js";
 import type * as ledger from "../ledger.js";
 import type * as recurring from "../recurring.js";
@@ -22,6 +23,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  categories: typeof categories;
   env: typeof env;
   ledger: typeof ledger;
   recurring: typeof recurring;

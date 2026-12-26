@@ -9,12 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as TabsRouteImport } from './routes/_tabs'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as TabsIndexRouteImport } from './routes/_tabs/index'
+import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsCategoriesIndexRouteImport } from './routes/settings.categories.index'
+import { Route as SettingsCategoriesIdRouteImport } from './routes/settings.categories.$id'
+import { Route as SettingsCategoriesNewRouteImport } from './routes/settings.categories.new'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const TabsRoute = TabsRouteImport.update({
+  id: '/_tabs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -22,40 +26,102 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TabsIndexRoute = TabsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TabsRoute,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsCategoriesIndexRoute = SettingsCategoriesIndexRouteImport.update({
+  id: '/settings/categories/',
+  path: '/settings/categories/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsCategoriesIdRoute = SettingsCategoriesIdRouteImport.update({
+  id: '/settings/categories/$id',
+  path: '/settings/categories/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsCategoriesNewRoute = SettingsCategoriesNewRouteImport.update({
+  id: '/settings/categories/new',
+  path: '/settings/categories/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof TabsIndexRoute
   '/sign-in': typeof SignInRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/settings/categories/$id': typeof SettingsCategoriesIdRoute
+  '/settings/categories/new': typeof SettingsCategoriesNewRoute
+  '/settings/categories/': typeof SettingsCategoriesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
+  '/': typeof TabsIndexRoute
+  '/settings': typeof SettingsIndexRoute
+  '/settings/categories/$id': typeof SettingsCategoriesIdRoute
+  '/settings/categories/new': typeof SettingsCategoriesNewRoute
+  '/settings/categories': typeof SettingsCategoriesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_tabs': typeof TabsRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_tabs/': typeof TabsIndexRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/settings/categories/$id': typeof SettingsCategoriesIdRoute
+  '/settings/categories/new': typeof SettingsCategoriesNewRoute
+  '/settings/categories/': typeof SettingsCategoriesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/settings/'
+    | '/settings/categories/$id'
+    | '/settings/categories/new'
+    | '/settings/categories/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in'
-  id: '__root__' | '/' | '/sign-in'
+  to:
+    | '/sign-in'
+    | '/'
+    | '/settings'
+    | '/settings/categories/$id'
+    | '/settings/categories/new'
+    | '/settings/categories'
+  id:
+    | '__root__'
+    | '/_tabs'
+    | '/sign-in'
+    | '/_tabs/'
+    | '/settings/'
+    | '/settings/categories/$id'
+    | '/settings/categories/new'
+    | '/settings/categories/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  TabsRoute: typeof TabsRouteWithChildren
   SignInRoute: typeof SignInRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
+  SettingsCategoriesIdRoute: typeof SettingsCategoriesIdRoute
+  SettingsCategoriesNewRoute: typeof SettingsCategoriesNewRoute
+  SettingsCategoriesIndexRoute: typeof SettingsCategoriesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_tabs': {
+      id: '/_tabs'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof TabsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -65,12 +131,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_tabs/': {
+      id: '/_tabs/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof TabsIndexRouteImport
+      parentRoute: typeof TabsRoute
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/categories/': {
+      id: '/settings/categories/'
+      path: '/settings/categories'
+      fullPath: '/settings/categories/'
+      preLoaderRoute: typeof SettingsCategoriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/categories/$id': {
+      id: '/settings/categories/$id'
+      path: '/settings/categories/$id'
+      fullPath: '/settings/categories/$id'
+      preLoaderRoute: typeof SettingsCategoriesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/categories/new': {
+      id: '/settings/categories/new'
+      path: '/settings/categories/new'
+      fullPath: '/settings/categories/new'
+      preLoaderRoute: typeof SettingsCategoriesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface TabsRouteChildren {
+  TabsIndexRoute: typeof TabsIndexRoute
+}
+
+const TabsRouteChildren: TabsRouteChildren = {
+  TabsIndexRoute: TabsIndexRoute,
+}
+
+const TabsRouteWithChildren = TabsRoute._addFileChildren(TabsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  TabsRoute: TabsRouteWithChildren,
   SignInRoute: SignInRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
+  SettingsCategoriesIdRoute: SettingsCategoriesIdRoute,
+  SettingsCategoriesNewRoute: SettingsCategoriesNewRoute,
+  SettingsCategoriesIndexRoute: SettingsCategoriesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

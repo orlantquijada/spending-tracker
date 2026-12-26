@@ -1,0 +1,72 @@
+import * as stylex from "@stylexjs/stylex";
+import type { HTMLAttributes } from "react";
+import { colors, fonts, text } from "@/styles/tokens.stylex";
+
+export type TextVariant =
+  "body" | "title" | "heading" | "dialogTitle" | "small" | "caption" | "label";
+
+export interface TextProps
+  extends Omit<HTMLAttributes<HTMLElement>, "className" | "style"> {
+  /** The element to render, so headings and labels keep their semantics. */
+  as?: "span" | "p" | "div" | "h1" | "h2" | "h3" | "h4" | "label";
+  /** For `as="label"`. */
+  htmlFor?: string;
+  /** Number font with even-width digits, so amounts line up. */
+  numeric?: boolean;
+  tone?: "accent" | "default" | "destructive" | "muted";
+  variant?: TextVariant;
+}
+
+/** Mobile's Text: one type scale, shared by both apps through the tokens. */
+export function Text({
+  as: Element = "span",
+  variant = "body",
+  tone = "default",
+  numeric = false,
+  ...props
+}: TextProps) {
+  return (
+    <Element
+      {...props}
+      {...stylex.props(styles[variant], numeric && styles.numeric, tones[tone])}
+    />
+  );
+}
+
+const styles = stylex.create({
+  body: { fontSize: text.bodySize, lineHeight: text.bodyLine },
+  caption: { fontSize: text.captionSize, lineHeight: text.captionLine },
+  dialogTitle: {
+    fontSize: text.dialogTitleSize,
+    fontWeight: 600,
+    lineHeight: text.dialogTitleLine,
+  },
+  heading: {
+    fontSize: text.headingSize,
+    fontWeight: 600,
+    lineHeight: text.headingLine,
+  },
+  label: {
+    fontSize: text.labelSize,
+    fontWeight: 500,
+    lineHeight: text.labelLine,
+  },
+  numeric: {
+    fontFamily: fonts.numeric,
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: 500,
+  },
+  small: { fontSize: text.smallSize, lineHeight: text.smallLine },
+  title: {
+    fontSize: text.titleSize,
+    fontWeight: 600,
+    lineHeight: text.titleLine,
+  },
+});
+
+const tones = stylex.create({
+  accent: { color: colors.accent },
+  default: { color: colors.foreground },
+  destructive: { color: colors.destructive },
+  muted: { color: colors.mutedForeground },
+});

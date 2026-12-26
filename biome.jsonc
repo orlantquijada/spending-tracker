@@ -18,6 +18,8 @@
       "includes": ["apps/*/src/**"],
       "linter": {
         "rules": {
+          // Our Label components aren't always form labels.
+          "a11y": { "noLabelWithoutControl": "off" },
           "performance": { "noJsxPropsBind": "off", "noNamespaceImport": "off" }
         }
       }

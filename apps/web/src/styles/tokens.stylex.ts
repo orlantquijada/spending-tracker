@@ -4,9 +4,11 @@ import * as stylex from "@stylexjs/stylex";
 const DARK = "@media (prefers-color-scheme: dark)";
 
 export const colors = stylex.defineVars({
-  background: { default: "#ffffff", [DARK]: "#0a0a0a" },
-  border: { default: "#e5e5e5", [DARK]: "rgba(255, 255, 255, 0.1)" },
-  card: { default: "#ffffff", [DARK]: "#0a0a0a" },
+  accent: { default: "#15803d", [DARK]: "#4ade80" },
+  accentForeground: { default: "#ffffff", [DARK]: "#0a0a0a" },
+  background: { default: "#f4f6f4", [DARK]: "#0a0a0a" },
+  border: { default: "#e2e5e2", [DARK]: "rgba(255, 255, 255, 0.1)" },
+  card: { default: "#ffffff", [DARK]: "#171717" },
   category0: { default: "#e11d48", [DARK]: "#fb7185" },
   category1: { default: "#ea580c", [DARK]: "#fb923c" },
   category2: { default: "#eab308", [DARK]: "#facc15" },
@@ -22,15 +24,15 @@ export const colors = stylex.defineVars({
   destructive: { default: "#b91c1c", [DARK]: "#f87171" },
   destructiveForeground: { default: "#ffffff", [DARK]: "#171717" },
   foreground: { default: "#0a0a0a", [DARK]: "#fafafa" },
-  input: { default: "#e5e5e5", [DARK]: "rgba(255, 255, 255, 0.15)" },
-  muted: { default: "#f5f5f5", [DARK]: "#262626" },
-  mutedForeground: { default: "#6e6e6e", [DARK]: "#a3a3a3" },
-  popover: { default: "#ffffff", [DARK]: "#171717" },
+  input: { default: "#d8dcd8", [DARK]: "rgba(255, 255, 255, 0.15)" },
+  muted: { default: "#eaedea", [DARK]: "#262626" },
+  mutedForeground: { default: "#626762", [DARK]: "#a3a3a3" },
+  popover: { default: "#ffffff", [DARK]: "#1c1c1c" },
   popoverForeground: { default: "#0a0a0a", [DARK]: "#fafafa" },
   primary: { default: "#171717", [DARK]: "#e5e5e5" },
   primaryForeground: { default: "#fafafa", [DARK]: "#171717" },
   ring: { default: "#171717", [DARK]: "#737373" },
-  secondary: { default: "#f5f5f5", [DARK]: "#262626" },
+  secondary: { default: "#eaedea", [DARK]: "#262626" },
   secondaryForeground: { default: "#171717", [DARK]: "#fafafa" },
 });
 
@@ -63,6 +65,7 @@ export const layout = stylex.defineConsts({
   controlHeight: "48px",
   controlHeightLg: "56px",
   radius: "8px",
+  radiusTile: "18px",
   spaceLarge: "24px",
   spaceMedium: "16px",
   spaceSmall: "8px",

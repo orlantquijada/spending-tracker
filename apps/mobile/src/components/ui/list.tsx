@@ -1,0 +1,83 @@
+import type { ReactNode } from "react";
+import { Children, Fragment } from "react";
+import { Pressable, View } from "react-native";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { Text } from "./text";
+
+/** Rows on one card, with a line between them. */
+export function List({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.list}>
+      {Children.toArray(children).map((child, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: each child keeps its own key.
+        <Fragment key={i}>
+          {i > 0 ? <View style={styles.line} /> : null}
+          {child}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+/** A row that does something when tapped. */
+export function Row({
+  children,
+  expanded,
+  onPress,
+}: {
+  children: ReactNode;
+  /** For a row that opens more under it. */
+  expanded?: boolean;
+  onPress: () => void;
+}) {
+  const { theme } = useUnistyles();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      android_ripple={{ color: theme.colors.border }}
+      onPress={onPress}
+      style={styles.row}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** A row that only shows something, or holds its own controls. */
+export function PlainRow({ children }: { children: ReactNode }) {
+  return <View style={styles.row}>{children}</View>;
+}
+
+/** The middle of a row: a title over a detail, cut off when too long. */
+export function RowText({ detail, title }: { detail?: string; title: string }) {
+  return (
+    <View style={styles.text}>
+      <Text numberOfLines={1}>{title}</Text>
+      {detail ? (
+        <Text numberOfLines={1} tone="muted" variant="small">
+          {detail}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  line: { backgroundColor: theme.colors.border, height: 1 },
+  list: {
+    backgroundColor: theme.colors.card,
+    borderCurve: "continuous",
+    borderRadius: theme.radiusTile,
+    overflow: "hidden",
+  },
+  row: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 60,
+    paddingHorizontal: theme.spacing.medium,
+    paddingVertical: 10,
+  },
+  text: { flex: 1 },
+}));

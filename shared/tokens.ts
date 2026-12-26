@@ -1,4 +1,5 @@
-// shadcn neutral tokens expressed as native-compatible sRGB colors.
+// Neutral surfaces, so the only strong colors are the category tiles and one
+// green accent, as in the app icon. sRGB hex works on web and native.
 export const typography = {
   body: { fontSize: 16, lineHeight: 24 },
   caption: { fontSize: 12, lineHeight: 16 },
@@ -19,18 +20,22 @@ export const layout = {
   buttonHeight: { default: 36, lg: 40, sm: 32 },
   controlHeight: { default: 48, lg: 56, sm: 48 },
   radius: 8,
+  // Category tiles and account cards.
+  radiusTile: 18,
   spacing: { large: 24, medium: 16, small: 8 },
 };
 
 export const themes = {
   dark: {
     colors: {
+      // Save, the open tab, and money coming in.
+      accent: "#4ade80",
+      accentForeground: "#0a0a0a",
       background: "#0a0a0a",
       // Translucent, as in shadcn, so edges read the same on page and sheet.
       border: "rgba(255, 255, 255, 0.1)",
-      card: "#0a0a0a",
-      // Tailwind 400s: bright enough on the dark background. Same order
-      // as CATEGORY_NAMES.
+      card: "#171717",
+      // Tailwind 400s: bright enough on the dark background.
       categories: [
         "#fb7185",
         "#fb923c",
@@ -53,7 +58,7 @@ export const themes = {
       muted: "#262626",
       mutedForeground: "#a3a3a3",
       // Sheets and toasts sit a step above the page.
-      popover: "#171717",
+      popover: "#1c1c1c",
       popoverForeground: "#fafafa",
       primary: "#e5e5e5",
       primaryForeground: "#171717",
@@ -67,8 +72,10 @@ export const themes = {
   },
   light: {
     colors: {
-      background: "#ffffff",
-      border: "#e5e5e5",
+      accent: "#15803d",
+      accentForeground: "#ffffff",
+      background: "#f4f6f4",
+      border: "#e2e5e2",
       card: "#ffffff",
       // Tailwind 600s: at least 3:1 on white, except yellow. A 3:1 yellow
       // reads as brown, and the name always sits beside the color.
@@ -89,16 +96,16 @@ export const themes = {
       destructive: "#b91c1c",
       destructiveForeground: "#ffffff",
       foreground: "#0a0a0a",
-      input: "#e5e5e5",
-      muted: "#f5f5f5",
-      // Darker than shadcn's #737373 so it passes 4.5:1 on secondary too.
-      mutedForeground: "#6e6e6e",
+      input: "#d8dcd8",
+      muted: "#eaedea",
+      // Passes 4.5:1 on secondary too.
+      mutedForeground: "#626762",
       popover: "#ffffff",
       popoverForeground: "#0a0a0a",
       primary: "#171717",
       primaryForeground: "#fafafa",
       ring: "#171717",
-      secondary: "#f5f5f5",
+      secondary: "#eaedea",
       secondaryForeground: "#171717",
     },
     typography,
