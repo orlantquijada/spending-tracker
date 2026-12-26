@@ -10,20 +10,24 @@ export function formatPeso(centavos: number) {
   return `${centavos < 0 ? "−" : ""}₱${digits}`;
 }
 
-const MONEY = /^-?(?:\d+\.?\d*|\.\d+)$/u;
+// Commas only between thousands: "10,50" from another country's keyboard would
+// otherwise read as 1,050.
+const MONEY =
+  /^(?<sign>-?)(?<pesos>\d{1,3}(?:,\d{3})+|\d*)(?:\.(?<cents>\d{0,2}))?$/u;
 
 /** A typed amount in whole centavos, or undefined when it isn't one. */
 export function parsePeso(text: string) {
-  const typed = text.replace(/[,\s₱]/gu, "").replace("−", "-");
-  const [pesos, cents = ""] = typed.replace("-", "").split(".");
-  if (!MONEY.test(typed) || cents.length > 2) {
+  const typed = text.replace(/[\s₱]/gu, "").replace("−", "-");
+  const { cents = "", pesos = "", sign } = MONEY.exec(typed)?.groups ?? {};
+  if (!(pesos || cents)) {
     return;
   }
-  const centavos = Number(pesos) * 100 + Number(cents.padEnd(2, "0"));
+  const centavos =
+    Number(pesos.replaceAll(",", "")) * 100 + Number(cents.padEnd(2, "0"));
   if (!Number.isSafeInteger(centavos)) {
     return;
   }
-  return typed.startsWith("-") && centavos > 0 ? -centavos : centavos;
+  return sign && centavos > 0 ? -centavos : centavos;
 }
 
 /** A saved amount as someone would type it: 845050 → "8450.50". */
