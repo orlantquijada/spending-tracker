@@ -16,7 +16,7 @@ import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatDay, formatPeso } from "@/shared/format";
-import { everyText, isActive } from "@/shared/recurring";
+import { everyText, isActive, leftText } from "@/shared/recurring";
 import { colors, layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/recurring/$id/")({
@@ -25,6 +25,7 @@ export const Route = createFileRoute("/recurring/$id/")({
 
 function RecurringPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const today = useToday();
   const item = useQuery(api.recurring.list)?.find(({ _id }) => _id === id);
   const accounts = useAccounts();
@@ -64,6 +65,19 @@ function RecurringPage() {
         )}
         {active ? (
           <div {...stylex.props(styles.actions)}>
+            {item.auto ? null : (
+              <Button
+                onClick={() =>
+                  navigate({
+                    params: { id },
+                    search: { due: item.nextDate ?? "" },
+                    to: "/recurring/$id/pay",
+                  })
+                }
+              >
+                Pay
+              </Button>
+            )}
             <Button
               loading={pending}
               onClick={() => setStopping(true)}
@@ -81,6 +95,9 @@ function RecurringPage() {
             active && item.nextDate ? formatDay(item.nextDate, today) : "Ended"
           }
         />
+        {active && item.installment ? (
+          <Detail label="Left to pay" value={leftText(item.installment)} />
+        ) : null}
         <Detail
           label="Category"
           value={[nameOf(item.categoryId), nameOf(item.subcategoryId)]
@@ -88,6 +105,10 @@ function RecurringPage() {
             .join(": ")}
         />
         <Detail label="Account" value={nameOf(item.accountId) ?? ""} />
+        <Detail
+          label="How it's logged"
+          value={item.auto ? "Automatic" : "Asks first"}
+        />
       </List>
       <Posted accounts={accounts} categories={categories} item={item} />
       <Dialog
@@ -167,7 +188,11 @@ function Posted({
 }
 
 const styles = stylex.create({
-  actions: { display: "flex", marginTop: layout.spaceSmall },
+  actions: {
+    display: "flex",
+    gap: layout.spaceSmall,
+    marginTop: layout.spaceSmall,
+  },
   history: {
     display: "flex",
     flexDirection: "column",

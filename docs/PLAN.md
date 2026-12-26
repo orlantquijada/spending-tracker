@@ -24,7 +24,7 @@ Two agents can work side by side, one on each list. Each list goes in order.
 
 **Money that repeats**
 
-- [ ] Recurring items, bills, and To do
+- [x] Recurring items, bills, and To do
 - [ ] Loans
 
 **Seeing and planning**

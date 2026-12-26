@@ -5,6 +5,8 @@ Lists what waits for the person, soonest first. The tab shows how many.
 ## Sub-features
 
 - See each card with a statement left to pay, from the day it closes. Late ones are red.
+- See bills that are overdue or due in the next 7 days, and pay or skip them.
+- See which bank or cash account is too low for them, and move money to it.
 - Pay the full statement, the minimum, or another amount.
 - Enter a new card's first statement.
 - See budgets that are over or almost used up, and open them.
@@ -22,7 +24,9 @@ Lists what waits for the person, soonest first. The tab shows how many.
 - **Pay the rest.** Choose it again. The amount starts at ₱7,500. After `Save`, the row leaves and the tab's number goes down.
 - **A late card.** For a due day that just passed, the row says `Was due` in red.
 - **A budget.** Spend nine tenths of a [budget](budgets.md). A row says `₱500 left of ₱13,000. Ends Dec 31`. Go over it, and the row turns red and says `over`. Choose it to open the budget.
-- **A goal.** For a [goal](goals.md) that's behind, a red row says `Behind since Dec 26`, with what it lacks. Choose it, then `Catch up`, then `Save`. The row leaves.
+- **A goal.** For a [goal](goals.md) that's behind, a red row says `Behind since Dec 26`, with what it lacks. Choose it, and the transfer starts at that amount. After `Save`, the row leaves.
+- **A low account.** With ₱1,000 in a bank, add a ₱1,200 bill on it that asks first and is due in 2 days. To do shows the bank with `Too low for what's due` and ₱200, above the bill. Choose it, and the transfer starts at ₱200. After `Save`, the row leaves.
+- **A bill.** See [recurring.md](recurring.md).
 - **Saved data.** `query todo:list '{"today":"2026-12-27"}'` returns the rows, in centavos.
 
 ## Gotchas

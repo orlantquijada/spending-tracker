@@ -24,10 +24,13 @@ export default function EditRecurringScreen() {
           accounts={accounts}
           categories={categories}
           initial={toRecurringDraft(item, kind)}
+          installment={item.installment !== undefined}
           nextDate={item.nextDate}
-          onSave={async (next, nextDate) => {
+          onSave={async (saved, nextDate) => {
             if (
-              await run(() => update({ id: item._id, item: next, nextDate }))
+              await run(() =>
+                update({ id: item._id, item: saved.item, nextDate })
+              )
             ) {
               goBack();
             }

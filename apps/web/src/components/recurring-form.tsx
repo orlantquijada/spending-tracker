@@ -8,7 +8,7 @@ import { CategoryPicker } from "@/components/category-picker";
 import { CategoryBadge } from "@/components/category-tile";
 import { DateField } from "@/components/date-field";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
@@ -20,11 +20,21 @@ import { useToday } from "@/lib/use-today";
 import { isEveryday } from "@/shared/accounts";
 import { MAX_NAME, subsOf } from "@/shared/categories";
 import type { RecurringDraft } from "@/shared/recurring";
-import { EMPTY_RECURRING, readRecurring, UNITS } from "@/shared/recurring";
+import {
+  amountLabel,
+  autoText,
+  EMPTY_RECURRING,
+  ENDS,
+  LOGS,
+  planText,
+  readPlan,
+  readRecurring,
+  UNITS,
+} from "@/shared/recurring";
 import { layout } from "@/styles/tokens.stylex";
 
 type Draft = RecurringDraft<Id<"accounts">, Id<"categories">>;
-type Item = NonNullable<
+type Saved = NonNullable<
   ReturnType<typeof readRecurring<Id<"accounts">, Id<"categories">>>
 >;
 
@@ -33,6 +43,7 @@ export function RecurringForm({
   accounts,
   categories,
   initial = EMPTY_RECURRING,
+  installment = false,
   nextDate,
   onSave,
   pending,
@@ -40,17 +51,20 @@ export function RecurringForm({
   accounts: Account[];
   categories: Doc<"categories">[];
   initial?: Draft;
+  /** A saved installment, whose price can't change. */
+  installment?: boolean;
   /** A saved item's next date. */
   nextDate?: string;
   /** `date` is missing when the next date didn't change. */
-  onSave: (item: Item, date: string | undefined) => void;
+  onSave: (saved: Saved, date: string | undefined) => void;
   pending: boolean;
 }) {
   const today = useToday();
   const [draft, setDraft] = useState<Draft>(initial);
   const [picking, setPicking] = useState<"account" | "category" | null>(null);
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
-  const item = readRecurring(draft);
+  const saved = readRecurring(draft);
+  const plan = readPlan(draft);
   const account = accounts.find(({ _id }) => _id === draft.accountId);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   const subs = subsOf(categories, draft.categoryId);
@@ -58,23 +72,30 @@ export function RecurringForm({
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (item) {
-          onSave(item, draft.date);
+        if (saved) {
+          onSave(saved, draft.date);
         }
       }}
       {...stylex.props(styles.form)}
     >
-      <Segmented
-        label="Kind"
-        onChange={(kind) =>
-          set({ categoryId: undefined, kind, subcategoryId: undefined })
-        }
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
-        value={draft.kind}
-      />
+      {installment ? null : (
+        <Segmented
+          label="Kind"
+          onChange={(kind) =>
+            set({
+              categoryId: undefined,
+              kind,
+              payments: undefined,
+              subcategoryId: undefined,
+            })
+          }
+          options={[
+            { label: "Spending", value: "spending" },
+            { label: "Income", value: "income" },
+          ]}
+          value={draft.kind}
+        />
+      )}
       <Field>
         <FieldLabel>Name</FieldLabel>
         <Input
@@ -85,13 +106,15 @@ export function RecurringForm({
           value={draft.name}
         />
       </Field>
-      <Field>
-        <FieldLabel>Amount</FieldLabel>
-        <AmountInput
-          onValueChange={(amount) => set({ amount })}
-          value={draft.amount}
-        />
-      </Field>
+      {installment ? null : (
+        <Field>
+          <FieldLabel>{amountLabel(draft)}</FieldLabel>
+          <AmountInput
+            onValueChange={(amount) => set({ amount })}
+            value={draft.amount}
+          />
+        </Field>
+      )}
       <List>
         <Row onClick={() => setPicking("category")}>
           <CategoryBadge category={category} />
@@ -150,6 +173,34 @@ export function RecurringForm({
           />
         </div>
       </div>
+      {nextDate || draft.kind === "income" ? null : (
+        <div {...stylex.props(styles.group)}>
+          <Text variant="label">Ends</Text>
+          <Segmented
+            label="Ends"
+            onChange={(ends) =>
+              set({ payments: ends === "never" ? undefined : "12" })
+            }
+            options={[...ENDS]}
+            value={draft.payments === undefined ? "never" : "payments"}
+          />
+          {draft.payments === undefined ? null : (
+            <div {...stylex.props(styles.every)}>
+              <Input
+                aria-label="How many payments"
+                autoComplete="off"
+                inputMode="numeric"
+                maxLength={3}
+                onValueChange={(payments) => set({ payments })}
+                value={draft.payments}
+              />
+              <Text tone="muted" variant="small">
+                {plan ? planText(plan) : "payments"}
+              </Text>
+            </div>
+          )}
+        </div>
+      )}
       <Field>
         <Text variant="label">{nextDate ? "Next date" : "First date"}</Text>
         <DateField
@@ -158,12 +209,21 @@ export function RecurringForm({
           range="future"
           value={draft.date ?? nextDate ?? today}
         />
-        <FieldDescription>
-          It's logged by itself on each date, even if you don't open the app.
-        </FieldDescription>
       </Field>
+      <div {...stylex.props(styles.group)}>
+        <Text variant="label">How it's logged</Text>
+        <Segmented
+          label="How it's logged"
+          onChange={(logs) => set({ auto: logs === "auto" })}
+          options={[...LOGS]}
+          value={draft.auto ? "auto" : "ask"}
+        />
+        <Text as="p" tone="muted" variant="small">
+          {autoText(draft.auto)}
+        </Text>
+      </div>
       <Button
-        disabled={!item}
+        disabled={!saved}
         fullWidth
         loading={pending}
         size="lg"

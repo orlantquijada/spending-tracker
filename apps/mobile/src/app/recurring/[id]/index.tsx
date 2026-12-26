@@ -15,7 +15,7 @@ import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatDay, formatPeso } from "@/shared/format";
-import { everyText, isActive } from "@/shared/recurring";
+import { everyText, isActive, leftText } from "@/shared/recurring";
 
 export default function RecurringItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -62,6 +62,18 @@ export default function RecurringItemScreen() {
         )}
         {active ? (
           <View style={styles.actions}>
+            {item.auto ? null : (
+              <Button
+                onPress={() =>
+                  router.push({
+                    params: { due: item.nextDate, id },
+                    pathname: "/recurring/[id]/pay",
+                  })
+                }
+              >
+                Pay
+              </Button>
+            )}
             <Button
               loading={pending}
               onPress={() =>
@@ -91,6 +103,9 @@ export default function RecurringItemScreen() {
             active && item.nextDate ? formatDay(item.nextDate, today) : "Ended"
           }
         />
+        {active && item.installment ? (
+          <Detail label="Left to pay" value={leftText(item.installment)} />
+        ) : null}
         <Detail
           label="Category"
           value={[nameOf(item.categoryId), nameOf(item.subcategoryId)]
@@ -98,6 +113,10 @@ export default function RecurringItemScreen() {
             .join(": ")}
         />
         <Detail label="Account" value={nameOf(item.accountId) ?? ""} />
+        <Detail
+          label="How it's logged"
+          value={item.auto ? "Automatic" : "Asks first"}
+        />
       </List>
       <Posted accounts={accounts} categories={categories} item={item} />
     </Screen>
@@ -169,7 +188,11 @@ function Posted({
 }
 
 const styles = StyleSheet.create((theme) => ({
-  actions: { flexDirection: "row", marginTop: theme.spacing.small },
+  actions: {
+    flexDirection: "row",
+    marginTop: theme.spacing.small,
+    gap: theme.spacing.small,
+  },
   history: { gap: theme.spacing.medium },
   panel: {
     backgroundColor: theme.colors.card,

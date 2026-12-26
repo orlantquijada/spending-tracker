@@ -4,25 +4,36 @@ import { TransferForm } from "@/components/transfer-form";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
-import { statementTyped } from "@/shared/transfer";
+import { firstTyped } from "@/shared/transfer";
+
+interface Search {
+  /** In centavos. */
+  amount?: number;
+  from?: Id<"accounts">;
+  to?: Id<"accounts">;
+}
 
 export const Route = createFileRoute("/transfer")({
   component: NewTransfer,
-  validateSearch: (search: { from?: string; to?: string }) => ({
-    from: search.from as Id<"accounts"> | undefined,
-    to: search.to as Id<"accounts"> | undefined,
+  validateSearch: (search: Record<string, unknown>): Search => ({
+    amount: Number(search.amount) || undefined,
+    from: search.from as Search["from"],
+    to: search.to as Search["to"],
   }),
 });
 
 function NewTransfer() {
-  const { from, to } = Route.useSearch();
+  const { amount, from, to } = Route.useSearch();
   const accounts = useAccounts();
   const save = useMutation(api.transactions.save);
   return accounts ? (
     <TransferForm
       accounts={accounts}
       initial={{
-        amount: statementTyped(accounts.find(({ _id }) => _id === to)),
+        amount: firstTyped(
+          accounts.find(({ _id }) => _id === to),
+          amount
+        ),
         from,
         note: "",
         to,

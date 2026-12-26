@@ -17,14 +17,15 @@ const shared = {
   date: v.string(),
   note: v.optional(v.string()),
 };
+export const labeledFields = v.object({
+  ...shared,
+  accountId: v.id("accounts"),
+  categoryId: v.id("categories"),
+  kind: v.union(v.literal("income"), v.literal("spending")),
+  subcategoryId: v.optional(v.id("categories")),
+});
 const entryFields = v.union(
-  v.object({
-    ...shared,
-    accountId: v.id("accounts"),
-    categoryId: v.id("categories"),
-    kind: v.union(v.literal("income"), v.literal("spending")),
-    subcategoryId: v.optional(v.id("categories")),
-  }),
+  labeledFields,
   v.object({
     ...shared,
     from: v.id("accounts"),
@@ -232,7 +233,7 @@ async function getEditable(
   return row;
 }
 
-function clean(entry: Infer<typeof entryFields>) {
+export function clean<E extends Infer<typeof entryFields>>(entry: E) {
   const note = entry.note?.trim() || undefined;
   if (note && note.length > MAX_NOTE) {
     throw new ConvexError(`Keep the note under ${MAX_NOTE} characters`);

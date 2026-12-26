@@ -51,8 +51,8 @@ function ToDo() {
       {rows?.length === 0 ? (
         <div {...stylex.props(styles.empty)}>
           <Text as="p" tone="muted" variant="small">
-            Nothing to do. Cards to pay, budgets running out, and goals falling
-            behind show here.
+            Nothing to do. Bills, cards to pay, budgets running out, and goals
+            falling behind show here.
           </Text>
         </div>
       ) : null}
@@ -66,22 +66,26 @@ function useOpen() {
   return (row: TodoRow) => {
     if (row.type === "budget") {
       navigate({ params: { id: row.budgetId }, to: "/budgets/$id" });
-      return;
-    }
-    const id = row.accountId;
-    if (row.type === "card" && row.ask) {
-      navigate({ params: { id }, to: "/accounts/$id" });
+    } else if (row.type === "bill") {
+      navigate({
+        params: { id: row.recurringId },
+        search: { due: row.date },
+        to: "/recurring/$id/pay",
+      });
+    } else if (row.type === "card" && row.ask) {
+      navigate({ params: { id: row.accountId }, to: "/accounts/$id" });
     } else {
-      navigate({ search: { from: undefined, to: id }, to: "/transfer" });
+      const amount = "short" in row ? row.short : undefined;
+      navigate({ search: { amount, to: row.accountId }, to: "/transfer" });
     }
   };
 }
 
 function Badge({ row }: { row: TodoRow }) {
-  return row.type === "budget" ? (
+  return row.type === "bill" || row.type === "budget" ? (
     <CategoryBadge category={row} />
   ) : (
-    <AccountBadge type={row.type === "goal" ? "goal" : "credit"} />
+    <AccountBadge type={"accountType" in row ? row.accountType : "credit"} />
   );
 }
 

@@ -49,9 +49,7 @@ export function GoalCard({
       <div {...stylex.props(styles.actions)}>
         {archived ? null : (
           <Button
-            onClick={() =>
-              navigate({ search: { from: undefined, to: id }, to: "/transfer" })
-            }
+            onClick={() => navigate({ search: { to: id }, to: "/transfer" })}
             variant="secondary"
           >
             Add money
@@ -67,9 +65,7 @@ export function GoalCard({
           </Button>
         ) : (
           <Button
-            onClick={() =>
-              navigate({ search: { from: id, to: undefined }, to: "/transfer" })
-            }
+            onClick={() => navigate({ search: { from: id }, to: "/transfer" })}
             variant="secondary"
           >
             Take out

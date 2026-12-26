@@ -34,14 +34,40 @@ export interface BudgetTodo<Id = string> extends Shared {
 /** A goal that's behind. Its date is when that money was due. */
 export interface GoalTodo<Id = string> extends Shared {
   accountId: Id;
+  accountType: "goal";
   name: string;
   /** What to add to catch up. */
   short: number;
   type: "goal";
 }
 
+/** A recurring item that asks first. */
+export interface BillTodo extends Shared {
+  /** Missing when it varies. */
+  amount?: number;
+  color: number;
+  icon?: string;
+  name: string;
+  recurringId: string;
+  type: "bill";
+}
+
+/** An account that can't cover its next bills. */
+export interface LowTodo<Id = string> extends Shared {
+  accountId: Id;
+  accountType: string;
+  name: string;
+  /** What to add so it can. */
+  short: number;
+  type: "low";
+}
+
 export type Todo<AccountId = string, BudgetId = string> =
-  BudgetTodo<BudgetId> | CardTodo<AccountId> | GoalTodo<AccountId>;
+  | BillTodo
+  | BudgetTodo<BudgetId>
+  | CardTodo<AccountId>
+  | GoalTodo<AccountId>
+  | LowTodo<AccountId>;
 
 interface Words {
   amount?: number;
@@ -59,6 +85,20 @@ export function dueText(date: string, today: string) {
 
 function describe(row: Todo, today: string): Words | undefined {
   switch (row.type) {
+    case "bill":
+      return {
+        amount: row.amount,
+        detail: dueText(row.date, today),
+        late: row.date < today,
+        title: row.name,
+      };
+    case "low":
+      return {
+        amount: row.short,
+        detail: `Too low for what's due ${row.date === today ? "today" : formatDate(row.date, today)}`,
+        late: false,
+        title: row.name,
+      };
     case "card":
       return row.ask
         ? { detail: "Enter your last statement", late: false, title: row.name }

@@ -48,7 +48,7 @@ function EditTransaction() {
   return (
     <EntryForm
       accounts={accounts}
-      actions={<DeleteButton id={id} />}
+      actions={<DeleteButton bill={!!row.recurring} id={id} />}
       categories={categories}
       initial={toDraft(row)}
       onSave={(entry) => update({ entry, id })}
@@ -57,9 +57,12 @@ function EditTransaction() {
 }
 
 function DeleteButton({
+  bill = false,
   id,
   transfer = false,
 }: {
+  /** It came from a recurring item. */
+  bill?: boolean;
   id: Id<"transactions">;
   transfer?: boolean;
 }) {
@@ -80,7 +83,7 @@ function DeleteButton({
         description={
           transfer
             ? "Both accounts go back to what they were without it."
-            : "The account's balance goes back to what it was without it."
+            : `The account's balance goes back to what it was without it.${bill ? " A bill's latest payment also returns it to To do." : ""}`
         }
         destructive
         // Leaves first: the entry disappears before the delete finishes.

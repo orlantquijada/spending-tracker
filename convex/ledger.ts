@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { ConvexError } from "convex/values";
-import { isDate, today } from "../shared/dates";
+import { isDate, nextRepeat, today } from "../shared/dates";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { getOwned } from "./auth";
@@ -128,7 +128,8 @@ export async function edit(
 }
 
 /** Deletes a transaction. A transfer takes its other side with it, and a
- * loan's only transfer takes the loan. */
+ * loan's only transfer takes the loan. A bill's latest payment makes it due
+ * again. */
 export async function remove(
   ctx: MutationCtx,
   userId: string,
@@ -141,6 +142,9 @@ export async function remove(
     await shift(ctx, old, -old.amount);
   });
   await checkLoans(ctx, rows, true);
+  if ("recurring" in row && row.recurring) {
+    await unpay(ctx, row.recurring, Math.abs(row.amount));
+  }
 }
 
 type Installment = NonNullable<Doc<"recurring">["installment"]>;
@@ -159,7 +163,7 @@ export function bill(
   }
   return {
     count,
-    left: Math.max(rest === 0 ? 0 : 1, left - payments),
+    left: Math.min(count, Math.max(rest === 0 ? 0 : 1, left - payments)),
     unbilled: rest,
   };
 }
@@ -174,9 +178,35 @@ async function rebill(ctx: MutationCtx, id: Id<"recurring">, change: number) {
   }
 }
 
-/** Keeps goals at ₱0 or more, and each loan to one transfer, then repayments and write-offs of up to
- * that much, with a schedule that adds up to it. Otherwise what's owed, the
- * original amount, and due dates go wrong. */
+// Puts a bill back to a date whose payment was deleted, if it's the last one
+// handled. An automatic item stays, or its job would post the date again.
+async function unpay(
+  ctx: MutationCtx,
+  { dueDate, id }: { dueDate: string; id: Id<"recurring"> },
+  amount: number
+) {
+  const item = await ctx.db.get("recurring", id);
+  if (
+    item?.nextDate &&
+    !item.auto &&
+    item.nextDate === nextRepeat(item.startDate, item.every, dueDate) &&
+    !(await ctx.db
+      .query("transactions")
+      .withIndex("by_recurring", (q) =>
+        q.eq("recurring.id", id).gt("recurring.dueDate", dueDate)
+      )
+      .first())
+  ) {
+    await ctx.db.patch("recurring", id, {
+      installment: item.installment && bill(item.installment, 0 - amount, -1),
+      nextDate: dueDate,
+    });
+  }
+}
+
+/** Keeps goals at ₱0 or more, and each loan to one transfer, then repayments
+ * and write-offs of up to that much, with a schedule that adds up to it.
+ * Otherwise what's owed, the original amount, and due dates go wrong. */
 export async function checkLoans(
   ctx: MutationCtx,
   changed: { accountId: Id<"accounts"> }[],
