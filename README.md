@@ -15,7 +15,7 @@ shared/        plain logic and design tokens both apps use
 
 ## Development
 
-First time: finish [Accounts and keys](docs/PLAN.md#accounts-and-keys), then run from the repo root:
+First time: follow [Accounts and keys](docs/PLAN.md#accounts-and-keys), then run from the repo root:
 
 ```sh
 mise trust && mise install
@@ -26,6 +26,10 @@ bun run --cwd apps/mobile android    # Android development build
 ```
 
 Expo Go doesn't work, because the Clerk sign-in screen is native.
+
+## Deploys
+
+Merging to `main` deploys Convex and the web app through Cloudflare Pages. Details are in [the plan](docs/PLAN.md#accounts-and-keys).
 
 ## Checks
 
