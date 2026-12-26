@@ -20,12 +20,19 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 
 ## 2. Later versions
 
+Two agents can work side by side, one on each list. Each list goes in order.
+
+**Money that repeats**
+
 - [ ] Recurring items, bills, and To do
 - [ ] Loans
-- [ ] Budgets
-- [ ] Calendar and stats
-- [ ] Saving goals
+
+**Seeing and planning**
+
 - [ ] CSV export
+- [ ] Calendar and stats
+- [ ] Budgets
+- [ ] Saving goals
 
 ## Accounts and keys
 

@@ -19,7 +19,7 @@ description: Run Spending Tracker on web and Android signed in as a test user, a
     ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a
   ```
 
-- **Changed Convex functions:** run `bunx convex dev --once` to push them. All checkouts share the development database, so another agent's push can replace yours. If a function is missing, push again.
+- **Changed Convex functions:** run `bunx convex dev --once` to push them. If other agents are working too, run `app.ts database` first, once per worktree. Checkouts share the development database until then, so another agent's push can replace yours.
 
 `.env.clerk.local` holds `CLERK_SECRET_KEY`, the development key. If the main checkout doesn't have it, ask Orlan with a secure input. Never print it.
 

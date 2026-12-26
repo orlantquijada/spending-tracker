@@ -17,6 +17,7 @@ import { env, ROOT, testUser } from "./session.ts";
 
 const HELP = `Runs Spending Tracker signed in as a test user. Run it from any checkout.
 
+  database              Give this worktree its own test database, for 5 days
   up                    Start the web app, and print its address
   android <serial>      Start Metro, and connect an emulator to it. Needs \`up\`
   doctor                Check that this run is safe and ready to drive
@@ -106,10 +107,14 @@ function stop(server?: Running) {
   }
 }
 
+async function mainCheckout() {
+  const list = await $`git worktree list --porcelain`.cwd(ROOT).text();
+  return list.split("\n")[0].replace("worktree ", "");
+}
+
 // Git doesn't copy ignored files to a new worktree, so take the main one's.
 async function copyEnv() {
-  const list = await $`git worktree list --porcelain`.cwd(ROOT).text();
-  const main = list.split("\n")[0].replace("worktree ", "");
+  const main = await mainCheckout();
   for (const file of [
     ".env.local",
     ".env.clerk.local",
@@ -124,6 +129,31 @@ async function copyEnv() {
       copyFileSync(from, to);
     }
   }
+}
+
+// Agents that share a database replace each other's functions.
+async function database() {
+  if ((await mainCheckout()) === ROOT) {
+    fail("Run this in a worktree. The main checkout keeps the shared one.");
+  }
+  await copyEnv();
+  // Bun loads the old database's name from .env.local, which would win over the new one.
+  Reflect.deleteProperty(process.env, "CONVEX_DEPLOYMENT");
+  const convex = (...args: string[]) => $`bunx convex ${args}`.cwd(ROOT);
+  const issuer = await convex("env", "get", "CLERK_JWT_ISSUER_DOMAIN").text();
+  const name = `dev/${path.basename(ROOT)}`;
+  await convex(
+    ...["deployment", "create", name, "--type", "dev"],
+    ...["--expiration", "in 5 days", "--select"]
+  );
+  const url = env(".env.local", "CONVEX_URL");
+  for (const app of ["web", "mobile"]) {
+    const file = path.join(ROOT, "apps", app, ".env.local");
+    const text = readFileSync(file, "utf8");
+    writeFileSync(file, text.replace(/(?<=_CONVEX_URL=).*/u, url));
+  }
+  await convex("env", "set", "CLERK_JWT_ISSUER_DOMAIN", issuer.trim());
+  await convex("dev", "--once");
 }
 
 async function up() {
@@ -230,6 +260,9 @@ function down() {
 
 const [command, ...args] = process.argv.slice(2);
 switch (command) {
+  case "database":
+    await database();
+    break;
   case "up":
     await up();
     break;
