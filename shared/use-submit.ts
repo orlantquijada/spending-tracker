@@ -9,7 +9,10 @@ const newRequestId = () =>
 export function useSubmit(onError: (message: string) => void) {
   const [pending, setPending] = useState(false);
   const [requestId] = useState(newRequestId);
-  const run = async (task: () => Promise<unknown>) => {
+  const run = async (
+    task: () => Promise<unknown>,
+    failed = "Couldn't save. Try again."
+  ) => {
     if (pending) {
       return false;
     }
@@ -18,7 +21,7 @@ export function useSubmit(onError: (message: string) => void) {
       await task();
       return true;
     } catch (error) {
-      onError(errorMessage(error, "Couldn't save. Try again."));
+      onError(errorMessage(error, failed));
       return false;
     } finally {
       setPending(false);

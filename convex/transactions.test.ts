@@ -104,6 +104,20 @@ test("a month adds up its own spending and income, but not transfers", async () 
       { accountId: card, amount: 3, categoryId: food, kind: "spending" },
     ])
   );
+  // The export reads them all, but not Ben's.
+  const { page } = await me.query(api.transactions.page, {
+    paginationOpts: { cursor: null, numItems: 50 },
+  });
+  expect(page.map(({ amount, date }) => `${date} ${amount}`)).toEqual([
+    "2026-11-30 -25000",
+    "2026-12-01 -100",
+    "2026-12-15 25000",
+    "2026-12-15 -5",
+    "2026-12-15 5",
+    "2026-12-31 -20",
+    "2026-12-31 -3",
+    "2027-01-01 -25000",
+  ]);
 });
 
 test("search finds notes, categories, and accounts, but only your own", async () => {
