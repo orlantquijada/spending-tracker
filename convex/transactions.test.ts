@@ -208,3 +208,30 @@ test("an opening balance can't be deleted", async () => {
   );
   await run(checkSums);
 });
+
+test("recent entries are your own, newest first, without automatic ones", async () => {
+  const { bank, ben, food, lunch, me, run } = await setup();
+  const card = await run((ctx) => addCard(ctx));
+  await me.mutation(api.transactions.save, { entry: lunch, requestId: "a" });
+  await me.mutation(api.transactions.save, {
+    entry: { ...lunch, accountId: card, date: "2027-01-10" },
+    requestId: "b",
+  });
+  await run(async (ctx) => {
+    const id = await ctx.db.insert("recurring", {
+      accountId: bank,
+      amount: 100,
+      auto: true,
+      categoryId: food,
+      every: { count: 1, unit: "month" },
+      name: "Netflix",
+      startDate: "2027-01-10",
+      userId: "me",
+    });
+    await record(ctx, "me", "auto", lunch, { dueDate: "2027-01-10", id });
+  });
+  const accounts = async (who: typeof me) =>
+    (await who.query(api.transactions.recent)).map((row) => row.accountId);
+  expect(await accounts(me)).toEqual([card, bank]);
+  expect(await accounts(ben)).toEqual([]);
+});

@@ -28,15 +28,17 @@ function PayBill() {
   const { due } = Route.useSearch();
   const accounts = useAccounts();
   const categories = useQuery(api.categories.list);
+  const recent = useQuery(api.transactions.recent);
   const item = useQuery(api.recurring.list)?.find(({ _id }) => _id === id);
   const pay = useMutation(api.recurring.pay);
-  return accounts && categories && item ? (
+  return accounts && categories && item && recent ? (
     <EntryForm
       accounts={accounts}
       actions={<SkipButton due={due} item={item} />}
       categories={categories}
       initial={toPayDraft(item)}
       onSave={(entry) => pay({ dueDate: due, entry, id: item._id })}
+      recent={recent}
     />
   ) : null;
 }

@@ -9,13 +9,15 @@ export default function NewEntryScreen() {
   const { category } = useLocalSearchParams<{ category: Id<"categories"> }>();
   const accounts = useAccounts();
   const categories = useQuery(api.categories.list);
+  const recent = useQuery(api.transactions.recent);
   const save = useMutation(api.transactions.save);
-  return accounts && categories ? (
+  return accounts && categories && recent ? (
     <EntryForm
       accounts={accounts}
       categories={categories}
       initial={{ amount: "", categoryId: category, note: "" }}
       onSave={(entry, requestId) => save({ entry, requestId })}
+      recent={recent}
     />
   ) : null;
 }

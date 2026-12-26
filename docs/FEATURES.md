@@ -21,7 +21,9 @@ The layout and flow follow [Spending Tracker by InnerGrow](https://apps.apple.co
 
 - Tap a category, type the amount, save.
 - The keypad does math, such as `4+7`.
-- Amount, category, and account are required. The account starts as the last one used, except that income starts on a credit card only if there is no other account. The date starts as today.
+- Amount, category, and account are required. The date starts as today.
+- The account starts as the one the sub-category usually uses, or the category if the sub-category is new. Before there is a habit, it starts as the last one used. Income starts on a credit card only if there is no other account.
+- The accounts used most show as buttons, so changing the account takes one tap. The rest are in a list.
 - Sub-category and note are optional.
 - Spending and income both work this way. Each has its own categories.
 

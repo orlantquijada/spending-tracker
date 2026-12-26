@@ -21,7 +21,7 @@ export function EntryScreen({
   saving,
   title,
 }: {
-  /** Sits beside the date. */
+  /** Sits over the note. */
   account?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -55,23 +55,21 @@ export function EntryScreen({
       </View>
       <AmountDisplay amount={amount} value={draft.amount} />
       {children}
-      <TextInput
-        accessibilityLabel="Note"
-        maxLength={MAX_NOTE}
-        onChangeText={(note) => set({ note })}
-        placeholder="Add a note"
-        placeholderTextColor={theme.colors.mutedForeground}
-        returnKeyType="done"
-        selectionColor={theme.colors.accent}
-        style={styles.note}
-        underlineColorAndroid="transparent"
-        value={draft.note}
-      />
-      <View style={[styles.fields, !account && styles.alone]}>
-        {account}
-        <View>
-          <DateField onChange={(next) => set({ date: next })} value={date} />
-        </View>
+      {account}
+      <View style={styles.fields}>
+        <TextInput
+          accessibilityLabel="Note"
+          maxLength={MAX_NOTE}
+          onChangeText={(note) => set({ note })}
+          placeholder="Add a note"
+          placeholderTextColor={theme.colors.mutedForeground}
+          returnKeyType="done"
+          selectionColor={theme.colors.accent}
+          style={styles.note}
+          underlineColorAndroid="transparent"
+          value={draft.note}
+        />
+        <DateField onChange={(next) => set({ date: next })} value={date} />
       </View>
       <Keypad
         canSave={onSave !== undefined}
@@ -92,7 +90,6 @@ export function Chips({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create((theme) => ({
   // Same width as Close, so the title stays centered.
   actions: { alignItems: "flex-end", width: 48 },
-  alone: { justifyContent: "center" },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -100,9 +97,9 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
   },
   fields: {
+    alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.small,
-    justifyContent: "space-between",
   },
   header: {
     alignItems: "center",
@@ -114,10 +111,11 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomColor: theme.colors.border,
     borderBottomWidth: 1,
     color: theme.colors.foreground,
+    flex: 1,
     fontFamily: theme.typography.regular,
     fontSize: theme.typography.body.fontSize,
     minHeight: 48,
-    textAlign: "center",
+    paddingHorizontal: 0,
   },
   page: {
     flexGrow: 1,

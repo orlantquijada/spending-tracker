@@ -19,9 +19,10 @@ export default function EditTransactionScreen() {
   const { id } = useLocalSearchParams<{ id: Id<"transactions"> }>();
   const accounts = useAccounts();
   const categories = useQuery(api.categories.list);
+  const recent = useQuery(api.transactions.recent);
   const row = useQuery(api.transactions.get, { id });
   const update = useMutation(api.transactions.update);
-  if (!(accounts && categories) || row === undefined) {
+  if (!(accounts && categories && recent) || row === undefined) {
     return null;
   }
   if (row?.kind === "transfer") {
@@ -61,6 +62,7 @@ export default function EditTransactionScreen() {
       categories={categories}
       initial={toDraft(row)}
       onSave={(entry) => update({ entry, id })}
+      recent={recent}
     />
   );
 }

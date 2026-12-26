@@ -25,8 +25,9 @@ function EditTransaction() {
   const accounts = useAccounts();
   const categories = useQuery(api.categories.list);
   const row = useQuery(api.transactions.get, { id });
+  const recent = useQuery(api.transactions.recent);
   const update = useMutation(api.transactions.update);
-  if (!(accounts && categories) || row === undefined) {
+  if (!(accounts && categories && recent) || row === undefined) {
     return null;
   }
   if (row?.kind === "transfer") {
@@ -60,6 +61,7 @@ function EditTransaction() {
       categories={categories}
       initial={toDraft(row)}
       onSave={(entry) => update({ entry, id })}
+      recent={recent}
     />
   );
 }

@@ -1,21 +1,22 @@
 import * as stylex from "@stylexjs/stylex";
-import { ChevronDown } from "lucide-react";
+import type { FunctionReturnType } from "convex/server";
+import { ChevronDown, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { AccountBadge } from "@/components/account-badge";
 import { AccountPicker } from "@/components/account-picker";
 import { CategoryIcon } from "@/components/category-icon";
 import { CategoryPicker } from "@/components/category-picker";
 import { Chips, EntryScreen } from "@/components/entry-screen";
 import { useGoBack } from "@/components/page";
 import { Pill } from "@/components/ui/pill";
+import type { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { lastAccount } from "@/lib/last-account";
 import type { Account } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { useEntry } from "@/shared/entry";
-import { colors, text } from "@/styles/tokens.stylex";
+import { colors, layout, text } from "@/styles/tokens.stylex";
 
 type Form = ReturnType<typeof useEntry<Account, Doc<"categories">>>;
 
@@ -26,6 +27,7 @@ export function EntryForm({
   categories,
   initial,
   onSave,
+  recent,
 }: {
   accounts: Account[];
   actions?: ReactNode;
@@ -35,6 +37,7 @@ export function EntryForm({
     entry: NonNullable<Form["entry"]>,
     requestId: string
   ) => Promise<unknown>;
+  recent: FunctionReturnType<typeof api.transactions.recent>;
 }) {
   const goBack = useGoBack();
   const { pending, requestId, run } = useSubmit();
@@ -45,6 +48,7 @@ export function EntryForm({
     categories,
     initial,
     lastAccountId,
+    recent,
     today: useToday(),
   });
   const { account, category, draft, entry, set } = form;
@@ -58,18 +62,34 @@ export function EntryForm({
     <>
       <EntryScreen
         account={
-          <button
-            aria-label={`Account: ${account?.name ?? "none"}. Change`}
-            onClick={() => setPicking("account")}
-            type="button"
-            {...stylex.props(styles.account)}
-          >
-            <AccountBadge size={24} type={account?.type ?? ""} />
-            <span {...stylex.props(styles.cut)}>
-              {account?.name ?? "Add an account"}
-            </span>
-            <ChevronDown aria-hidden size={16} />
-          </button>
+          <fieldset aria-label="Account" {...stylex.props(styles.accounts)}>
+            {form.shownAccounts.map((choice) => (
+              <span key={choice._id} {...stylex.props(styles.choice)}>
+                <Pill
+                  aria-pressed={choice === account}
+                  onClick={() => set({ accountId: choice._id })}
+                  selected={choice === account}
+                  variant="secondary"
+                >
+                  <span {...stylex.props(styles.cut)}>{choice.name}</span>
+                </Pill>
+              </span>
+            ))}
+            <Pill
+              aria-label={account ? "More accounts" : undefined}
+              onClick={() => setPicking("account")}
+              variant="secondary"
+            >
+              {account ? (
+                <>
+                  <Wallet aria-hidden size={16} />
+                  <ChevronDown aria-hidden size={16} />
+                </>
+              ) : (
+                "Add an account"
+              )}
+            </Pill>
+          </fieldset>
         }
         actions={actions}
         form={form}
@@ -129,25 +149,15 @@ export function EntryForm({
 }
 
 const styles = stylex.create({
-  account: {
-    alignItems: "center",
-    backgroundColor: colors.secondary,
-    borderRadius: 999,
+  // One line, however long the names are.
+  accounts: {
     borderStyle: "none",
-    color: colors.foreground,
-    cursor: "pointer",
-    display: "inline-flex",
-    fontSize: text.labelSize,
-    fontWeight: 500,
-    gap: 6,
-    lineHeight: text.labelLine,
-    minHeight: 40,
+    display: "flex",
+    gap: layout.spaceSmall,
+    justifyContent: "center",
+    margin: 0,
     minWidth: 0,
-    outlineColor: colors.ring,
-    outlineOffset: 2,
-    outlineStyle: { ":focus-visible": "solid", default: "none" },
-    outlineWidth: 2,
-    paddingInline: 10,
+    padding: 0,
   },
   cut: {
     minWidth: 0,
@@ -155,6 +165,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+  choice: { display: "flex", minWidth: 0 },
   title: {
     alignItems: "center",
     backgroundColor: "transparent",
