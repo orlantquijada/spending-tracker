@@ -7,6 +7,7 @@ const icons = {
   credit: "credit_card",
   debit: "account_balance",
   goal: "savings",
+  loan: "handshake",
 } as const;
 
 /** An account's icon, or the budgets' one. Neutral, because color means a

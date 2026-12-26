@@ -65,7 +65,7 @@ function Transactions() {
     useQuery(api.transactions.search, searching ? { text } : "skip")
   );
   const rows = searching ? found : inMonth;
-  const shown = rows && filterRows(rows, search);
+  const shown = rows && filterRows(rows, search, accounts);
   const nameOf = (id: string) => accounts.find(({ _id }) => _id === id)?.name;
   const filtered = search.account || search.category;
   return (

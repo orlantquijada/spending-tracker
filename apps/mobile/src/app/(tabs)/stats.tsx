@@ -34,7 +34,9 @@ export default function StatsScreen() {
   const categories = useQuery(api.categories.list) ?? [];
   const rows = useQuery(api.transactions.list, { month });
   const { days, total } = sumDays(rows ?? []);
-  const onDay = filterRows(rows ?? [], {}).filter(({ date }) => date === day);
+  const onDay = filterRows(rows ?? [], {}, accounts).filter(
+    ({ date }) => date === day
+  );
   return (
     <TabScreen
       title={

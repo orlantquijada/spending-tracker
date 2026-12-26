@@ -52,6 +52,18 @@ export interface BillTodo extends Shared {
   type: "bill";
 }
 
+/** A loan with a payment due. */
+export interface LoanTodo<Id = string> extends Shared {
+  accountId: Id;
+  accountType: "loan";
+  /** Everything that's late, or else the next payment. */
+  amount: number;
+  lent: boolean;
+  /** The person's. */
+  name: string;
+  type: "loan";
+}
+
 /** An account that can't cover its next bills. */
 export interface LowTodo<Id = string> extends Shared {
   accountId: Id;
@@ -67,6 +79,7 @@ export type Todo<AccountId = string, BudgetId = string> =
   | BudgetTodo<BudgetId>
   | CardTodo<AccountId>
   | GoalTodo<AccountId>
+  | LoanTodo<AccountId>
   | LowTodo<AccountId>;
 
 interface Words {
@@ -91,6 +104,13 @@ function describe(row: Todo, today: string): Words | undefined {
         detail: dueText(row.date, today),
         late: row.date < today,
         title: row.name,
+      };
+    case "loan":
+      return {
+        amount: row.amount,
+        detail: dueText(row.date, today),
+        late: row.date < today,
+        title: `${row.lent ? "Collect from" : "Pay"} ${row.name}`,
       };
     case "low":
       return {

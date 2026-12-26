@@ -14,12 +14,13 @@ export function DateField({
 }: {
   label?: string;
   onChange: (date: string) => void;
-  /** Which days can be picked. Each includes today. */
-  range?: "future" | "past";
+  /** Which days can be picked. Past and future include today. */
+  range?: "any" | "future" | "past";
   value: string;
 }) {
   const today = useToday();
-  const [min, max] = range === "past" ? [undefined, today] : [today, undefined];
+  const min = range === "future" ? today : undefined;
+  const max = range === "past" ? today : undefined;
   return (
     <span {...stylex.props(styles.field)}>
       <CalendarDays aria-hidden size={18} />

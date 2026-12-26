@@ -45,7 +45,7 @@ export default function TransactionsScreen() {
     useQuery(api.transactions.search, searching ? { text } : "skip")
   );
   const rows = searching ? found : inMonth;
-  const shown = rows && filterRows(rows, filters);
+  const shown = rows && filterRows(rows, filters, accounts);
   const nameOf = (id: string) => accounts.find(({ _id }) => _id === id)?.name;
   const filtered = filters.account || filters.category;
   return (

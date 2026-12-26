@@ -84,6 +84,18 @@ function RootStack() {
               title: "Transaction",
             }}
           />
+          <Stack.Screen name="loans/index" options={{ title: "Loans" }} />
+          <Stack.Screen name="loans/new" options={{ title: "New loan" }} />
+          <Stack.Screen name="loans/person" options={{ title: "Loans" }} />
+          <Stack.Screen name="loans/[id]/index" options={{ title: "Loan" }} />
+          <Stack.Screen
+            name="loans/[id]/edit"
+            options={{ title: "Edit loan" }}
+          />
+          <Stack.Screen
+            name="loans/[id]/pay"
+            options={{ title: "Record a payment" }}
+          />
           <Stack.Screen
             name="recurring/index"
             options={{ title: "Recurring items" }}

@@ -51,8 +51,8 @@ function ToDo() {
       {rows?.length === 0 ? (
         <div {...stylex.props(styles.empty)}>
           <Text as="p" tone="muted" variant="small">
-            Nothing to do. Bills, cards to pay, budgets running out, and goals
-            falling behind show here.
+            Nothing to do. Bills, cards and loans to pay, budgets running out,
+            and goals falling behind show here.
           </Text>
         </div>
       ) : null}
@@ -72,6 +72,8 @@ function useOpen() {
         search: { due: row.date },
         to: "/recurring/$id/pay",
       });
+    } else if (row.type === "loan") {
+      navigate({ params: { id: row.accountId }, to: "/loans/$id/pay" });
     } else if (row.type === "card" && row.ask) {
       navigate({ params: { id: row.accountId }, to: "/accounts/$id" });
     } else {

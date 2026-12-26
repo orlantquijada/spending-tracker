@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { toDraft } from "@/shared/entry";
+import { deleteText, loanOf } from "@/shared/transactions";
 import { toTransferDraft } from "@/shared/transfer";
 
 export const Route = createFileRoute("/transactions/$id")({
@@ -29,10 +30,17 @@ function EditTransaction() {
     return null;
   }
   if (row?.kind === "transfer") {
+    const loan = loanOf(row, accounts);
+    // It also holds the loan's amount, so they change together.
+    if (loan?.starts) {
+      return (
+        <Navigate params={{ id: loan.loan._id }} replace to="/loans/$id/edit" />
+      );
+    }
     return (
       <TransferForm
         accounts={accounts}
-        actions={<DeleteButton id={id} transfer />}
+        actions={<DeleteButton id={id} kind={loan ? "payment" : "transfer"} />}
         initial={toTransferDraft(row)}
         onSave={(entry) => update({ entry, id })}
       />
@@ -59,12 +67,12 @@ function EditTransaction() {
 function DeleteButton({
   bill = false,
   id,
-  transfer = false,
+  kind = "transaction",
 }: {
   /** It came from a recurring item. */
   bill?: boolean;
   id: Id<"transactions">;
-  transfer?: boolean;
+  kind?: "payment" | "transaction" | "transfer";
 }) {
   const goBack = useGoBack();
   const remove = useMutation(api.transactions.remove);
@@ -80,11 +88,7 @@ function DeleteButton({
       />
       <Dialog
         actionLabel="Delete"
-        description={
-          transfer
-            ? "Both accounts go back to what they were without it."
-            : `The account's balance goes back to what it was without it.${bill ? " A bill's latest payment also returns it to To do." : ""}`
-        }
+        description={deleteText(kind, bill)}
         destructive
         // Leaves first: the entry disappears before the delete finishes.
         onConfirm={() => {
@@ -93,7 +97,7 @@ function DeleteButton({
         }}
         onOpenChange={setAsking}
         open={asking}
-        title={`Delete this ${transfer ? "transfer" : "transaction"}?`}
+        title={`Delete this ${kind}?`}
       />
     </>
   );

@@ -102,3 +102,21 @@ export function loanDue(
   );
   return Math.max(0, owed - later);
 }
+
+/** What a loan asks for next: everything that's late, or else its next date. */
+export function nextLoanDue(
+  owed: number,
+  schedule: { amount: number; date: string }[],
+  today: string
+) {
+  const next = schedule
+    .map(({ date }) => date)
+    .sort()
+    .find((date) => loanDue(owed, schedule, date) > 0);
+  return next
+    ? {
+        amount: loanDue(owed, schedule, next < today ? today : next),
+        date: next,
+      }
+    : undefined;
+}

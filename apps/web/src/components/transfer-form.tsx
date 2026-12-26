@@ -12,7 +12,7 @@ import { lastAccount } from "@/lib/last-account";
 import type { Account } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
-import { useTransfer } from "@/shared/transfer";
+import { transferTitle, useTransfer } from "@/shared/transfer";
 import { colors } from "@/styles/tokens.stylex";
 
 type Form = ReturnType<typeof useTransfer<Account>>;
@@ -63,7 +63,7 @@ export function TransferForm({
         saving={pending}
         title={
           <Text as="h1" variant="dialogTitle">
-            {to?.type === "credit" ? "Pay card" : "Transfer"}
+            {transferTitle(from, to)}
           </Text>
         }
       >

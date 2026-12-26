@@ -26,13 +26,42 @@ export type ListRow = {
 const nameOf = (all: Named[], id: string | undefined) =>
   all.find(({ _id }) => _id === id)?.name;
 
+type Side = Named & { direction?: string; type: string };
+
+/** The loan a transfer belongs to, and whether that transfer began it. */
+export function loanOf<A extends Side>(row: ListRow, accounts: A[]) {
+  const loan =
+    row.kind === "transfer" &&
+    accounts.find(
+      ({ _id, type }) =>
+        type === "loan" && (_id === row.accountId || _id === row.otherAccountId)
+    );
+  if (!loan) {
+    return;
+  }
+  const into = (row.accountId === loan._id) === row.amount > 0;
+  return { loan, starts: into === (loan.direction === "lent") };
+}
+
+function loanTitle({ loan, starts }: { loan: Side; starts: boolean }) {
+  const lent = loan.direction === "lent";
+  if (starts) {
+    return lent ? `Lent to ${loan.name}` : `Borrowed from ${loan.name}`;
+  }
+  return `Payment ${lent ? "from" : "to"} ${loan.name}`;
+}
+
 /** A row's title and detail. `after` is the balance after it, when known. */
 export function describe(
   row: ListRow,
-  accounts: (Named & { openingId?: string; type: string })[],
+  accounts: (Side & { openingId?: string })[],
   categories: Named[],
   after?: number
 ) {
+  const loan = loanOf(row, accounts);
+  if (loan) {
+    return { detail: row.note, title: loanTitle(loan) };
+  }
   if (row.kind === "transfer") {
     const other = nameOf(accounts, row.otherAccountId) ?? "an account";
     const out = row.amount < 0;
@@ -77,21 +106,42 @@ export function groupByDay<T extends { date: string }>(rows: T[]) {
   return days;
 }
 
-/** The rows a list shows. A transfer is one line, money out, and corrections
- * hide, unless the list is about one account. */
+/** The rows a list shows. A transfer is one line, and corrections hide, unless
+ * the list is about one account. That line is money out, or what a loan did to
+ * the other account. */
 export const filterRows = <T extends ListRow>(
   rows: T[],
-  { account, category }: { account?: string; category?: string }
+  { account, category }: { account?: string; category?: string },
+  accounts: Side[]
 ) =>
   rows.filter(
     (row) =>
       (account
         ? row.accountId === account
         : row.kind !== "adjustment" &&
-          !(row.kind === "transfer" && row.amount > 0)) &&
+          (row.kind !== "transfer" || showsTransfer(row, accounts))) &&
       (!category || ("categoryId" in row && row.categoryId === category))
   );
+
+function showsTransfer(row: ListRow, accounts: Side[]) {
+  const loan = loanOf(row, accounts)?.loan;
+  return loan ? row.accountId !== loan._id : row.amount < 0;
+}
 
 /** What a day's spending and income come to. Transfers don't count. */
 export const dayTotal = (rows: ListRow[]) =>
   rows.reduce((sum, row) => ("categoryId" in row ? sum + row.amount : sum), 0);
+
+/** What deleting a transaction does, for its confirmation. */
+export function deleteText(
+  kind: "payment" | "transaction" | "transfer",
+  bill: boolean
+) {
+  if (kind === "payment") {
+    return "The loan is owed this money again. Any interest saved with it goes too.";
+  }
+  if (kind === "transfer") {
+    return "Both accounts go back to what they were without it.";
+  }
+  return `The account's balance goes back to what it was without it.${bill ? " A bill's latest payment also returns it to To do." : ""}`;
+}

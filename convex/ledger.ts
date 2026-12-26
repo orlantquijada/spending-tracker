@@ -109,6 +109,13 @@ export async function edit(
   const rows = toRows(entry);
   await inOrder(rows, async (next, i) => {
     const old = saved[i];
+    if (old.accountId !== next.accountId) {
+      const from = await ctx.db.get("accounts", old.accountId);
+      // Interest saved with a payment would stay behind.
+      if (from?.type === "loan") {
+        throw new ConvexError("Delete it from the loan instead");
+      }
+    }
     const moved =
       old.accountId !== next.accountId ||
       old.amount !== next.amount ||
@@ -237,23 +244,19 @@ export async function checkLoans(
       const sign = loan.direction === "lent" ? 1 : -1;
       if (
         first?.kind !== "transfer" ||
+        first.amount * sign < 0 ||
         rest.some(({ amount }) => amount * sign > 0)
       ) {
-        throw new ConvexError("A loan starts with one transfer");
+        throw new ConvexError(
+          removed
+            ? "Delete the loan's payments first"
+            : "A loan starts with one transfer, before its payments"
+        );
       }
       if (loan.balance * sign < 0) {
-        throw new ConvexError("That's more than what's owed");
+        throw new ConvexError("Payments can't be more than the loan");
       }
-      const { schedule } = loan;
-      if (
-        schedule.length > 0 &&
-        (schedule.some(
-          ({ amount, date }) =>
-            !(Number.isSafeInteger(amount) && amount > 0 && isDate(date))
-        ) ||
-          schedule.reduce((sum, { amount }) => sum + amount, 0) !==
-            first.amount * sign)
-      ) {
+      if (!fits(loan.schedule, first.amount * sign)) {
         throw new ConvexError("The schedule must add up to the loan");
       }
     })
@@ -265,6 +268,15 @@ function checkGoal(account: Doc<"accounts"> | null) {
     throw new ConvexError("That's more than the goal has");
   }
 }
+
+/** Whether a schedule is empty, or adds up to the loan. */
+const fits = (schedule: { amount: number; date: string }[], total: number) =>
+  schedule.length === 0 ||
+  (schedule.every(
+    ({ amount, date }) =>
+      Number.isSafeInteger(amount) && amount > 0 && isDate(date)
+  ) &&
+    schedule.reduce((sum, { amount }) => sum + amount, 0) === total);
 
 // Changes a balance by `delta` at a row's place in its account's history. A
 // later adjustment already matched the real balance, so it takes the change
@@ -381,8 +393,11 @@ async function check(ctx: MutationCtx, userId: string, entry: Entry) {
     if (entry.from === entry.to) {
       throw new ConvexError("Choose two different accounts");
     }
-    await getOwned(ctx, userId, "accounts", entry.from);
-    await getOwned(ctx, userId, "accounts", entry.to);
+    const from = await getOwned(ctx, userId, "accounts", entry.from);
+    const to = await getOwned(ctx, userId, "accounts", entry.to);
+    if (from.type === "loan" && to.type === "loan") {
+      throw new ConvexError("Choose the account the money used");
+    }
     return;
   }
   const account = await getOwned(ctx, userId, "accounts", entry.accountId);

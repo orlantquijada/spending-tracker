@@ -13,8 +13,10 @@ import schema from "./schema";
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
   "./accounts.ts": () => import("./accounts"),
+  "./loans.ts": () => import("./loans"),
   "./recurring.ts": () => import("./recurring"),
   "./todo.ts": () => import("./todo"),
+  "./transactions.ts": () => import("./transactions"),
 };
 
 export const ME = "me";

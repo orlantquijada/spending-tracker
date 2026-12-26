@@ -16,6 +16,7 @@ import type * as crons from "../crons.js";
 import type * as env from "../env.js";
 import type * as goals from "../goals.js";
 import type * as ledger from "../ledger.js";
+import type * as loans from "../loans.js";
 import type * as names from "../names.js";
 import type * as recurring from "../recurring.js";
 import type * as session from "../session.js";
@@ -37,6 +38,7 @@ declare const fullApi: ApiFromModules<{
   env: typeof env;
   goals: typeof goals;
   ledger: typeof ledger;
+  loans: typeof loans;
   names: typeof names;
   recurring: typeof recurring;
   session: typeof session;

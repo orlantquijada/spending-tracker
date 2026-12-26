@@ -76,8 +76,8 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 4. ✓ Dates are real days, today or earlier. So a balance is always today's.
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
 6. Goals and loans don't get one. For an old loan, backdate its transfers. ✓ A goal takes only transfers, never entries or adjustments, and its balance can't go below ₱0.
-7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan.
-8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest. After saving a new schedule, call `checkLoans`. To change the amount too, save the schedule first, then edit the transfer in the same mutation.
+7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan. A payment or write-off can't move to another account, and one transfer can't be between two loans.
+8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest, or a date before the loan. After saving a new schedule, call `checkLoans`. To change the amount too, save the schedule first, then edit the transfer in the same mutation.
 
 ### Saving once
 
@@ -113,7 +113,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Card details | `by_account_date` after the last closing date, and `recurring.by_user` for unbilled installments |
 | Recurring item | `transactions.by_recurring` |
 | Hourly job | `recurring.by_auto_next`, with `nextDate` after `undefined` and up to today. Without that lower limit, it rereads every stopped item. It skips the few finished installments |
-| To do | `accounts`, `categories`, `recurring`, and `budgets` `by_user`, then the card and budget reads |
+| To do | `accounts`, `categories`, `recurring`, and `budgets` `by_user`, then the card, loan, and budget reads |
 | Budgets | `by_category_date` for the period. For a sub-category, read its parent and keep the matching `subcategoryId`. A list reads each parent once, from its earliest period |
 | Stats and CSV | `by_user_date`, one month or page at a time |
 
@@ -129,7 +129,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Undoing a paid bill.** Deleting a bill's latest payment makes that date due again, and an installment's `left` and `unbilled` go back with it. Deleting an older one doesn't, and neither does deleting what an automatic item posted, because its job would post it again. A skip can't be undone. A date that's already logged never comes up twice, even when the rule moves back past it.
 
-**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
+**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`, which is also the account's `name`. Deleting a payment deletes the interest saved with it. A loan can't be archived. Once nothing is owed, it moves under `Settled`.
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. Budgets with the same dates show a total together. It skips a sub-category's budget when its parent has one there. Periods count from `startDate`, both ways, so earlier ones show too. A budget is almost used up from nine tenths. It then waits in To do until its period ends.
 
@@ -137,7 +137,9 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough. A card shows from the day its statement closes until it's paid, even if that's weeks before it's due. To add a kind of row, follow the note at the top of [shared/todo.ts](../shared/todo.ts). An older Android build skips kinds it doesn't know.
 
-**Accounts too low.** For each cash or bank account, To do walks the next 7 days: overdue bills today, then bills with a set amount and automatic items on their dates. If the balance would end a day with something due below zero, it shows the most it would lack. Automatic income counts from its date. Income that asks first doesn't, because it may not come. Bills that vary and card payments don't count either, because their amount or account isn't known.
+A loan shows once, from 7 days before its next payment. The amount is everything that's late, with the oldest date.
+
+**Accounts too low.** For each cash or bank account, To do walks the next 7 days: overdue bills today, then bills with a set amount and automatic items on their dates. If the balance would end a day with something due below zero, it shows the most it would lack. Automatic income counts from its date. Income that asks first doesn't, because it may not come. Bills that vary, card payments, and loan payments don't count either, because their amount or account isn't known.
 
 ## How the rules are checked
 
@@ -200,7 +202,10 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Goal | A create that's sent again after the goal was renamed adds a second one | Archive the extra one |
 | Any form | Saving with no connection, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
 | Recurring item | Deleting an automatic installment payment, or an older bill payment, doesn't add it back to `unbilled` | Add it again by hand |
-| Loan | Deleting a payment leaves its interest | Offer to delete both |
+| Loan | An Android build from before loans shows them under `Cash and debit`. Editing the first transfer there leaves the loan's own note as it was | Update the app |
+| Loan | A schedule of two payments, four weeks apart from Feb 1, reads as monthly when it's edited. Its dates stay the same unless the number of payments changes | Check the dates before saving |
+| Loan | The form only makes even payments | Add a loan for each part that differs |
+| CSV | Two loans to one person have the same account name | Add a note to each loan |
 | Transactions | An edit clears any field it leaves out, including the `loanId` on interest | Send every field |
 
 ## Changing it later

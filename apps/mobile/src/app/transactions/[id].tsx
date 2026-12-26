@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
 import { EntryForm } from "@/components/entry-form";
 import { Screen } from "@/components/screen";
@@ -12,6 +12,7 @@ import { useAccounts } from "@/lib/use-accounts";
 import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { toDraft } from "@/shared/entry";
+import { deleteText, loanOf } from "@/shared/transactions";
 import { toTransferDraft } from "@/shared/transfer";
 
 export default function EditTransactionScreen() {
@@ -24,10 +25,22 @@ export default function EditTransactionScreen() {
     return null;
   }
   if (row?.kind === "transfer") {
+    const loan = loanOf(row, accounts);
+    // It also holds the loan's amount, so they change together.
+    if (loan?.starts) {
+      return (
+        <Redirect
+          href={{
+            params: { id: loan.loan._id },
+            pathname: "/loans/[id]/edit",
+          }}
+        />
+      );
+    }
     return (
       <TransferForm
         accounts={accounts}
-        actions={<DeleteButton id={id} transfer />}
+        actions={<DeleteButton id={id} kind={loan ? "payment" : "transfer"} />}
         initial={toTransferDraft(row)}
         onSave={(entry) => update({ entry, id })}
       />
@@ -55,12 +68,12 @@ export default function EditTransactionScreen() {
 function DeleteButton({
   bill = false,
   id,
-  transfer = false,
+  kind = "transaction",
 }: {
   /** It came from a recurring item. */
   bill?: boolean;
   id: Id<"transactions">;
-  transfer?: boolean;
+  kind?: "payment" | "transaction" | "transfer";
 }) {
   const remove = useMutation(api.transactions.remove);
   const goBack = useGoBack();
@@ -70,24 +83,18 @@ function DeleteButton({
       icon="delete"
       label="Delete"
       onPress={() =>
-        Alert.alert(
-          `Delete this ${transfer ? "transfer" : "transaction"}?`,
-          transfer
-            ? "Both accounts go back to what they were without it."
-            : `The account's balance goes back to what it was without it.${bill ? " A bill's latest payment also returns it to To do." : ""}`,
-          [
-            { style: "cancel", text: "Cancel" },
-            {
-              // Leaves first: the entry disappears before the delete finishes.
-              onPress: () => {
-                goBack();
-                run(() => remove({ id }));
-              },
-              style: "destructive",
-              text: "Delete",
+        Alert.alert(`Delete this ${kind}?`, deleteText(kind, bill), [
+          { style: "cancel", text: "Cancel" },
+          {
+            // Leaves first: the entry disappears before the delete finishes.
+            onPress: () => {
+              goBack();
+              run(() => remove({ id }));
             },
-          ]
-        )
+            style: "destructive",
+            text: "Delete",
+          },
+        ])
       }
     />
   );

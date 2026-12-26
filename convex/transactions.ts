@@ -1,5 +1,4 @@
 import { paginationOptsValidator } from "convex/server";
-import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { isDate } from "../shared/dates";
 import { MAX_NOTE } from "../shared/entry";
@@ -193,13 +192,22 @@ export const update = mutation({
 });
 
 /** Deletes an entry and undoes what it did to the balance. A transfer goes from
- * both accounts. */
+ * both accounts, and a loan payment takes its interest with it. */
 export const remove = mutation({
   args: { id: v.id("transactions") },
   handler: async (ctx, { id }) => {
     const userId = await requireUserId(ctx);
-    await getEditable(ctx, userId, id);
+    const { requestId } = await getEditable(ctx, userId, id);
     await removeRows(ctx, userId, id);
+    const interest = await ctx.db
+      .query("transactions")
+      .withIndex("by_user_request", (q) =>
+        q.eq("userId", userId).eq("requestId", `${requestId}:interest`)
+      )
+      .first();
+    if (interest) {
+      await removeRows(ctx, userId, interest._id);
+    }
   },
 });
 
@@ -233,7 +241,7 @@ async function getEditable(
   return row;
 }
 
-export function clean<E extends Infer<typeof entryFields>>(entry: E) {
+export function clean<E extends { note?: string }>(entry: E) {
   const note = entry.note?.trim() || undefined;
   if (note && note.length > MAX_NOTE) {
     throw new ConvexError(`Keep the note under ${MAX_NOTE} characters`);

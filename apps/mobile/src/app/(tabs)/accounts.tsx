@@ -16,6 +16,7 @@ import { useToday } from "@/lib/use-today";
 import { cardDue, netWorth } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 import { openGoals } from "@/shared/goals";
+import { loansIn, loansText } from "@/shared/loans";
 
 const openAccount = (id: string) =>
   router.push({ params: { id }, pathname: "/accounts/[id]" });
@@ -87,6 +88,15 @@ export default function AccountsScreen() {
         title="Credit cards"
       />
       <Group accounts={openGoals(open)} title="Saving goals" />
+      {open.length > 0 ? (
+        <List>
+          <Row onPress={() => router.push("/loans")}>
+            <AccountBadge type="loan" />
+            <RowText detail={loansText(loansIn(open))} title="Loans" />
+            <Icon name="chevron_right" />
+          </Row>
+        </List>
+      ) : null}
       {archived.length > 0 ? (
         <List>
           <Row

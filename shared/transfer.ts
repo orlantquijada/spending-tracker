@@ -84,6 +84,14 @@ export function firstTyped(account: Account | undefined, asked?: number) {
   return amount > 0 ? toTyped(amount) : "";
 }
 
+/** What the form calls itself. */
+export function transferTitle(from?: { type: string }, to?: { type: string }) {
+  if (from?.type === "loan" || to?.type === "loan") {
+    return "Loan payment";
+  }
+  return to?.type === "credit" ? "Pay card" : "Transfer";
+}
+
 export function useTransfer<A extends Account>({
   accounts,
   initial,
@@ -98,7 +106,10 @@ export function useTransfer<A extends Account>({
 }) {
   const form = useDraft(initial, today);
   const { amount, date, draft } = form;
-  const openAccounts = accounts.filter(({ archived }) => !archived);
+  // A loan has its own screen for payments.
+  const openAccounts = accounts.filter(
+    ({ archived, type }) => !archived && type !== "loan"
+  );
   // Money rarely leaves a card or a goal, so start from the last bank or cash
   // used.
   const sources = openAccounts.filter(

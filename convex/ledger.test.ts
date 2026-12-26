@@ -347,10 +347,10 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
   });
   await expect(
     on(today, (ctx) => record(ctx, ME, "r", move(bank, loan, 10_001)))
-  ).rejects.toThrow("more than what's owed");
+  ).rejects.toThrow("more than the loan");
   await expect(
     on(today, async (ctx) => remove(ctx, ME, await idOf(ctx, "borrow")))
-  ).rejects.toThrow("starts with one transfer");
+  ).rejects.toThrow("payments first");
   // Once its interest is gone, the transfer can be deleted, but not moved away.
   await on(today, async (ctx) => remove(ctx, ME, await idOf(ctx, "fee")));
   await expect(
@@ -362,7 +362,7 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
         move(await addBank(ctx), bank, 10_000)
       )
     )
-  ).rejects.toThrow("starts with one transfer");
+  ).rejects.toThrow("from the loan instead");
   await on(today, async (ctx) => {
     await remove(ctx, ME, await idOf(ctx, "borrow"));
     expect(await ctx.db.get("accounts", loan)).toBeNull();
