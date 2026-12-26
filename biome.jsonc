@@ -113,7 +113,8 @@
       // The only files that may use effects or timers.
       "includes": [
         "apps/mobile/src/components/ui/toast.tsx",
-        "shared/use-starter.ts"
+        "shared/use-starter.ts",
+        "shared/use-submit.ts"
       ],
       "linter": {
         "rules": {
