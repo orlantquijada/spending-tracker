@@ -112,7 +112,6 @@ function Home() {
           </Text>
         </div>
       ) : null}
-      <Planning />
       {sums && sums.length > 0 ? (
         <section {...stylex.props(styles.breakdown)}>
           <Text as="h2" variant="dialogTitle">
@@ -144,6 +143,7 @@ function Home() {
           />
         </section>
       ) : null}
+      <Planning />
     </>
   );
 }
