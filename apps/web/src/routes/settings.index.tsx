@@ -46,7 +46,7 @@ function Settings() {
         >
           <FileDown aria-hidden size={20} />
           <RowText
-            detail="Every transaction, for Excel or Google Sheets"
+            detail="Every transaction, as a spreadsheet"
             title="Export to CSV"
           />
           {pending ? <Spinner size={18} /> : null}

@@ -121,7 +121,8 @@ Items leave once handled. The tab icon shows how many are left. Each row above a
 
 ### CSV export
 
-- Exports every transaction, with its category and account.
+- Exports every transaction from Settings, with its category and account. Web downloads the file. Android opens the share sheet.
+- Adding up the amounts for one account gives its balance. So a transfer is two lines, one per account, and balance corrections are included.
 
 ## Not planned
 

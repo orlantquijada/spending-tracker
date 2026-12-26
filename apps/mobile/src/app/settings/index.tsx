@@ -4,6 +4,7 @@ import { File, Paths } from "expo-file-system";
 import { router } from "expo-router";
 import { shareAsync } from "expo-sharing";
 import { ActivityIndicator, Alert } from "react-native";
+import { useUnistyles } from "react-native-unistyles";
 import { Screen } from "@/components/screen";
 import { Icon } from "@/components/ui/icon";
 import { List, Row, RowText } from "@/components/ui/list";
@@ -22,6 +23,7 @@ export default function SettingsScreen() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const convex = useConvex();
+  const { theme } = useUnistyles();
   const { pending, run } = useSubmit();
   return (
     <Screen>
@@ -41,10 +43,12 @@ export default function SettingsScreen() {
         >
           <Icon name="file_save" />
           <RowText
-            detail="Every transaction, for Excel or Google Sheets"
+            detail="Every transaction, as a spreadsheet"
             title="Export to CSV"
           />
-          {pending ? <ActivityIndicator /> : null}
+          {pending ? (
+            <ActivityIndicator color={theme.colors.mutedForeground} />
+          ) : null}
         </Row>
       </List>
       <List>
