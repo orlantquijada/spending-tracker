@@ -19,15 +19,31 @@ interface Category {
   parentId?: string;
 }
 
-interface Draft<A, C> {
-  accountId?: A;
+/** What every entry form holds. */
+export interface BaseDraft {
   /** The typed math, such as "4+7". */
   amount: string;
-  categoryId: C;
   /** Missing means today, even when the form stays open past midnight. */
   date?: string;
   note: string;
+}
+
+interface Draft<A, C> extends BaseDraft {
+  accountId?: A;
+  categoryId: C;
   subcategoryId?: C;
+}
+
+/** A form's draft, and what its amount and date come to. */
+export function useDraft<D extends BaseDraft>(initial: D, today: string) {
+  const [draft, setDraft] = useState(initial);
+  return {
+    amount: evaluate(draft.amount),
+    date: draft.date ?? today,
+    draft,
+    set: (patch: Partial<D>) =>
+      setDraft((current) => ({ ...current, ...patch })),
+  };
 }
 
 /** The draft of a saved entry, for editing it. */
@@ -61,24 +77,18 @@ export function useEntry<A extends Account, C extends Category>({
   lastAccountId: string | null;
   today: string;
 }) {
-  const [draft, setDraft] = useState(initial);
-  const set = (patch: Partial<typeof draft>) =>
-    setDraft((current) => ({ ...current, ...patch }));
-
+  const form = useDraft(initial, today);
+  const { amount, date, draft } = form;
   const open = accounts.filter(({ archived }) => !archived);
   const account =
     accounts.find(({ _id }) => _id === draft.accountId) ??
     open.find(({ _id }) => _id === lastAccountId) ??
     open.at(0);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
-  const amount = evaluate(draft.amount);
-  const date = draft.date ?? today;
   return {
+    ...form,
     account,
-    amount,
     category,
-    date,
-    draft,
     /** What to save, or undefined while something is missing. */
     entry:
       account && category && amount !== undefined && amount > 0
@@ -93,7 +103,6 @@ export function useEntry<A extends Account, C extends Category>({
           }
         : undefined,
     openAccounts: open,
-    set,
     /** Keeps an archived one that the entry already has. */
     subs: categories.filter(
       (sub) =>

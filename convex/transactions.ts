@@ -7,15 +7,26 @@ import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import { edit, record, remove as removeRows } from "./ledger";
 
-const entryFields = v.object({
-  accountId: v.id("accounts"),
+const shared = {
   amount: v.number(),
-  categoryId: v.id("categories"),
   date: v.string(),
-  kind: v.union(v.literal("income"), v.literal("spending")),
   note: v.optional(v.string()),
-  subcategoryId: v.optional(v.id("categories")),
-});
+};
+const entryFields = v.union(
+  v.object({
+    ...shared,
+    accountId: v.id("accounts"),
+    categoryId: v.id("categories"),
+    kind: v.union(v.literal("income"), v.literal("spending")),
+    subcategoryId: v.optional(v.id("categories")),
+  }),
+  v.object({
+    ...shared,
+    from: v.id("accounts"),
+    kind: v.literal("transfer"),
+    to: v.id("accounts"),
+  })
+);
 
 /** Saves an entry once, however often it's sent. */
 export const save = mutation({
@@ -42,13 +53,21 @@ export const update = mutation({
   handler: async (ctx, { entry, id }) => {
     const userId = await requireUserId(ctx);
     const row = await getEditable(ctx, userId, id);
-    // The form doesn't show which loan interest is for, so keep it.
-    const loanId = "loanId" in row ? row.loanId : undefined;
-    await edit(ctx, userId, id, { ...clean(entry), loanId });
+    const next = clean(entry);
+    await edit(
+      ctx,
+      userId,
+      id,
+      // The form doesn't show which loan interest is for, so keep it.
+      next.kind !== "transfer" && "loanId" in row
+        ? { ...next, loanId: row.loanId }
+        : next
+    );
   },
 });
 
-/** Deletes an entry and undoes what it did to the balance. */
+/** Deletes an entry and undoes what it did to the balance. A transfer goes from
+ * both accounts. */
 export const remove = mutation({
   args: { id: v.id("transactions") },
   handler: async (ctx, { id }) => {

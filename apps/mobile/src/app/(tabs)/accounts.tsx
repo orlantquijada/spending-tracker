@@ -28,11 +28,20 @@ export default function AccountsScreen() {
   return (
     <TabScreen
       actions={
-        <IconButton
-          icon="add"
-          label="Add an account"
-          onPress={() => router.push("/accounts/new")}
-        />
+        <>
+          {open.length > 1 ? (
+            <IconButton
+              icon="swap_horiz"
+              label="Transfer"
+              onPress={() => router.push("/transfer")}
+            />
+          ) : null}
+          <IconButton
+            icon="add"
+            label="Add an account"
+            onPress={() => router.push("/accounts/new")}
+          />
+        </>
       }
       title="Accounts"
     >

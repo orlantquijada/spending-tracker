@@ -1,0 +1,159 @@
+import * as stylex from "@stylexjs/stylex";
+import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
+import { useState } from "react";
+import { AccountBadge } from "@/components/account-badge";
+import { AccountPicker } from "@/components/account-picker";
+import { Chips, EntryScreen } from "@/components/entry-screen";
+import { useGoBack } from "@/components/page";
+import { Pill } from "@/components/ui/pill";
+import { Text } from "@/components/ui/text";
+import { lastAccount } from "@/lib/last-account";
+import type { Account } from "@/lib/use-accounts";
+import { useSubmit } from "@/lib/use-submit";
+import { useToday } from "@/lib/use-today";
+import { useTransfer } from "@/shared/transfer";
+import { colors } from "@/styles/tokens.stylex";
+
+type Form = ReturnType<typeof useTransfer<Account>>;
+
+/** Moves money between two accounts, or pays a card. */
+export function TransferForm({
+  accounts,
+  actions,
+  initial,
+  onSave,
+}: {
+  accounts: Account[];
+  actions?: ReactNode;
+  initial: Form["draft"];
+  onSave: (
+    entry: NonNullable<Form["entry"]>,
+    requestId: string
+  ) => Promise<unknown>;
+}) {
+  const goBack = useGoBack();
+  const { pending, requestId, run } = useSubmit();
+  // Kept apart, so the title holds still while the sheet slides away.
+  const [side, setSide] = useState<"from" | "to">("from");
+  const [picking, setPicking] = useState(false);
+  const [lastAccountId] = useState(lastAccount.get);
+  const form = useTransfer({
+    accounts,
+    initial,
+    lastAccountId,
+    today: useToday(),
+  });
+  const { choices, draft, entry, from, pick, set, to } = form;
+  const save = async () => {
+    if (entry && (await run(() => onSave(entry, requestId)))) {
+      goBack();
+    }
+  };
+  const choose = (next: typeof side) => {
+    setSide(next);
+    setPicking(true);
+  };
+  return (
+    <>
+      <EntryScreen
+        actions={actions}
+        form={form}
+        onSave={entry && save}
+        saving={pending}
+        title={
+          <Text as="h1" variant="dialogTitle">
+            {to?.type === "credit" ? "Pay card" : "Transfer"}
+          </Text>
+        }
+      >
+        {choices.length > 0 ? (
+          <Chips>
+            {choices.map(({ label, typed }) => (
+              <Pill
+                aria-pressed={typed === draft.amount}
+                key={label}
+                onClick={() => set({ amount: typed })}
+                selected={typed === draft.amount}
+              >
+                {label}
+              </Pill>
+            ))}
+          </Chips>
+        ) : null}
+        <div {...stylex.props(styles.sides)}>
+          <Side account={from} label="From" onClick={() => choose("from")} />
+          <ArrowRight aria-hidden size={18} />
+          <Side account={to} label="To" onClick={() => choose("to")} />
+        </div>
+      </EntryScreen>
+      <AccountPicker
+        accounts={form.openAccounts}
+        onChange={(id) => pick(side, id)}
+        onOpenChange={setPicking}
+        open={picking}
+        title={side === "to" ? "To" : "From"}
+        value={(side === "to" ? to : from)?._id}
+      />
+    </>
+  );
+}
+
+function Side({
+  account,
+  label,
+  onClick,
+}: {
+  account: Account | undefined;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      aria-label={`${label}: ${account?.name ?? "none"}. Change`}
+      onClick={onClick}
+      type="button"
+      {...stylex.props(styles.side)}
+    >
+      {account ? <AccountBadge size={32} type={account.type} /> : null}
+      <span {...stylex.props(styles.words)}>
+        <Text tone="muted" variant="caption">
+          {label}
+        </Text>
+        <span {...stylex.props(styles.cut)}>
+          <Text variant="label">{account?.name ?? "Choose an account"}</Text>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+const styles = stylex.create({
+  cut: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  side: {
+    alignItems: "center",
+    backgroundColor: { ":active": colors.muted, default: colors.card },
+    borderRadius: 14,
+    borderStyle: "none",
+    color: colors.foreground,
+    cursor: "pointer",
+    display: "flex",
+    flexBasis: 0,
+    flexGrow: 1,
+    gap: 10,
+    minHeight: 56,
+    minWidth: 0,
+    outlineColor: colors.ring,
+    outlineOffset: 2,
+    outlineStyle: { ":focus-visible": "solid", default: "none" },
+    outlineWidth: 2,
+    paddingInline: 12,
+    textAlign: "start",
+  },
+  sides: { alignItems: "center", display: "flex", gap: 6 },
+  words: { display: "flex", flexDirection: "column", minWidth: 0 },
+});

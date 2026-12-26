@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { EntryForm } from "@/components/entry-form";
 import { Page, useGoBack } from "@/components/page";
+import { TransferForm } from "@/components/transfer-form";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Text } from "@/components/ui/text";
@@ -12,6 +13,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { toDraft } from "@/shared/entry";
+import { toTransferDraft } from "@/shared/transfer";
 
 export const Route = createFileRoute("/transactions/$id")({
   component: EditTransaction,
@@ -25,6 +27,16 @@ function EditTransaction() {
   const update = useMutation(api.transactions.update);
   if (!(accounts && categories) || row === undefined) {
     return null;
+  }
+  if (row?.kind === "transfer") {
+    return (
+      <TransferForm
+        accounts={accounts}
+        actions={<DeleteButton id={id} transfer />}
+        initial={toTransferDraft(row)}
+        onSave={(entry) => update({ entry, id })}
+      />
+    );
   }
   if (!(row && "categoryId" in row)) {
     return (
@@ -44,7 +56,13 @@ function EditTransaction() {
   );
 }
 
-function DeleteButton({ id }: { id: Id<"transactions"> }) {
+function DeleteButton({
+  id,
+  transfer = false,
+}: {
+  id: Id<"transactions">;
+  transfer?: boolean;
+}) {
   const goBack = useGoBack();
   const remove = useMutation(api.transactions.remove);
   const { run } = useSubmit();
@@ -59,7 +77,11 @@ function DeleteButton({ id }: { id: Id<"transactions"> }) {
       />
       <Dialog
         actionLabel="Delete"
-        description="The account's balance goes back to what it was without it."
+        description={
+          transfer
+            ? "Both accounts go back to what they were without it."
+            : "The account's balance goes back to what it was without it."
+        }
         destructive
         // Leaves first: the entry disappears before the delete finishes.
         onConfirm={() => {
@@ -68,7 +90,7 @@ function DeleteButton({ id }: { id: Id<"transactions"> }) {
         }}
         onOpenChange={setAsking}
         open={asking}
-        title="Delete this transaction?"
+        title={`Delete this ${transfer ? "transfer" : "transaction"}?`}
       />
     </>
   );

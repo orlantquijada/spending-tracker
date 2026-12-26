@@ -67,9 +67,25 @@ export default function AccountScreen() {
               Restore account
             </Button>
           ) : (
-            <Button onPress={() => setUpdating(true)} variant="secondary">
-              Update balance
-            </Button>
+            <>
+              <Button
+                onPress={() =>
+                  router.push({
+                    params:
+                      account.type === "credit"
+                        ? { to: account._id }
+                        : { from: account._id },
+                    pathname: "/transfer",
+                  })
+                }
+                variant="secondary"
+              >
+                {account.type === "credit" ? "Pay card" : "Transfer"}
+              </Button>
+              <Button onPress={() => setUpdating(true)} variant="secondary">
+                Update balance
+              </Button>
+            </>
           )}
         </View>
       </View>
@@ -171,13 +187,13 @@ function History({
                 categories={categories}
                 key={row._id}
                 onPress={
-                  "categoryId" in row
-                    ? () =>
+                  row.kind === "adjustment"
+                    ? undefined
+                    : () =>
                         router.push({
                           params: { id: row._id },
                           pathname: "/transactions/[id]",
                         })
-                    : undefined
                 }
                 row={row}
               />
@@ -197,6 +213,7 @@ function History({
 const styles = StyleSheet.create((theme) => ({
   actions: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: theme.spacing.small,
     marginTop: theme.spacing.small,
   },
