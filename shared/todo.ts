@@ -84,7 +84,7 @@ function describe(row: Todo, today: string): Words | undefined {
     case "goal":
       return {
         amount: row.short,
-        detail: `Falling behind. ${dueText(row.date, today)}`,
+        detail: `Behind since ${formatDate(row.date, today)}`,
         late: true,
         title: row.name,
       };

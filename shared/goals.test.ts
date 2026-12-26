@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { goalState, paceText } from "./goals";
+import type { GoalDraft } from "./goals";
+import { EMPTY_GOAL, goalState, paceText } from "./goals";
 
 test("a goal is behind once a month ends without its part", () => {
   // Five months from the 31st, at ₱2,000 each. The first ends on Feb 27.
@@ -16,6 +17,8 @@ test("a goal is behind once a month ends without its part", () => {
     at("2027-02-27", 0),
     at("2027-02-28", 0),
     at("2027-02-28", 200_000),
+    // It's behind from the first month that lacks its part.
+    at("2027-04-30", 200_000),
     at("2027-03-30", 400_000),
     at("2027-06-30", 800_000),
     at("2027-07-01", 800_000),
@@ -27,6 +30,7 @@ test("a goal is behind once a month ends without its part", () => {
     ["Add ₱2,000 by Feb 27", undefined],
     ["₱2,000 behind", "2027-02-27"],
     ["Add ₱2,000 by Mar 30", undefined],
+    ["₱4,000 behind", "2027-03-30"],
     ["On track", undefined],
     ["Add ₱2,000 by Jun 30", undefined],
     ["₱2,000 behind", "2027-06-30"],
@@ -37,11 +41,17 @@ test("a goal is behind once a month ends without its part", () => {
 });
 
 test("a plan for a year has twelve parts, and rounds up", () => {
-  const year = { endDate: "2027-12-27", target: 1_000_000 };
-  expect(paceText(year, 0, "2026-12-27")).toBe(
-    "Add ₱833.34 a month to reach it in time."
-  );
-  expect(paceText({ ...year, endDate: "2027-01-10" }, 0, "2026-12-27")).toBe(
-    "Add ₱10,000 by Jan 10, 2027."
-  );
+  const year = { endDate: "2027-12-27", name: "Trip", target: "10000" };
+  const text = (draft: typeof year, initial: GoalDraft) =>
+    paceText(draft, initial, 0, "2026-12-27");
+  expect([
+    text(year, EMPTY_GOAL),
+    text({ ...year, endDate: "2027-01-10" }, year),
+    // A new name keeps the plan it has.
+    text({ ...year, name: "Japan" }, year),
+  ]).toEqual([
+    "Add ₱833.34 a month to reach it in time.",
+    "Add ₱10,000 by Jan 10, 2027.",
+    undefined,
+  ]);
 });

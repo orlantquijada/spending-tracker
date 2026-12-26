@@ -29,7 +29,7 @@ export function GoalForm({
   const [draft, setDraft] = useState(initial);
   const set = (patch: Partial<GoalDraft>) => setDraft({ ...draft, ...patch });
   const goal = readGoal(draft);
-  const pace = goal && paceText(goal, saved, today);
+  const pace = paceText(draft, initial, saved, today);
   return (
     <>
       <Field label="Name">

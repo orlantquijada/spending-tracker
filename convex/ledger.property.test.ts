@@ -54,12 +54,12 @@ test("balances match a plain replay of everything saved", async () => {
     // Few amounts, so some edits change only the date or the account.
     amount: small(3, 1),
     category: constantFrom(ME, ME, ME, ME, THEM),
-    from: small(3),
+    from: small(4),
     kind: constantFrom("income", "spending", "transfer", "transfer"),
-    to: small(3),
+    to: small(4),
   });
   const step = fields({
-    account: small(3),
+    account: small(4),
     balance: small(1000, -1000),
     details,
     pick: small(99),
@@ -73,13 +73,20 @@ test("balances match a plain replay of everything saved", async () => {
       array(step, { maxLength: 25, size: "max" }),
       async (steps) => {
         const on = openLedger();
-        const owners = [ME, ME, ME, THEM];
+        const owners = [ME, ME, ME, THEM, ME];
+        // A goal only takes transfers, and never goes below zero.
+        const GOAL = 4;
         const { accounts, categories } = await on(day(0), async (ctx) => ({
           accounts: [
             await addBank(ctx),
             await addBank(ctx),
             await addCard(ctx),
             await addBank(ctx, THEM),
+            await ctx.db.insert("accounts", {
+              ...base,
+              target: 5,
+              type: "goal",
+            }),
           ],
           categories: {
             income: {
@@ -106,8 +113,11 @@ test("balances match a plain replay of everything saved", async () => {
           user: string;
         }
         let log: Saved[] = [];
-        const replay = (account: number) =>
-          log
+        const replay = (
+          account: number,
+          rows: Pick<Saved, "balance" | "date" | "moves">[] = log
+        ) =>
+          rows
             .toSorted((a, b) => a.date.localeCompare(b.date))
             .reduce((sum, { balance, moves }) => {
               const mine = moves.filter(([moved]) => moved === account);
@@ -170,14 +180,16 @@ test("balances match a plain replay of everything saved", async () => {
           const valid =
             kind === "transfer"
               ? from !== to && owners[from] === user && owners[to] === user
-              : owners[from] === user && category === user;
+              : owners[from] === user && category === user && from !== GOAL;
           const requestId = `r${i}`;
 
           if (type === "add") {
             const retry = (ctx: MutationCtx) =>
               record(ctx, user, requestId, entry);
-            expect(await refused(on(day(today), retry))).toBe(!valid);
-            if (valid) {
+            const allowed =
+              valid && replay(GOAL, [...log, { date, moves }]) >= 0;
+            expect(await refused(on(day(today), retry))).toBe(!allowed);
+            if (allowed) {
               const id = await on(day(today), (ctx) =>
                 idOf(ctx, requestId, user)
               );
@@ -186,7 +198,7 @@ test("balances match a plain replay of everything saved", async () => {
           } else if (type === "adjust") {
             const retry = (ctx: MutationCtx) =>
               adjust(ctx, user, requestId, accounts[account], balance);
-            const allowed = owners[account] === user;
+            const allowed = owners[account] === user && account !== GOAL;
             expect(await refused(on(day(today), retry))).toBe(!allowed);
             if (allowed) {
               const id = await on(day(today), (ctx) =>
@@ -204,7 +216,14 @@ test("balances match a plain replay of everything saved", async () => {
               });
             }
           } else if (old && type === "edit") {
-            const allowed = valid && old.user === user && old.kind === kind;
+            const allowed =
+              valid &&
+              old.user === user &&
+              old.kind === kind &&
+              replay(
+                GOAL,
+                log.map((saved) => (saved === old ? { date, moves } : saved))
+              ) >= 0;
             expect(
               await refused(
                 on(day(today), (ctx) => edit(ctx, user, old.id, entry))
@@ -214,11 +233,12 @@ test("balances match a plain replay of everything saved", async () => {
               Object.assign(old, { date, moves });
             }
           } else if (old && type === "remove") {
-            const allowed = old.user === user;
+            const others = log.filter((saved) => saved !== old);
+            const allowed = old.user === user && replay(GOAL, others) >= 0;
             expect(
               await refused(on(day(today), (ctx) => remove(ctx, user, old.id)))
             ).toBe(!allowed);
-            log = allowed ? log.filter((saved) => saved !== old) : log;
+            log = allowed ? others : log;
           } else if (old) {
             await on(day(today), old.retry);
           }

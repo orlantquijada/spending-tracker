@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import schema from "./schema";
-import { addBank, addCategory } from "./testing.helpers";
+import { addBank } from "./testing.helpers";
 
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
@@ -25,7 +25,6 @@ async function setup() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => ({
     bank: await addBank(ctx as MutationCtx),
-    food: await addCategory(ctx as MutationCtx),
   }));
   return {
     ...ids,
@@ -37,7 +36,7 @@ async function setup() {
 const trip = { endDate: "2027-05-09", name: "Trip", target: 400_000 };
 
 test("a goal waits in To do until it catches up or its plan changes", async () => {
-  const { bank, food, me } = await setup();
+  const { bank, me } = await setup();
   const id = await me.mutation(api.goals.create, trip);
   const move = (from: typeof id, to: typeof id, amount: number) =>
     me.mutation(api.transactions.save, {
@@ -55,20 +54,8 @@ test("a goal waits in To do until it catches up or its plan changes", async () =
   await move(bank, id, 30_000);
   expect(await todo("2027-02-10")).toEqual([]);
 
-  // Taking money out counts too, but only as a transfer.
+  // Taking money out counts too.
   await move(id, bank, 20_000);
-  await expect(
-    me.mutation(api.transactions.save, {
-      entry: {
-        accountId: id,
-        amount: 1,
-        categoryId: food,
-        date: "2027-01-10",
-        kind: "spending",
-      },
-      requestId: "spend",
-    })
-  ).rejects.toThrow("out of the goal first");
   expect(await todo("2027-02-10")).toMatchObject([{ short: 20_000 }]);
 
   // A new name keeps the pace. A new end date starts it again from ₱800.

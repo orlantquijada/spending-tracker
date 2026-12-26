@@ -1,4 +1,4 @@
-import { monthsSince, nextRepeat, periodOf } from "./dates";
+import { monthsSince, nextRepeat } from "./dates";
 import {
   dayBefore,
   formatDate,
@@ -66,41 +66,34 @@ function paceOf({ balance, endDate, plan, target }: Goal, today: string) {
   if (!(endDate && plan)) {
     return;
   }
-  if (today > endDate) {
-    return { next: 0, short: target - balance, since: endDate, to: endDate };
-  }
-  const last = dayBefore(endDate);
-  const day = today < last ? today : last;
-  const months = Math.max(1, monthsSince(plan.date, last) + 1);
-  const passed = Math.max(0, monthsSince(plan.date, day));
-  const { from, to } = periodOf(plan.date, { count: 1, unit: "month" }, day);
+  const { date } = plan;
+  const months = Math.max(1, monthsSince(date, dayBefore(endDate)) + 1);
+  // How many ended. The last one ends on the end date.
+  const passed =
+    today > endDate
+      ? months
+      : Math.min(months - 1, Math.max(0, monthsSince(date, today)));
+  const coming = Math.min(months, passed + 1);
+  const endOf = (month: number) =>
+    month === months
+      ? endDate
+      : dayBefore(nextRepeat(date, { count: month, unit: "month" }, date));
   const start = Math.min(plan.saved, target);
-  const lacking = (after: number) =>
-    start + Math.ceil(((target - start) * after) / months) - balance;
+  const lacking = (month: number) =>
+    start + Math.ceil(((target - start) * month) / months) - balance;
+  let missed = 1;
+  while (missed < passed && lacking(missed) <= 0) {
+    missed += 1;
+  }
   return {
     /** What to add by `to`. */
-    next: lacking(passed + 1),
+    next: lacking(coming),
     /** What the months that ended still lack. */
     short: passed > 0 ? lacking(passed) : 0,
-    since: dayBefore(from),
-    to: passed === months - 1 ? endDate : to,
+    /** The end of the first month that lacks its part. */
+    since: endOf(missed),
+    to: endOf(coming),
   };
-}
-
-/** What reaching a draft in time takes, from today. */
-export function paceText(
-  { endDate, target }: { endDate?: string; target: number },
-  saved: number,
-  today: string
-) {
-  const plan = { date: today, saved };
-  const pace = paceOf({ balance: saved, endDate, plan, target }, today);
-  if (!pace || pace.next <= 0) {
-    return;
-  }
-  return pace.to === endDate
-    ? `Add ${formatPeso(pace.next)} by ${formatDate(pace.to, today)}.`
-    : `Add ${formatPeso(pace.next)} a month to reach it in time.`;
 }
 
 /** Home's one line about all the goals. */
@@ -170,4 +163,30 @@ export function readGoal({ endDate, name, target: typed }: GoalDraft) {
   return name.trim() && target && target > 0
     ? { endDate, name: name.trim(), target }
     : undefined;
+}
+
+/** What reaching a draft in time takes, from today. Nothing until its target or
+ * end date changes, because a new name keeps the pace. */
+export function paceText(
+  draft: GoalDraft,
+  initial: GoalDraft,
+  saved: number,
+  today: string
+) {
+  const goal = readGoal({ ...draft, name: "Goal" });
+  const before = readGoal(initial);
+  if (
+    !goal ||
+    (goal.target === before?.target && goal.endDate === before.endDate)
+  ) {
+    return;
+  }
+  const plan = { date: today, saved };
+  const pace = paceOf({ ...goal, balance: saved, plan }, today);
+  if (!pace || pace.next <= 0) {
+    return;
+  }
+  return pace.to === goal.endDate
+    ? `Add ${formatPeso(pace.next)} by ${formatDate(pace.to, today)}.`
+    : `Add ${formatPeso(pace.next)} a month to reach it in time.`;
 }

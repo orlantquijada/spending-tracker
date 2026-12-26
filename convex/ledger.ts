@@ -74,6 +74,9 @@ export async function adjust(
   if (!Number.isSafeInteger(balance) || account.type === "loan") {
     throw new ConvexError("Enter a valid amount");
   }
+  if (account.type === "goal") {
+    throw new ConvexError("Use a transfer to add or take out money");
+  }
   if ((await findSaved(ctx, userId, requestId)).length > 0) {
     return;
   }
@@ -171,7 +174,7 @@ async function rebill(ctx: MutationCtx, id: Id<"recurring">, change: number) {
   }
 }
 
-/** Keeps each loan to one transfer, then repayments and write-offs of up to
+/** Keeps goals at ₱0 or more, and each loan to one transfer, then repayments and write-offs of up to
  * that much, with a schedule that adds up to it. Otherwise what's owed, the
  * original amount, and due dates go wrong. */
 export async function checkLoans(
@@ -184,6 +187,7 @@ export async function checkLoans(
     [...ids].map(async (id) => {
       const loan = await ctx.db.get("accounts", id);
       if (loan?.type !== "loan") {
+        checkGoal(loan);
         return;
       }
       const [first, ...rest] = await ctx.db
@@ -224,6 +228,12 @@ export async function checkLoans(
       }
     })
   );
+}
+
+function checkGoal(account: Doc<"accounts"> | null) {
+  if (account?.type === "goal" && account.balance < 0) {
+    throw new ConvexError("That's more than the goal has");
+  }
 }
 
 // Changes a balance by `delta` at a row's place in its account's history. A
