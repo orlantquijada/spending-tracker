@@ -237,9 +237,14 @@ export async function checkLoans(
       const sign = loan.direction === "lent" ? 1 : -1;
       if (
         first?.kind !== "transfer" ||
+        first.amount * sign < 0 ||
         rest.some(({ amount }) => amount * sign > 0)
       ) {
-        throw new ConvexError("A loan starts with one transfer");
+        throw new ConvexError(
+          removed
+            ? "Delete the loan's payments first"
+            : "A loan starts with one transfer, before its payments"
+        );
       }
       if (loan.balance * sign < 0) {
         throw new ConvexError("That's more than what's owed");

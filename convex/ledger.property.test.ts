@@ -11,7 +11,7 @@ import {
   oneof,
 } from "fast-check";
 import { nextRepeat } from "../shared/dates";
-import { loanDue } from "../shared/due";
+import { loanDue, nextLoanDue } from "../shared/due";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import type { Entry } from "./ledger";
@@ -558,6 +558,19 @@ test("a loan asks for what its schedule says isn't paid yet", async () => {
             expect(owed).toBe(total - paid());
             for (const at of [-1, 0, 15, 30, 60]) {
               expect(loanDue(owed, schedule, day(at))).toBe(unpaidBy(day(at)));
+              // The oldest date with something unpaid, with all that's late.
+              const next = schedule
+                .map(({ date }) => date)
+                .filter((date) => unpaidBy(date) > 0)
+                .reduce((a, b) => (a && a < b ? a : b), "");
+              expect(nextLoanDue(owed, schedule, day(at))).toEqual(
+                next
+                  ? {
+                      amount: Math.max(unpaidBy(next), unpaidBy(day(at))),
+                      date: next,
+                    }
+                  : undefined
+              );
             }
           });
         }

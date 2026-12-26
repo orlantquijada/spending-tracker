@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { budgetState } from "../shared/budgets";
 import { isDate, nextRepeat } from "../shared/dates";
 import { goalState, openGoals } from "../shared/goals";
+import { nextLoanDue } from "../shared/due";
 import { dueAmount, isActive, upcoming } from "../shared/recurring";
 import type { Todo } from "../shared/todo";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -41,6 +42,7 @@ export const list = query({
       ...low(accounts, recurring, categories, { day, until }),
       ...cards(accounts),
       ...bills(recurring, categories, until),
+      ...loans(accounts, { day, until }),
       ...budgets(await listBudgets(ctx, userId, day)),
       ...goals(accounts, day),
     ];
@@ -92,6 +94,31 @@ const bills = (
         type: "bill",
       },
     ];
+  });
+
+/** Loans with a payment that's late or due within the week, both ways. */
+const loans = (
+  accounts: Accounts,
+  { day, until }: { day: string; until: string }
+): Row[] =>
+  accounts.flatMap((loan) => {
+    if (loan.type !== "loan") {
+      return [];
+    }
+    const { _id: accountId, balance, direction, name, schedule } = loan;
+    const due = nextLoanDue(Math.abs(balance), schedule, day);
+    return due && due.date <= until
+      ? [
+          {
+            ...due,
+            accountId,
+            key: accountId,
+            lent: direction === "lent",
+            name,
+            type: "loan",
+          },
+        ]
+      : [];
   });
 
 /** Bank and cash accounts that this week's bills and automatic items would take

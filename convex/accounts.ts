@@ -44,7 +44,7 @@ export const listRecurring = (ctx: QueryCtx, userId: string) =>
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
 
-/** Someone's accounts, with what each card needs. */
+/** Someone's accounts, with what each card and loan needs. */
 export async function listAccounts(
   ctx: QueryCtx,
   userId: string,
@@ -57,6 +57,15 @@ export async function listAccounts(
     .collect();
   return await Promise.all(
     accounts.map(async (account) => {
+      const start =
+        account.type === "loan"
+          ? await ctx.db
+              .query("transactions")
+              .withIndex("by_account_date", (q) =>
+                q.eq("accountId", account._id)
+              )
+              .first()
+          : undefined;
       const opening = await ctx.db
         .query("transactions")
         .withIndex("by_account_kind_date", (q) =>
@@ -70,6 +79,15 @@ export async function listAccounts(
             ? await cardDetails(ctx, account, recurring, opening, day)
             : undefined,
         openingId: opening?._id,
+        /** A loan's first transfer, and the account it used. */
+        start:
+          start?.kind === "transfer"
+            ? {
+                accountId: start.otherAccountId,
+                amount: Math.abs(start.amount),
+                date: start.date,
+              }
+            : undefined,
       };
     })
   );
@@ -148,7 +166,13 @@ export const update = mutation({
     if (account.type === "goal") {
       await checkGoalName(ctx, userId, name, id);
     }
-    await ctx.db.patch("accounts", id, { ...card, name: cleanName(name) });
+    const next = cleanName(name);
+    await ctx.db.patch("accounts", id, {
+      ...card,
+      name: next,
+      // A loan goes by its person's name.
+      ...(account.type === "loan" && { person: next }),
+    });
   },
 });
 
@@ -217,6 +241,9 @@ export const setArchived = mutation({
     const userId = await requireUserId(ctx);
     const account = await getOwned(ctx, userId, "accounts", id);
     if (archived) {
+      if (account.type === "loan") {
+        throw new ConvexError("A loan leaves the list once it's paid back");
+      }
       if (account.balance !== 0) {
         throw new ConvexError("Bring the balance to ₱0 first");
       }

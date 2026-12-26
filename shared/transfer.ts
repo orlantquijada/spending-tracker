@@ -98,7 +98,10 @@ export function useTransfer<A extends Account>({
 }) {
   const form = useDraft(initial, today);
   const { amount, date, draft } = form;
-  const openAccounts = accounts.filter(({ archived }) => !archived);
+  // A loan has its own screen for payments.
+  const openAccounts = accounts.filter(
+    ({ archived, type }) => !archived && type !== "loan"
+  );
   // Money rarely leaves a card or a goal, so start from the last bank or cash
   // used.
   const sources = openAccounts.filter(

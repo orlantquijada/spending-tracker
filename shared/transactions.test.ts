@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ListRow } from "./transactions";
-import { dayTotal, filterRows } from "./transactions";
+import { dayTotal, describe, filterRows } from "./transactions";
 
 test("a transfer shows once, or on the account you picked, and never counts", () => {
   const date = "2027-01-10";
@@ -46,10 +46,60 @@ test("a transfer shows once, or on the account you picked, and never counts", ()
       oldBalance: 0,
     },
   ];
+  const accounts = [
+    { _id: "bank", name: "BPI", type: "debit" },
+    { _id: "cash", name: "Wallet", type: "cash" },
+    { _id: "ana", direction: "lent", name: "Ana", type: "loan" },
+  ];
   const ids = (filter: Parameters<typeof filterRows>[1]) =>
-    filterRows(rows, filter).map(({ _id }) => _id);
+    filterRows(rows, filter, accounts).map(({ _id }) => _id);
   expect(ids({})).toEqual(["lunch", "pay", "out"]);
   expect(ids({ account: "cash" })).toEqual(["in", "fix"]);
   expect(ids({ account: "bank", category: "food" })).toEqual(["lunch"]);
   expect(dayTotal(rows)).toBe(700);
+});
+
+test("a loan's transfers show what they did to the bank", () => {
+  const accounts = [
+    { _id: "bank", name: "BPI", type: "debit" },
+    { _id: "ana", direction: "lent", name: "Ana", type: "loan" },
+    { _id: "ben", direction: "borrowed", name: "Ben", type: "loan" },
+  ];
+  // What each did to the loan, and the bank gets the opposite.
+  const moves = [
+    ["ana", 900],
+    ["ana", -200],
+    ["ben", -900],
+    ["ben", 200],
+  ] as const;
+  const rows = moves.flatMap(([loan, amount], i): ListRow[] => {
+    const both = { date: "2027-01-10", kind: "transfer" } as const;
+    return [
+      {
+        ...both,
+        _id: `loan${i}`,
+        accountId: loan,
+        amount,
+        otherAccountId: "bank",
+      },
+      {
+        ...both,
+        _id: `bank${i}`,
+        accountId: "bank",
+        amount: 0 - amount,
+        otherAccountId: loan,
+      },
+    ];
+  });
+  expect(
+    filterRows(rows, {}, accounts).map((row) => [
+      describe(row, accounts, []).title,
+      row.amount,
+    ])
+  ).toEqual([
+    ["Lent to Ana", -900],
+    ["Payment from Ana", 200],
+    ["Borrowed from Ben", 900],
+    ["Payment to Ben", -200],
+  ]);
 });
