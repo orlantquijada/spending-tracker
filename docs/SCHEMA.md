@@ -106,8 +106,8 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Home, both ways, and calendar | `transactions.by_user_date` for the month, then group the rows. Each has its category and account |
 | Accounts and net worth | `accounts.by_user`. Net worth is the sum of the balances |
 | Account, goal, and loan history | `transactions.by_account_date`, newest first, in pages. A loan adds its interest from `by_loan` |
-| Transactions | `by_user_date`, or `by_account_date` or `by_category_date` when filtered. Hide the money-in side of transfers unless filtered by account |
-| Search | `search_note`, plus categories and accounts whose name matches |
+| Transactions | `by_user_date` for the month, then filter on the device. Hide the money-in side of transfers, and adjustments, unless filtered by account |
+| Search | `search_note`, plus categories, sub-categories, and accounts whose name matches. The newest 100, from any month |
 | Card details | `by_account_date` after the last closing date, and `recurring.by_user` for unbilled installments |
 | Recurring item | `transactions.by_recurring` |
 | Hourly job | `recurring.by_auto_next`, with `nextDate` after `undefined` and up to today. Without that lower limit, it rereads every stopped item. It skips the few finished installments |

@@ -129,6 +129,12 @@ function Home() {
             categories={categories}
             groups={groupSums(sums, by)}
             key={`${month} ${kind} ${by}`}
+            onOpen={(filter) =>
+              navigate({
+                search: { ...filter, month: search.month },
+                to: "/transactions",
+              })
+            }
           />
         </section>
       ) : null}

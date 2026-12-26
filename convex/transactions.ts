@@ -8,6 +8,9 @@ import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import { edit, record, remove as removeRows } from "./ledger";
 
+/** The most a search returns. */
+const MAX_FOUND = 100;
+
 const shared = {
   amount: v.number(),
   date: v.string(),
@@ -38,19 +41,7 @@ interface Sum
 export const summary = query({
   args: { month: v.string() },
   handler: async (ctx, { month }) => {
-    const userId = await requireUserId(ctx);
-    if (!isDate(`${month}-01`)) {
-      throw new ConvexError("Choose a valid month");
-    }
-    const rows = await ctx.db
-      .query("transactions")
-      .withIndex("by_user_date", (q) =>
-        q
-          .eq("userId", userId)
-          .gte("date", `${month}-01`)
-          .lte("date", `${month}-31`)
-      )
-      .collect();
+    const rows = await inMonth(ctx, await requireUserId(ctx), month);
     const sums = new Map<string, Sum>();
     for (const row of rows) {
       if ("categoryId" in row) {
@@ -67,6 +58,85 @@ export const summary = query({
       }
     }
     return [...sums.values()];
+  },
+});
+
+/** Every transaction in a month, newest first. A transfer is two rows. */
+export const list = query({
+  args: { month: v.string() },
+  handler: async (ctx, { month }) =>
+    await inMonth(ctx, await requireUserId(ctx), month),
+});
+
+/** The newest transactions in any month whose note, category, or account
+ * matches. A transfer comes with both of its rows. */
+export const search = query({
+  args: { text: v.string() },
+  handler: async (ctx, { text }) => {
+    const userId = await requireUserId(ctx);
+    const wanted = text.trim().toLowerCase();
+    if (!wanted) {
+      return [];
+    }
+    const matches = ({ name }: { name: string }) =>
+      name.toLowerCase().includes(wanted);
+    const [accounts, categories, noted] = await Promise.all([
+      ctx.db
+        .query("accounts")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect(),
+      ctx.db
+        .query("categories")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect(),
+      ctx.db
+        .query("transactions")
+        .withSearchIndex("search_note", (q) =>
+          q.search("note", wanted).eq("userId", userId)
+        )
+        .take(MAX_FOUND),
+    ]);
+    const named = await Promise.all([
+      ...accounts.filter(matches).map(({ _id }) =>
+        ctx.db
+          .query("transactions")
+          .withIndex("by_account_date", (q) => q.eq("accountId", _id))
+          .order("desc")
+          .take(MAX_FOUND)
+      ),
+      ...categories.filter(matches).map(({ _id, parentId }) => {
+        const rows = ctx.db
+          .query("transactions")
+          .withIndex("by_category_date", (q) =>
+            q.eq("categoryId", parentId ?? _id)
+          )
+          .order("desc");
+        return (
+          parentId
+            ? rows.filter((q) => q.eq(q.field("subcategoryId"), _id))
+            : rows
+        ).take(MAX_FOUND);
+      }),
+    ]);
+    const found = [noted, ...named].flat();
+    const sides = await Promise.all(
+      found.map((row) =>
+        row.kind === "transfer"
+          ? ctx.db
+              .query("transactions")
+              .withIndex("by_user_request", (q) =>
+                q.eq("userId", userId).eq("requestId", row.requestId)
+              )
+              .collect()
+          : [row]
+      )
+    );
+    return [...new Map(sides.flat().map((row) => [row._id, row])).values()]
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) || b._creationTime - a._creationTime
+      )
+      .slice(0, MAX_FOUND);
   },
 });
 
@@ -118,6 +188,22 @@ export const remove = mutation({
     await removeRows(ctx, userId, id);
   },
 });
+
+async function inMonth(ctx: QueryCtx, userId: string, month: string) {
+  if (!isDate(`${month}-01`)) {
+    throw new ConvexError("Choose a valid month");
+  }
+  return await ctx.db
+    .query("transactions")
+    .withIndex("by_user_date", (q) =>
+      q
+        .eq("userId", userId)
+        .gte("date", `${month}-01`)
+        .lte("date", `${month}-31`)
+    )
+    .order("desc")
+    .collect();
+}
 
 // An account's opening adjustment must stay, and correcting the balance again
 // undoes any other.

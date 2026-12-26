@@ -15,6 +15,7 @@ import { formatPeso } from "@/shared/format";
 /** Picks one of the accounts, or goes to add one. */
 export function AccountPicker({
   accounts,
+  canAdd = true,
   onChange,
   onOpenChange,
   open,
@@ -22,6 +23,7 @@ export function AccountPicker({
   value,
 }: {
   accounts: Account[];
+  canAdd?: boolean;
   onChange: (id: Account["_id"]) => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
@@ -49,12 +51,14 @@ export function AccountPicker({
               {id === value ? <Check aria-label="Selected" size={20} /> : null}
             </Row>
           ))}
-          <Row onClick={() => navigate({ to: "/accounts/new" })}>
-            <span {...stylex.props(styles.add)}>
-              <Plus aria-hidden size={20} />
-            </span>
-            <RowText title="Add an account" />
-          </Row>
+          {canAdd ? (
+            <Row onClick={() => navigate({ to: "/accounts/new" })}>
+              <span {...stylex.props(styles.add)}>
+                <Plus aria-hidden size={20} />
+              </span>
+              <RowText title="Add an account" />
+            </Row>
+          ) : null}
         </List>
       </SheetBody>
     </Sheet>

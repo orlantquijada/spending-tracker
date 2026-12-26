@@ -76,3 +76,22 @@ export function groupByDay<T extends { date: string }>(rows: T[]) {
   }
   return days;
 }
+
+/** The rows a list shows. A transfer is one line, money out, and corrections
+ * hide, unless the list is about one account. */
+export const filterRows = <T extends ListRow>(
+  rows: T[],
+  { account, category }: { account?: string; category?: string }
+) =>
+  rows.filter(
+    (row) =>
+      (account
+        ? row.accountId === account
+        : row.kind !== "adjustment" &&
+          !(row.kind === "transfer" && row.amount > 0)) &&
+      (!category || ("categoryId" in row && row.categoryId === category))
+  );
+
+/** What a day's spending and income come to. Transfers don't count. */
+export const dayTotal = (rows: ListRow[]) =>
+  rows.reduce((sum, row) => ("categoryId" in row ? sum + row.amount : sum), 0);

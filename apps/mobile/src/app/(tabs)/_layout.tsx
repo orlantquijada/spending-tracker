@@ -29,6 +29,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Accounts</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="account_balance_wallet" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="transactions">
+        <NativeTabs.Trigger.Label>Transactions</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="receipt_long" />
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }

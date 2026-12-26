@@ -9,7 +9,7 @@ import type { By, Group } from "@/shared/summary";
 import { AccountBadge } from "./account-badge";
 import { CategoryBadge } from "./category-tile";
 import { Icon } from "./ui/icon";
-import { List, PlainRow, Row, RowText } from "./ui/list";
+import { List, Row, RowText } from "./ui/list";
 import { Text } from "./ui/text";
 
 /** Where the money went, largest first. Each row opens to show the other way. */
@@ -18,11 +18,14 @@ export function Breakdown({
   by,
   categories,
   groups,
+  onOpen,
 }: {
   accounts: Account[];
   by: By;
   categories: Doc<"categories">[];
   groups: Group[];
+  /** Shows one category's transactions on one account. */
+  onOpen: (filter: { account: string; category: string }) => void;
 }) {
   const { theme } = useUnistyles();
   const colorOf = useCategoryColor();
@@ -85,15 +88,23 @@ export function Breakdown({
                   by === "account" ? "category" : "account"
                 );
                 return (
-                  <PlainRow key={`${id} ${part.id}`}>
+                  <Row
+                    key={`${id} ${part.id}`}
+                    onPress={() =>
+                      onOpen(
+                        by === "account"
+                          ? { account: id, category: part.id }
+                          : { account: part.id, category: id }
+                      )
+                    }
+                  >
                     <View style={styles.inset}>{other.badge(28)}</View>
                     <RowText title={other.name} />
-                    <View style={styles.partAmount}>
-                      <Text numeric tone="muted">
-                        {formatPeso(part.amount)}
-                      </Text>
-                    </View>
-                  </PlainRow>
+                    <Text numeric tone="muted">
+                      {formatPeso(part.amount)}
+                    </Text>
+                    <Icon name="chevron_right" size={20} />
+                  </Row>
                 );
               })
             : []),
@@ -109,8 +120,6 @@ const styles = StyleSheet.create((theme) => ({
   inset: { alignItems: "center", width: 40 },
   line: { alignItems: "center", flexDirection: "row", gap: 12 },
   middle: { flex: 1, gap: 6 },
-  // Lines up with the amounts beside a chevron.
-  partAmount: { paddingRight: 32 },
   track: {
     backgroundColor: theme.colors.muted,
     borderRadius: 2,

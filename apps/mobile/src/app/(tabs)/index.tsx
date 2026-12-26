@@ -112,6 +112,12 @@ export default function HomeScreen() {
             categories={categories}
             groups={groupSums(sums, by)}
             key={`${month} ${kind} ${by}`}
+            onOpen={(filter) =>
+              router.navigate({
+                params: { ...filter, month: picked ?? undefined },
+                pathname: "/transactions",
+              })
+            }
           />
         </View>
       ) : null}
