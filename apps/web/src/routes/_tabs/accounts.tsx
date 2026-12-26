@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRightLeft, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
@@ -35,12 +35,14 @@ function Accounts() {
         </Text>
         <div {...stylex.props(styles.actions)}>
           {open.length > 1 ? (
-            <IconLink
-              icon={ArrowRightLeft}
-              label="Transfer"
-              size="lg"
-              to="/transfer"
-            />
+            <Button
+              nativeButton={false}
+              render={<Link to="/transfer" />}
+              variant="secondary"
+            >
+              <ArrowRightLeft aria-hidden size={18} />
+              Transfer
+            </Button>
           ) : null}
           <IconLink
             icon={Plus}

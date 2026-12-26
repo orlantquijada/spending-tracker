@@ -11,8 +11,10 @@ import { formatChange } from "@/shared/format";
 import { describe } from "@/shared/transactions";
 import { colors } from "@/styles/tokens.stylex";
 
-/** One transaction: what it was, its amount, and `aside` under the amount. */
+/** One transaction: what it was over `account` and its note, then its amount
+ * over `aside`. */
 export function TransactionRow({
+  account,
   accounts,
   after,
   aside,
@@ -20,6 +22,8 @@ export function TransactionRow({
   onClick,
   row,
 }: {
+  /** The account's name, where a list has more than one. */
+  account?: string;
   accounts: Account[];
   /** The account's balance after it, when known. */
   after?: number;
@@ -40,7 +44,20 @@ export function TransactionRow({
           type={accounts.find(({ _id }) => _id === row.accountId)?.type ?? ""}
         />
       )}
-      <RowText detail={detail} title={title} wrap />
+      <RowText
+        detail={
+          account ? (
+            <>
+              <span {...stylex.props(styles.account)}>{account}</span>
+              {detail ? ` · ${detail}` : null}
+            </>
+          ) : (
+            detail
+          )
+        }
+        title={title}
+        wrap
+      />
       <span {...stylex.props(styles.end)}>
         <Text numeric tone={row.kind === "income" ? "accent" : "default"}>
           {"recurring" in row && row.recurring ? (
@@ -71,6 +88,7 @@ export function TransactionRow({
 }
 
 const styles = stylex.create({
+  account: { color: colors.foreground, fontWeight: 500 },
   aside: {
     lineHeight: 1,
     maxWidth: "100%",
