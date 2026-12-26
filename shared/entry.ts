@@ -10,6 +10,7 @@ export const MAX_NOTE = 200;
 interface Account {
   _id: string;
   archived: boolean;
+  type: string;
 }
 
 interface Category {
@@ -80,11 +81,17 @@ export function useEntry<A extends Account, C extends Category>({
   const form = useDraft(initial, today);
   const { amount, date, draft } = form;
   const open = accounts.filter(({ archived }) => !archived);
+  const category = categories.find(({ _id }) => _id === draft.categoryId);
+  // Income rarely goes to a card, so start from the last bank or cash used.
+  const usual =
+    category?.kind === "income"
+      ? open.filter(({ type }) => type !== "credit")
+      : open;
   const account =
     accounts.find(({ _id }) => _id === draft.accountId) ??
-    open.find(({ _id }) => _id === lastAccountId) ??
+    usual.find(({ _id }) => _id === lastAccountId) ??
+    usual.at(0) ??
     open.at(0);
-  const category = categories.find(({ _id }) => _id === draft.categoryId);
   return {
     ...form,
     account,
