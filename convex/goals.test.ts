@@ -77,9 +77,9 @@ test("a goal waits in To do until it catches up or its plan changes", async () =
   expect(await todo("2027-02-10")).toMatchObject([
     { name: "Japan", short: 20_000 },
   ]);
-  await me.mutation(api.goals.update, { ...trip, endDate: "2027-06-09", id });
+  await me.mutation(api.goals.update, { ...trip, endDate: "2027-04-09", id });
   expect(await todo("2027-02-10")).toEqual([]);
-  expect(await todo("2027-03-10")).toMatchObject([{ short: 80_000 }]);
+  expect(await todo("2027-03-10")).toMatchObject([{ short: 160_000 }]);
 });
 
 test("open goals have different names, and only their owner can change them", async () => {
@@ -108,8 +108,11 @@ test("open goals have different names, and only their owner can change them", as
     me.mutation(api.accounts.setArchived, { archived: false, id })
   ).rejects.toThrow("already exists");
   await me.mutation(api.goals.update, { ...trip, id: next, name: "Japan" });
-  // The older app renames a goal as an account.
   await me.mutation(api.accounts.setArchived, { archived: false, id });
+  await expect(
+    me.mutation(api.goals.update, { ...trip, id: next, name: "TRIP" })
+  ).rejects.toThrow("Trip already exists");
+  // The older app renames a goal as an account.
   await expect(
     me.mutation(api.accounts.update, { id, name: "japan" })
   ).rejects.toThrow("Japan already exists");
