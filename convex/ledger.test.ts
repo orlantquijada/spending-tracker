@@ -278,17 +278,52 @@ ledgerTest(
 );
 
 ledgerTest("installments bill the exact total", async (on) => {
+  const today = "2027-12-31";
   const start = { count: 3, startDate: "2027-01-01", total: 10_000 };
-  await on("2027-12-31", async (ctx) => {
-    const [bank, categoryId] = [await addBank(ctx), await addCategory(ctx)];
-    const auto = await addInstallment(ctx, bank, categoryId, {
+  const { bank, categoryId } = await on(today, async (ctx) => ({
+    bank: await addBank(ctx),
+    categoryId: await addCategory(ctx),
+  }));
+  const pay = (
+    ctx: MutationCtx,
+    item: Id<"recurring">,
+    date: string,
+    amount: number
+  ) => handleDate(ctx, ME, item, date, { accountId: bank, amount, date });
+  const fix = async (
+    ctx: MutationCtx,
+    item: Id<"recurring">,
+    date: string,
+    amount: number
+  ) =>
+    edit(ctx, ME, await idOf(ctx, `${item}:${date}`), {
+      accountId: bank,
+      amount,
+      categoryId,
+      date,
+      kind: "spending",
+    });
+
+  const auto = await on(today, async (ctx) => {
+    const id = await addInstallment(ctx, bank, categoryId, {
       ...start,
       amount: 3333,
     });
-    await runJob(ctx, auto);
+    // A typo, saved or edited in, ends it early. Fixing it brings back the
+    // other payments.
+    await pay(ctx, id, "2027-01-01", 10_000);
+    await runJob(ctx, id);
+    await fix(ctx, id, "2027-01-01", 3333);
+    await fix(ctx, id, "2027-01-01", 10_000);
+    await runJob(ctx, id);
+    await fix(ctx, id, "2027-01-01", 3333);
+    await runJob(ctx, id);
     const amounts = (await history(ctx, bank)).map(({ amount }) => amount);
     expect(amounts).toEqual([-3333, -3333, -3334]);
+    return id;
+  });
 
+  await on(today, async (ctx) => {
     // Paid by hand: a short last payment leaves the rest due.
     const manual = await addInstallment(ctx, bank, categoryId, {
       ...start,
@@ -296,59 +331,40 @@ ledgerTest("installments bill the exact total", async (on) => {
       auto: false,
       count: 2,
     });
-    const pay = (dueDate: string, amount: number) =>
-      handleDate(ctx, ME, manual, dueDate, {
-        accountId: bank,
-        amount,
-        date: dueDate,
-      });
-    const fix = async (dueDate: string, amount: number, item = manual) =>
-      edit(ctx, ME, await idOf(ctx, `${item}:${dueDate}`), {
-        accountId: bank,
-        amount,
-        categoryId,
-        date: dueDate,
-        kind: "spending",
-      });
-    await pay("2027-01-01", 5000);
-    await pay("2027-02-01", 5000);
+    await pay(ctx, manual, "2027-01-01", 5000);
+    await pay(ctx, manual, "2027-02-01", 5000);
     const ended = await ctx.db.get("recurring", manual);
     expect(ended?.nextDate).toBeUndefined();
-    // The first payment was a typo, so ₱10 is still left after the last one.
-    await fix("2027-01-01", 4000);
+    await fix(ctx, manual, "2027-01-01", 4000);
+    await fix(ctx, manual, "2027-02-01", 4500);
     expect(await ctx.db.get("recurring", manual)).toMatchObject({
-      installment: { count: 2, left: 1, unbilled: 1000 },
+      installment: { count: 2, left: 1, unbilled: 1500 },
       nextDate: "2027-03-01",
     });
-    await fix("2027-02-01", 4500);
-    await expect(pay("2027-03-01", 1501)).rejects.toThrow("more than");
-    await pay("2027-03-01", 1500);
+    await expect(pay(ctx, manual, "2027-03-01", 1501)).rejects.toThrow(
+      "more than"
+    );
+    await pay(ctx, manual, "2027-03-01", 1500);
     expect(await ctx.db.get("recurring", manual)).toEqual(ended);
     expect(await balanceOf(ctx, bank)).toBe(-20_000);
-
-    // One that a typo ended early keeps its other payments.
-    const early = await addInstallment(ctx, bank, categoryId, {
-      ...start,
-      amount: 3333,
-    });
-    const paid = { accountId: bank, amount: 10_000, date: "2027-01-01" };
-    await handleDate(ctx, ME, early, "2027-01-01", paid);
-    await runJob(ctx, early);
-    await fix("2027-01-01", 3333, early);
-    await runJob(ctx, early);
-    const posted = await ctx.db
-      .query("transactions")
-      .withIndex("by_recurring", (q) => q.eq("recurring.id", early))
-      .collect();
-    expect(posted.map(({ amount }) => amount)).toEqual([-3333, -3333, -3334]);
 
     // One that was stopped stays stopped.
     await ctx.db.patch("recurring", manual, {
       installment: { count: 2, left: 1, unbilled: 1000 },
     });
-    await fix("2027-03-01", 1000);
+    await fix(ctx, manual, "2027-03-01", 1000);
     expect((await ctx.db.get("recurring", manual))?.nextDate).toBeUndefined();
   });
+
+  // It can't open again on an archived account.
+  await expect(
+    on(today, async (ctx) => {
+      const accountId = await addBank(ctx);
+      await ctx.db.patch("accounts", accountId, { archived: true });
+      await ctx.db.patch("recurring", auto, { accountId });
+      await fix(ctx, auto, "2027-01-01", 1000);
+    })
+  ).rejects.toThrow("Restore this account");
 });
 
 ledgerTest(
@@ -458,8 +474,18 @@ ledgerTest(
       (ctx) => record(ctx, ME, "more", [lend(100_000, today)]),
       (ctx) => record(ctx, ME, "over", [repay(680_001, today)]),
       (ctx) => adjust(ctx, ME, "adjust", loan, 0),
-      // Interest that doesn't say which loan it's for.
+      // Interest with no loan, in another account, or saved twice at once.
       (ctx) => record(ctx, ME, "r", [repay(1000, today), paidInterest(today)]),
+      async (ctx) => {
+        const other = { ...paidInterest(today), accountId: await addBank(ctx) };
+        await record(ctx, ME, "r", [repay(1000, today), other], {
+          loanId: loan,
+        });
+      },
+      (ctx) =>
+        record(ctx, ME, "r", [paidInterest(today), paidInterest(today)], {
+          loanId: loan,
+        }),
       ...[schedule.slice(1), [...schedule, { amount: 0, date: today }]].map(
         (wrong) => async (ctx: MutationCtx) => {
           await ctx.db.patch("accounts", loan, { schedule: wrong });
