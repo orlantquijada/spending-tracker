@@ -1,0 +1,57 @@
+/* Each weight file covers every subset; the browser fetches only what a page uses. */
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/nunito/500.css";
+@import "@fontsource/nunito/600.css";
+
+/* StyleX appends its CSS to this file in production builds. */
+:root {
+  color-scheme: light dark;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* Home screen iPhone apps with a black-translucent status bar size the
+   document short by the status bar, which leaves a strip under fixed content
+   at launch until the first scroll. Restore the missing height. */
+html {
+  min-height: calc(100% + env(safe-area-inset-top));
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  overflow-wrap: break-word;
+}
+
+#root {
+  isolation: isolate;
+}

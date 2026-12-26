@@ -1,0 +1,112 @@
+// shadcn neutral tokens expressed as native-compatible sRGB colors.
+export const typography = {
+  body: { fontSize: 16, lineHeight: 24 },
+  caption: { fontSize: 12, lineHeight: 16 },
+  dialogTitle: { fontSize: 18, lineHeight: 24 },
+  heading: { fontSize: 20, lineHeight: 28 },
+  label: { fontSize: 14, lineHeight: 20 },
+  medium: "Inter_500Medium",
+  // Rounded numerals for amounts, the same on iOS and Android.
+  numericMedium: "Nunito_500Medium",
+  numericSemibold: "Nunito_600SemiBold",
+  regular: "Inter_400Regular",
+  semibold: "Inter_600SemiBold",
+  small: { fontSize: 14, lineHeight: 20 },
+  title: { fontSize: 30, lineHeight: 36 },
+};
+
+export const layout = {
+  buttonHeight: { default: 36, lg: 40, sm: 32 },
+  controlHeight: { default: 48, lg: 56, sm: 48 },
+  radius: 8,
+  spacing: { large: 24, medium: 16, small: 8 },
+};
+
+export const themes = {
+  dark: {
+    colors: {
+      background: "#0a0a0a",
+      // Translucent, as in shadcn, so edges read the same on page and sheet.
+      border: "rgba(255, 255, 255, 0.1)",
+      card: "#0a0a0a",
+      // Tailwind 400s: bright enough on the dark background. Same order
+      // as CATEGORY_NAMES.
+      categories: [
+        "#fb7185",
+        "#fb923c",
+        "#facc15",
+        "#4ade80",
+        "#22d3ee",
+        "#60a5fa",
+        "#a78bfa",
+        "#e879f9",
+        "#a3e635",
+        "#2dd4bf",
+        "#a0643a",
+        "#a89c8e",
+      ],
+      destructive: "#f87171",
+      destructiveForeground: "#171717",
+      foreground: "#fafafa",
+      // Input and outline-control edges; a step stronger than dividers.
+      input: "rgba(255, 255, 255, 0.15)",
+      muted: "#262626",
+      mutedForeground: "#a3a3a3",
+      // Sheets and toasts sit a step above the page.
+      popover: "#171717",
+      popoverForeground: "#fafafa",
+      primary: "#e5e5e5",
+      primaryForeground: "#171717",
+      // Focus edges: 3:1 on popover without glaring like primary.
+      ring: "#737373",
+      secondary: "#262626",
+      secondaryForeground: "#fafafa",
+    },
+    typography,
+    ...layout,
+  },
+  light: {
+    colors: {
+      background: "#ffffff",
+      border: "#e5e5e5",
+      card: "#ffffff",
+      // Tailwind 600s: at least 3:1 on white, except yellow. A 3:1 yellow
+      // reads as brown, and the name always sits beside the color.
+      categories: [
+        "#e11d48",
+        "#ea580c",
+        "#eab308",
+        "#16a34a",
+        "#0891b2",
+        "#2563eb",
+        "#7c3aed",
+        "#c026d3",
+        "#65a30d",
+        "#0d9488",
+        "#6f4518",
+        "#7a6e62",
+      ],
+      destructive: "#b91c1c",
+      destructiveForeground: "#ffffff",
+      foreground: "#0a0a0a",
+      input: "#e5e5e5",
+      muted: "#f5f5f5",
+      // Darker than shadcn's #737373 so it passes 4.5:1 on secondary too.
+      mutedForeground: "#6e6e6e",
+      popover: "#ffffff",
+      popoverForeground: "#0a0a0a",
+      primary: "#171717",
+      primaryForeground: "#fafafa",
+      ring: "#171717",
+      secondary: "#f5f5f5",
+      secondaryForeground: "#171717",
+    },
+    typography,
+    ...layout,
+  },
+};
+
+export const webFonts = {
+  numeric: "Nunito, ui-rounded, system-ui, sans-serif",
+  sans: "Inter, system-ui, sans-serif",
+};

@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "types": ["bun"],
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@/convex/*": ["./convex/*"],
+      "@/shared/*": ["./shared/*"]
+    }
+  },
+  "include": ["shared/**/*.ts", "shared/**/*.tsx"]
+}

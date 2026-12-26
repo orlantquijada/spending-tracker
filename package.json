@@ -1,0 +1,43 @@
+{
+  "name": "spending-tracker",
+  "version": "0.0.0",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "apps/*"
+    ],
+    "catalog": {
+      "@t3-oss/env-core": "^0.13.11",
+      "@types/react": "~19.3.0",
+      "convex": "1.47.0",
+      "react": "19.3.0",
+      "react-dom": "19.3.0",
+      "typescript": "~6.0.3",
+      "zod": "^4.6.7"
+    }
+  },
+  "scripts": {
+    "check": "ultracite check",
+    "dev": "bun run --cwd apps/mobile start",
+    "dev:backend": "convex dev",
+    "dev:web": "bun run --cwd apps/web dev",
+    "fix": "ultracite fix",
+    "test": "bun test convex shared && bun run --filter web test",
+    "tokens": "bun scripts/generate-tokens.ts",
+    "typecheck": "tsc --noEmit -p convex/tsconfig.json && tsc --noEmit && bun run --filter mobile typecheck && bun run --filter web typecheck"
+  },
+  "dependencies": {
+    "@t3-oss/env-core": "catalog:",
+    "convex": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/bun": "^1.4.3",
+    "@types/node": "24",
+    "convex-test": "^0.0.64",
+    "typescript": "catalog:",
+    "ultracite": "8.0.1"
+  },
+  "packageManager": "bun@1.3.14"
+}

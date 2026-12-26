@@ -1,0 +1,6 @@
+# The CLI uploads everything git ignores except node_modules; keep it to what apps/web builds from.
+.claude
+.env*
+apps/mobile/*
+!apps/mobile/package.json
+apps/web/dist

@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["ultracite/biome/core", "ultracite/biome/react"],
+  "files": { "includes": ["!**/assets", "!**/_generated", "!**/*.gen.ts"] },
+  "overrides": [
+    {
+      // Unistyles and StyleX read as namespaces, and inline handlers are fine.
+      "includes": ["apps/*/src/**"],
+      "linter": {
+        "rules": {
+          "performance": { "noJsxPropsBind": "off", "noNamespaceImport": "off" }
+        }
+      }
+    },
+    {
+      // TanStack Router names params with "$", as in transaction.$id.tsx.
+      "includes": ["apps/web/src/routes/**"],
+      "linter": {
+        "rules": { "style": { "useFilenamingConvention": "off" } }
+      }
+    }
+  ]
+}
