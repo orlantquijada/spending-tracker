@@ -1,28 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation } from "convex/react";
-import { AccountForm } from "@/components/account-form";
+import { NewAccount } from "@/components/new-account";
 import { Page, useGoBack } from "@/components/page";
-import { api } from "@/convex/_generated/api";
-import { useSubmit } from "@/lib/use-submit";
 
 export const Route = createFileRoute("/accounts/new")({
-  component: NewAccount,
+  component: NewAccountPage,
 });
 
-function NewAccount() {
-  const goBack = useGoBack();
-  const create = useMutation(api.accounts.create);
-  const { pending, requestId, run } = useSubmit();
+function NewAccountPage() {
   return (
     <Page title="New account">
-      <AccountForm
-        onSave={async (account) => {
-          if (await run(() => create({ account, requestId }))) {
-            goBack();
-          }
-        }}
-        pending={pending}
-      />
+      <NewAccount onCreated={useGoBack()} />
     </Page>
   );
 }

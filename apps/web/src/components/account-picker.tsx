@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import { useNavigate } from "@tanstack/react-router";
 import { Check, Plus } from "lucide-react";
+import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
+import { NewAccount } from "@/components/new-account";
 import { List, Row, RowText } from "@/components/ui/list";
 import {
   Sheet,
@@ -12,7 +13,7 @@ import {
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 
-/** Picks one of the accounts, or goes to add one. */
+/** Picks one of the accounts, or adds one. */
 export function AccountPicker({
   accounts,
   canAdd = true,
@@ -30,36 +31,47 @@ export function AccountPicker({
   title?: string;
   value: string | undefined;
 }) {
-  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
+  // With nothing to pick yet, it starts on the form.
+  const isNew = canAdd && (adding || accounts.length === 0);
+  const heading = isNew ? "New account" : title;
+  const change = (next: boolean) => {
+    setAdding(false);
+    onOpenChange(next);
+  };
+  const pick = (id: Account["_id"]) => {
+    onChange(id);
+    change(false);
+  };
   return (
-    <Sheet onOpenChange={onOpenChange} open={open}>
+    <Sheet onOpenChange={change} open={open}>
       <SheetHeader>
-        <SheetTitle>{title}</SheetTitle>
+        <SheetTitle>{heading}</SheetTitle>
       </SheetHeader>
       <SheetBody>
-        <List>
-          {accounts.map(({ _id: id, balance, name, type }) => (
-            <Row
-              key={id}
-              onClick={() => {
-                onChange(id);
-                onOpenChange(false);
-              }}
-            >
-              <AccountBadge type={type} />
-              <RowText detail={formatPeso(balance)} title={name} />
-              {id === value ? <Check aria-label="Selected" size={20} /> : null}
-            </Row>
-          ))}
-          {canAdd ? (
-            <Row onClick={() => navigate({ to: "/accounts/new" })}>
-              <span {...stylex.props(styles.add)}>
-                <Plus aria-hidden size={20} />
-              </span>
-              <RowText title="Add an account" />
-            </Row>
-          ) : null}
-        </List>
+        {isNew ? (
+          <NewAccount onCreated={pick} />
+        ) : (
+          <List>
+            {accounts.map(({ _id: id, balance, name, type }) => (
+              <Row key={id} onClick={() => pick(id)}>
+                <AccountBadge type={type} />
+                <RowText detail={formatPeso(balance)} title={name} />
+                {id === value ? (
+                  <Check aria-label="Selected" size={20} />
+                ) : null}
+              </Row>
+            ))}
+            {canAdd ? (
+              <Row onClick={() => setAdding(true)}>
+                <span {...stylex.props(styles.add)}>
+                  <Plus aria-hidden size={20} />
+                </span>
+                <RowText title="Add an account" />
+              </Row>
+            ) : null}
+          </List>
+        )}
       </SheetBody>
     </Sheet>
   );
