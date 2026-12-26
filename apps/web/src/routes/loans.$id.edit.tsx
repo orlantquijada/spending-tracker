@@ -47,7 +47,10 @@ function EditLoan() {
 /** Deletes a loan with no payments, by deleting the transfer that began it. */
 function DeleteLoan({ id }: { id: Id<"accounts"> }) {
   const navigate = useNavigate();
-  const start = useQuery(api.loans.log, { id })?.at(-1);
+  // Interest can have an earlier date, but it isn't on the loan itself.
+  const start = useQuery(api.loans.log, { id })?.findLast(
+    ({ accountId }) => accountId === id
+  );
   const remove = useMutation(api.transactions.remove);
   const { pending, run } = useSubmit();
   const [asking, setAsking] = useState(false);

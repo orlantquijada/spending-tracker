@@ -362,7 +362,7 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
         move(await addBank(ctx), bank, 10_000)
       )
     )
-  ).rejects.toThrow("starts with one transfer");
+  ).rejects.toThrow("from the loan instead");
   await on(today, async (ctx) => {
     await remove(ctx, ME, await idOf(ctx, "borrow"));
     expect(await ctx.db.get("accounts", loan)).toBeNull();

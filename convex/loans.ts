@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { MAX_PAYMENTS } from "../shared/recurring";
 import type { Id } from "./_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import type { Entry } from "./ledger";
@@ -55,7 +55,7 @@ export const create = mutation({
       type: "loan",
       userId,
     });
-    const entry = await toTransfer(ctx, userId, way === "lent", id, loan);
+    const entry = toTransfer(way === "lent", id, loan);
     await record(ctx, userId, requestId, entry);
     return id;
   },
@@ -76,7 +76,7 @@ export const update = mutation({
     if (!first) {
       throw new ConvexError("This loan has no transfer");
     }
-    const entry = await toTransfer(ctx, userId, way === "lent", id, loan);
+    const entry = toTransfer(way === "lent", id, loan);
     await edit(ctx, userId, first._id, entry);
   },
 });
@@ -119,7 +119,7 @@ export const pay = mutation({
         ctx,
         userId,
         requestId,
-        await toTransfer(ctx, userId, !lent, id, {
+        toTransfer(!lent, id, {
           ...payment,
           amount: payment.amount - interest,
         })
@@ -208,9 +208,12 @@ const findSaved = (ctx: QueryCtx, userId: string, requestId: string) =>
     .collect();
 
 /** What a loan stores besides its money. It goes by the person's name. */
-function details({ note, person, schedule }: Fields) {
+function details({ date, note, person, schedule }: Fields) {
   if (schedule.length > MAX_PAYMENTS) {
     throw new ConvexError(`Use up to ${MAX_PAYMENTS} payments`);
+  }
+  if (schedule.some((due) => due.date < date)) {
+    throw new ConvexError("A payment can't be due before the loan");
   }
   const name = cleanName(person);
   return {
@@ -222,9 +225,7 @@ function details({ note, person, schedule }: Fields) {
 }
 
 /** Money between a loan and the account it used. `out` leaves the account. */
-async function toTransfer(
-  ctx: MutationCtx,
-  userId: string,
+function toTransfer(
   out: boolean,
   loanId: Id<"accounts">,
   {
@@ -233,11 +234,7 @@ async function toTransfer(
     date,
     note,
   }: Pick<Fields, "accountId" | "amount" | "date" | "note">
-): Promise<Entry> {
-  const account = await getOwned(ctx, userId, "accounts", accountId);
-  if (account.type === "loan") {
-    throw new ConvexError("Choose the account the money used");
-  }
+): Entry {
   const [from, to] = out ? [accountId, loanId] : [loanId, accountId];
   return { ...clean({ amount, date, note }), from, kind: "transfer", to };
 }

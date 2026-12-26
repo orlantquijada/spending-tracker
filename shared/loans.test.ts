@@ -118,4 +118,11 @@ test("the log shows what was still owed after each row", () => {
     ["Payment", "Jan 10. BPI", 700],
     ["Borrowed", "Jan 1. BPI", 900],
   ]);
+  // Money lent is the same, the other way around.
+  const lent = rows.map((each) => ({ ...each, amount: 0 - each.amount }));
+  expect(
+    toLog(lent, { ...loan, balance: 400, direction: "lent" }, names, today).map(
+      ({ after }) => after
+    )
+  ).toEqual([400, undefined, 700, 900]);
 });

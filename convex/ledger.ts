@@ -109,6 +109,13 @@ export async function edit(
   const rows = toRows(entry);
   await inOrder(rows, async (next, i) => {
     const old = saved[i];
+    if (old.accountId !== next.accountId) {
+      const from = await ctx.db.get("accounts", old.accountId);
+      // Interest saved with a payment would stay behind.
+      if (from?.type === "loan") {
+        throw new ConvexError("Delete it from the loan instead");
+      }
+    }
     const moved =
       old.accountId !== next.accountId ||
       old.amount !== next.amount ||
@@ -386,8 +393,11 @@ async function check(ctx: MutationCtx, userId: string, entry: Entry) {
     if (entry.from === entry.to) {
       throw new ConvexError("Choose two different accounts");
     }
-    await getOwned(ctx, userId, "accounts", entry.from);
-    await getOwned(ctx, userId, "accounts", entry.to);
+    const from = await getOwned(ctx, userId, "accounts", entry.from);
+    const to = await getOwned(ctx, userId, "accounts", entry.to);
+    if (from.type === "loan" && to.type === "loan") {
+      throw new ConvexError("Choose the account the money used");
+    }
     return;
   }
   const account = await getOwned(ctx, userId, "accounts", entry.accountId);

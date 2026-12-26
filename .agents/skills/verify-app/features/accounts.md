@@ -9,6 +9,7 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 - Correct a balance. The history keeps the change.
 - Enter a card's statement balance and minimum due.
 - Edit, archive, and restore an account.
+- See what [loans](loans.md) come to, and open them. They count in net worth.
 - See each [saving goal](goals.md). Its screen has the same address as an account's.
 
 ## How to get to it
