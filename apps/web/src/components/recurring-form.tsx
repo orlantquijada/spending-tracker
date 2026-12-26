@@ -64,7 +64,6 @@ export function RecurringForm({
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
   const saved = readRecurring(draft);
   const plan = readPlan(draft);
-  const splits = draft.payments !== undefined;
   const account = accounts.find(({ _id }) => _id === draft.accountId);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   const subs = subsOf(categories, draft.categoryId);
@@ -78,22 +77,24 @@ export function RecurringForm({
       }}
       {...stylex.props(styles.form)}
     >
-      <Segmented
-        label="Kind"
-        onChange={(kind) =>
-          set({
-            categoryId: undefined,
-            kind,
-            payments: undefined,
-            subcategoryId: undefined,
-          })
-        }
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
-        value={draft.kind}
-      />
+      {installment ? null : (
+        <Segmented
+          label="Kind"
+          onChange={(kind) =>
+            set({
+              categoryId: undefined,
+              kind,
+              payments: undefined,
+              subcategoryId: undefined,
+            })
+          }
+          options={[
+            { label: "Spending", value: "spending" },
+            { label: "Income", value: "income" },
+          ]}
+          value={draft.kind}
+        />
+      )}
       <Field>
         <FieldLabel>Name</FieldLabel>
         <Input
@@ -171,7 +172,7 @@ export function RecurringForm({
           />
         </div>
       </div>
-      {installment || draft.kind === "income" ? null : (
+      {nextDate || draft.kind === "income" ? null : (
         <div {...stylex.props(styles.group)}>
           <Text variant="label">Ends</Text>
           <Segmented
@@ -180,9 +181,9 @@ export function RecurringForm({
               set({ payments: ends === "never" ? undefined : "12" })
             }
             options={[...ENDS]}
-            value={splits ? "payments" : "never"}
+            value={draft.payments === undefined ? "never" : "payments"}
           />
-          {splits ? (
+          {draft.payments === undefined ? null : (
             <div {...stylex.props(styles.every)}>
               <Input
                 aria-label="How many payments"
@@ -196,7 +197,7 @@ export function RecurringForm({
                 {plan ? planText(plan) : "payments"}
               </Text>
             </div>
-          ) : null}
+          )}
         </div>
       )}
       <Field>

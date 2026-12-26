@@ -6,6 +6,7 @@ Logs what repeats, such as a subscription, a salary, or a bill, on its dates.
 
 - Add an item that posts by itself every few days, weeks, or months.
 - Add a bill that asks first. Its amount can be left out when it varies.
+- Add an installment, which ends after a set number of payments.
 - Pay or skip a bill's next date.
 - See each item's next date, and what it posted.
 - Edit an item. What it already posted stays the same.
@@ -29,6 +30,7 @@ Logs what repeats, such as a subscription, a salary, or a bill, on its dates.
 - **A bill.** On `/recurring/new`, choose `Ask me first`. Nothing posts on its date. It waits in To do from 7 days before.
 - **Pay a bill.** Choose `Pay`. The amount, category, and account are filled in and can change. `Save` logs it, and the next date moves on.
 - **Skip a bill.** On the pay screen, choose `Skip`, then `Skip` again. The next date moves on, and nothing is logged.
+- **An installment.** On `/recurring/new`, choose `After some payments`. The amount becomes `Total left to pay`. Enter 100 and 3 payments, and it says `2 payments of ₱33.33, then ₱33.34`. Its screen shows `Left to pay`. On a card, the part not billed yet lowers `Available credit`.
 - **Two devices.** Open the same bill's pay screen on both, and save both. The second says `This was already paid or skipped`.
 - **Undo.** Delete a bill's latest payment from Transactions. The bill returns to To do, and the balance goes back.
 - **The job.** It runs 5 minutes past each hour. To run it now: `bunx convex run recurring:postDue`. Run it twice, and nothing posts twice.

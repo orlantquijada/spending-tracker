@@ -101,6 +101,9 @@ export const update = mutation({
     if (!(isActive(old) && old.nextDate)) {
       throw new ConvexError("This item has ended. Add a new one");
     }
+    if (old.installment) {
+      await checkSpending(ctx, userId, item.categoryId);
+    }
     const amount = old.installment ? old.amount : item.amount;
     const fields = await checkItem(ctx, userId, { ...item, amount }, id);
     const next = nextDate ?? old.nextDate;
@@ -208,12 +211,21 @@ async function checkPlan(
   { count, total }: { count: number; total: number },
   categoryId: Id<"categories">
 ) {
-  if (!(Number.isInteger(count) && count >= 1 && count <= MAX_PAYMENTS)) {
-    throw new ConvexError(`Enter 1 to ${MAX_PAYMENTS} payments`);
+  if (!(Number.isInteger(count) && count >= 2 && count <= MAX_PAYMENTS)) {
+    throw new ConvexError(`Enter 2 to ${MAX_PAYMENTS} payments`);
   }
   if (!(isAmount(total) && total >= count)) {
     throw new ConvexError("Enter an amount greater than zero");
   }
+  await checkSpending(ctx, userId, categoryId);
+}
+
+// Income would pay a card back while its unbilled part still shrinks.
+async function checkSpending(
+  ctx: MutationCtx,
+  userId: string,
+  categoryId: Id<"categories">
+) {
   const { kind } = await getOwned(ctx, userId, "categories", categoryId);
   if (kind !== "spending") {
     throw new ConvexError("Only spending can be an installment");

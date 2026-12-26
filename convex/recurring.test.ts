@@ -98,7 +98,7 @@ test("an item needs its own details, and a name nothing else uses", async () => 
       "Only spending",
       () => add({ ...other, categoryId: salary }, "2027-01-15", plan(3, 9)),
     ],
-    ["1 to 360 payments", () => add(other, "2027-01-15", plan(0, 9))],
+    ["2 to 360 payments", () => add(other, "2027-01-15", plan(1, 9))],
     ["greater than zero", () => add(other, "2027-01-15", plan(10, 9))],
     [
       "Repeat every",
@@ -193,6 +193,12 @@ test("₱100 over 3 months posts all of it, and the card holds the rest until th
     id,
     item: { ...item, amount: 99, name: "New phone" },
   });
+  const categoryId = await app.run((ctx) =>
+    addCategory(ctx, { kind: "income" })
+  );
+  await expect(
+    app.me.mutation(api.recurring.update, { id, item: { ...item, categoryId } })
+  ).rejects.toThrow("Only spending");
   const card = async (today: string) =>
     (await app.me.query(api.accounts.list, { today }))[0];
   // The limit is ₱50,000. ₱33.33 is owed, and ₱66.67 isn't billed yet.

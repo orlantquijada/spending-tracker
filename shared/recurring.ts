@@ -245,7 +245,7 @@ export function readPlan({
   const count = Number(payments);
   const total = parsePeso(amount) ?? 0;
   return Number.isInteger(count) &&
-    count >= 1 &&
+    count >= 2 &&
     count <= MAX_PAYMENTS &&
     total >= count
     ? { count, total }

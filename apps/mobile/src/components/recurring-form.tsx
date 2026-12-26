@@ -65,28 +65,29 @@ export function RecurringForm({
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
   const saved = readRecurring(draft);
   const plan = readPlan(draft);
-  const splits = draft.payments !== undefined;
   const account = accounts.find(({ _id }) => _id === draft.accountId);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   const subs = subsOf(categories, draft.categoryId);
   const dateLabel = nextDate ? "Next date" : "First date";
   return (
     <>
-      <Segmented
-        onChange={(kind) =>
-          set({
-            categoryId: undefined,
-            kind,
-            payments: undefined,
-            subcategoryId: undefined,
-          })
-        }
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
-        value={draft.kind}
-      />
+      {installment ? null : (
+        <Segmented
+          onChange={(kind) =>
+            set({
+              categoryId: undefined,
+              kind,
+              payments: undefined,
+              subcategoryId: undefined,
+            })
+          }
+          options={[
+            { label: "Spending", value: "spending" },
+            { label: "Income", value: "income" },
+          ]}
+          value={draft.kind}
+        />
+      )}
       <Field label="Name">
         <FieldLabel />
         <Input
@@ -165,7 +166,7 @@ export function RecurringForm({
           </View>
         </View>
       </View>
-      {installment || draft.kind === "income" ? null : (
+      {nextDate || draft.kind === "income" ? null : (
         <View style={styles.group}>
           <Text variant="label">Ends</Text>
           <Segmented
@@ -173,9 +174,9 @@ export function RecurringForm({
               set({ payments: ends === "never" ? undefined : "12" })
             }
             options={[...ENDS]}
-            value={splits ? "payments" : "never"}
+            value={draft.payments === undefined ? "never" : "payments"}
           />
-          {splits ? (
+          {draft.payments === undefined ? null : (
             <View style={styles.every}>
               <Input
                 accessibilityLabel="How many payments"
@@ -189,7 +190,7 @@ export function RecurringForm({
                 {plan ? planText(plan) : "payments"}
               </Text>
             </View>
-          ) : null}
+          )}
         </View>
       )}
       <View style={styles.group}>

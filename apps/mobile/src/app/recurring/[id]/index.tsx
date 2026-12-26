@@ -188,7 +188,11 @@ function Posted({
 }
 
 const styles = StyleSheet.create((theme) => ({
-  actions: { flexDirection: "row", marginTop: theme.spacing.small },
+  actions: {
+    flexDirection: "row",
+    marginTop: theme.spacing.small,
+    gap: theme.spacing.small,
+  },
   history: { gap: theme.spacing.medium },
   panel: {
     backgroundColor: theme.colors.card,
