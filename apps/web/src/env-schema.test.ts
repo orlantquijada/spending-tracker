@@ -3,7 +3,7 @@ import { createEnv } from "@t3-oss/env-core";
 import { envConfig } from "./env-schema";
 
 const invalidVariables =
-  /Invalid environment variables: VITE_CLERK_PUBLISHABLE_KEY \(.+\), VITE_CONVEX_URL \(.+\)/;
+  /Invalid environment variables: VITE_CLERK_PUBLISHABLE_KEY \(.+\), VITE_CONVEX_URL \(.+\)/u;
 
 test("accepts HTTPS Convex URLs and test or live Clerk keys", () => {
   for (const key of ["pk_test_abc123", "pk_live_abc123"]) {
