@@ -7,6 +7,6 @@ export const env = createEnv({
   },
   runtimeEnv: { CLERK_JWT_ISSUER_DOMAIN: process.env.CLERK_JWT_ISSUER_DOMAIN },
   server: {
-    CLERK_JWT_ISSUER_DOMAIN: z.url({ protocol: /^https$/ }),
+    CLERK_JWT_ISSUER_DOMAIN: z.url({ protocol: /^https$/u }),
   },
 });

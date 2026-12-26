@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["ultracite/biome/core", "ultracite/biome/react"],
-  "files": { "includes": ["!**/assets", "!**/_generated", "!**/*.gen.ts"] },
+  // Biome pads Markdown tables, so one edited cell changes every row.
+  "files": {
+    "includes": ["!**/assets", "!**/_generated", "!**/*.gen.ts", "!**/*.md"]
+  },
   "overrides": [
     {
       // Unistyles and StyleX read as namespaces, and inline handlers are fine.
