@@ -15,6 +15,8 @@ import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { isDate } from "@/shared/dates";
+import { formatPeso } from "@/shared/format";
+import { sumDays } from "@/shared/stats";
 import { filterRows, groupByDay } from "@/shared/transactions";
 import { useLatest } from "@/shared/use-latest";
 import { layout } from "@/styles/tokens.stylex";
@@ -66,6 +68,7 @@ function Transactions() {
   );
   const rows = searching ? found : inMonth;
   const shown = rows && filterRows(rows, search, accounts);
+  const spent = sumDays(shown ?? []).total.spending;
   const nameOf = (id: string) => accounts.find(({ _id }) => _id === id)?.name;
   const filtered = search.account || search.category;
   return (
@@ -83,6 +86,14 @@ function Transactions() {
             }
           />
         )}
+        {spent > 0 ? (
+          <span {...stylex.props(styles.spent)}>
+            <Text tone="muted" variant="caption">
+              Spent
+            </Text>
+            <Text numeric>{formatPeso(spent)}</Text>
+          </span>
+        ) : null}
       </header>
       <SearchInput
         aria-label="Search"
@@ -182,5 +193,11 @@ const styles = stylex.create({
   cut: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
   empty: { paddingBlock: layout.spaceLarge, textAlign: "center" },
   filters: { display: "flex", flexWrap: "wrap", gap: layout.spaceSmall },
-  header: { alignItems: "center", display: "flex", minHeight: 40 },
+  header: {
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
+    minHeight: 40,
+  },
+  spent: { alignItems: "flex-end", display: "flex", flexDirection: "column" },
 });
