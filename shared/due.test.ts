@@ -1,34 +1,5 @@
 import { expect, test } from "bun:test";
-import { nextRepeat } from "./dates";
-import { availableCredit, lastStatement, loanDue, statementDue } from "./due";
-
-test("statements close and fall due on real days in short months", () => {
-  const monthEnd = { dueDay: 21, statementDay: 31 };
-  // The closing day still counts toward the statement, so it closes after.
-  expect(lastStatement(monthEnd, "2027-02-28")).toEqual({
-    closedOn: "2027-01-31",
-    dueOn: "2027-02-21",
-  });
-  expect(lastStatement(monthEnd, "2027-03-01")).toEqual({
-    closedOn: "2027-02-28",
-    dueOn: "2027-03-21",
-  });
-  // Due later the same month, and across a year.
-  expect(lastStatement({ dueDay: 30, statementDay: 5 }, "2028-02-06")).toEqual({
-    closedOn: "2028-02-05",
-    dueOn: "2028-02-29",
-  });
-  expect(lastStatement({ dueDay: 15, statementDay: 25 }, "2027-01-10")).toEqual(
-    {
-      closedOn: "2026-12-25",
-      dueOn: "2027-01-15",
-    }
-  );
-  // Never due the day it closes.
-  expect(
-    lastStatement({ dueDay: 31, statementDay: 30 }, "2027-03-01").dueOn
-  ).toBe("2027-03-31");
-});
+import { availableCredit, loanDue, statementDue } from "./due";
 
 test("a statement counts payments, not other changes after it closed", () => {
   // ₱5,000 at closing, then a ₱1,000 cash advance, ₱300 lunch, ₱2,000 paid.
@@ -83,18 +54,6 @@ test("a statement estimate asks for more when the log can't tell", () => {
       minimum: 0,
     });
   }
-});
-
-test("repeats keep their day after a short month", () => {
-  const month = { count: 1, unit: "month" } as const;
-  expect(nextRepeat("2027-01-31", month, "2027-01-31")).toBe("2027-02-28");
-  expect(nextRepeat("2027-01-31", month, "2027-02-28")).toBe("2027-03-31");
-  expect(nextRepeat("2027-11-30", { ...month, count: 3 }, "2027-12-01")).toBe(
-    "2028-02-29"
-  );
-  const twoWeeks = { count: 2, unit: "week" } as const;
-  expect(nextRepeat("2026-12-25", twoWeeks, "2026-12-25")).toBe("2027-01-08");
-  expect(nextRepeat("2026-12-25", twoWeeks, "2026-12-01")).toBe("2026-12-25");
 });
 
 test("stopping an installment frees up its credit", () => {

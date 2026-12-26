@@ -1,3 +1,6 @@
 [install]
 # Keep native modules in one installation for Expo autolinking.
 linker = "hoisted"
+
+[test]
+preload = ["./scripts/fast-check.ts"]

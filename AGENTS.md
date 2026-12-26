@@ -27,6 +27,15 @@ Orlan is hands-off here. A handful of people use the app.
 - Copy Spending Tracker's layout and flow, never its name, icons, or artwork.
 - Tautological tests are harmful. Test money math and ownership.
 
+## Reviewing money changes
+
+For changes to `convex/ledger.ts`, `convex/recurring.ts`, `shared/due.ts`, or `shared/dates.ts`:
+
+1. Run `bun run test` and `bun run test:deep`. The `*.property.test.ts` files compare the code with simple models over random steps.
+2. A failure prints its seed and the shortest steps that cause it. Repeat it with `FC_SEED=<seed> bun run test:deep`. If the amount is wrong, fix the code, not the model.
+3. For a new rule, add it to the model. Then break the code on purpose, and check that the test fails.
+4. Once these pass, one review round is enough. List rare cases under Known gaps in [docs/SCHEMA.md](docs/SCHEMA.md) instead of chasing them.
+
 ## Reference repo
 
 `/Users/orlanquijada/Work/money-manager-v2` uses the same stack and layout. Look there for working examples such as the keypad, date keys, and offline queue. Don't edit it, and don't copy its product decisions.
