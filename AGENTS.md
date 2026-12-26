@@ -38,6 +38,10 @@ Tautological tests are banned. Keep a test only if it fails on a realistic bug t
 - Before you add a test, break the code and check that only the new test fails. If another test already fails, don't add it.
 - Prefer one more line in an existing test to a new test.
 
+## Verifying screens
+
+If a change affects what people see or do, run it with the `verify-app` skill on web and Android before you merge. Put screenshots in the pull request, and update the skill's feature map in the same one. Passing tests don't replace this.
+
 ## Reviewing money changes
 
 For changes to `convex/ledger.ts`, `convex/recurring.ts`, `shared/due.ts`, or `shared/dates.ts`:
