@@ -53,6 +53,18 @@ function RootStack() {
             name="accounts/[id]/edit"
             options={{ title: "Edit account" }}
           />
+          <Stack.Screen
+            name="entry"
+            options={{ animation: "fade_from_bottom", headerShown: false }}
+          />
+          <Stack.Screen
+            name="transactions/[id]"
+            options={{
+              animation: "fade_from_bottom",
+              headerShown: false,
+              title: "Transaction",
+            }}
+          />
           <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
           <Stack.Screen
             name="settings/categories/index"

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { ChevronRight, Pencil } from "lucide-react";
 import { useState } from "react";
@@ -146,6 +146,7 @@ function History({
   accounts: Account[];
 }) {
   const today = useToday();
+  const navigate = useNavigate();
   const categories = useQuery(api.categories.list) ?? [];
   const { loadMore, results, status } = usePaginatedQuery(
     api.accounts.history,
@@ -171,6 +172,15 @@ function History({
                 aside={row.after === undefined ? null : formatPeso(row.after)}
                 categories={categories}
                 key={row._id}
+                onClick={
+                  "categoryId" in row
+                    ? () =>
+                        navigate({
+                          params: { id: row._id },
+                          to: "/transactions/$id",
+                        })
+                    : undefined
+                }
                 row={row}
               />
             ))}

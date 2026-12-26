@@ -170,6 +170,15 @@ function History({
                 }
                 categories={categories}
                 key={row._id}
+                onPress={
+                  "categoryId" in row
+                    ? () =>
+                        router.push({
+                          params: { id: row._id },
+                          pathname: "/transactions/[id]",
+                        })
+                    : undefined
+                }
                 row={row}
               />
             ))}

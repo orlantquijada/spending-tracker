@@ -24,17 +24,20 @@ export function Row({
   children,
   expanded,
   onPress,
+  selected,
 }: {
   children: ReactNode;
   /** For a row that opens more under it. */
   expanded?: boolean;
   onPress: () => void;
+  /** For a row that picks one of several. */
+  selected?: boolean;
 }) {
   const { theme } = useUnistyles();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded }}
+      accessibilityState={{ expanded, selected }}
       android_ripple={{ color: theme.colors.border }}
       onPress={onPress}
       style={styles.row}

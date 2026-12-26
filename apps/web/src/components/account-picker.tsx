@@ -1,0 +1,59 @@
+import { useNavigate } from "@tanstack/react-router";
+import { Check, Plus } from "lucide-react";
+import { AccountBadge } from "@/components/account-badge";
+import { List, Row, RowText } from "@/components/ui/list";
+import {
+  Sheet,
+  SheetBody,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import type { Account } from "@/lib/use-accounts";
+import { formatPeso } from "@/shared/format";
+
+/** Picks one of the accounts, or goes to add one. */
+export function AccountPicker({
+  accounts,
+  onChange,
+  onOpenChange,
+  open,
+  title = "Account",
+  value,
+}: {
+  accounts: Account[];
+  onChange: (id: Account["_id"]) => void;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+  title?: string;
+  value: string | undefined;
+}) {
+  const navigate = useNavigate();
+  return (
+    <Sheet onOpenChange={onOpenChange} open={open}>
+      <SheetHeader>
+        <SheetTitle>{title}</SheetTitle>
+      </SheetHeader>
+      <SheetBody>
+        <List>
+          {accounts.map(({ _id: id, balance, name, type }) => (
+            <Row
+              key={id}
+              onClick={() => {
+                onChange(id);
+                onOpenChange(false);
+              }}
+            >
+              <AccountBadge type={type} />
+              <RowText detail={formatPeso(balance)} title={name} />
+              {id === value ? <Check aria-label="Selected" size={20} /> : null}
+            </Row>
+          ))}
+          <Row onClick={() => navigate({ to: "/accounts/new" })}>
+            <Plus aria-hidden size={20} />
+            <RowText title="Add an account" />
+          </Row>
+        </List>
+      </SheetBody>
+    </Sheet>
+  );
+}
