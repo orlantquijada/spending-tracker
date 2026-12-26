@@ -1,12 +1,16 @@
 import { NativeTabs } from "expo-router/native-tabs";
 import { useUnistyles } from "react-native-unistyles";
+import { useTodos } from "@/lib/use-todos";
 
 export default function TabsLayout() {
   const { theme } = useUnistyles();
   const { colors, typography } = theme;
+  const waiting = useTodos()?.length ?? 0;
   return (
     <NativeTabs
       backgroundColor={colors.card}
+      badgeBackgroundColor={colors.destructive}
+      badgeTextColor={colors.destructiveForeground}
       iconColor={{
         default: colors.mutedForeground,
         selected: colors.accent,
@@ -28,6 +32,13 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="accounts">
         <NativeTabs.Trigger.Label>Accounts</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="account_balance_wallet" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="to-do">
+        <NativeTabs.Trigger.Label>To do</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="checklist" />
+        <NativeTabs.Trigger.Badge hidden={waiting === 0}>
+          {String(waiting)}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="transactions">
         <NativeTabs.Trigger.Label>Transactions</NativeTabs.Trigger.Label>

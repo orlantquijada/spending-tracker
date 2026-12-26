@@ -13,7 +13,7 @@ Moves money between two accounts. Paying a card is a transfer to it, so it never
 
 - `Transfer` on the Accounts tab, once there are two accounts: `/transfer`.
 - `Transfer` on a cash or debit account's screen: `/transfer?from=`, with the account's ID.
-- `Pay card` on a card's screen: `/transfer?to=`, with the card's ID.
+- `Pay card` on a card's screen, or a card in To do: `/transfer?to=`, with the card's ID.
 - A transfer or payment in an account's history: `/transactions/$id`.
 
 ## Driving it

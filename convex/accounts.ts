@@ -28,36 +28,51 @@ export const list = query({
     if (!isDate(day)) {
       throw new ConvexError("Choose a valid date");
     }
-    const [accounts, recurring] = await Promise.all([
-      ctx.db
-        .query("accounts")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .collect(),
-      ctx.db
-        .query("recurring")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .collect(),
-    ]);
-    return await Promise.all(
-      accounts.map(async (account) => {
-        const opening = await ctx.db
-          .query("transactions")
-          .withIndex("by_account_kind_date", (q) =>
-            q.eq("accountId", account._id).eq("kind", "adjustment")
-          )
-          .first();
-        return {
-          ...account,
-          card:
-            account.type === "credit"
-              ? await cardDetails(ctx, account, recurring, opening, day)
-              : undefined,
-          openingId: opening?._id,
-        };
-      })
+    return await listAccounts(
+      ctx,
+      userId,
+      await listRecurring(ctx, userId),
+      day
     );
   },
 });
+
+export const listRecurring = (ctx: QueryCtx, userId: string) =>
+  ctx.db
+    .query("recurring")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+
+/** Someone's accounts, with what each card needs. */
+export async function listAccounts(
+  ctx: QueryCtx,
+  userId: string,
+  recurring: Doc<"recurring">[],
+  day: string
+) {
+  const accounts = await ctx.db
+    .query("accounts")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  return await Promise.all(
+    accounts.map(async (account) => {
+      const opening = await ctx.db
+        .query("transactions")
+        .withIndex("by_account_kind_date", (q) =>
+          q.eq("accountId", account._id).eq("kind", "adjustment")
+        )
+        .first();
+      return {
+        ...account,
+        card:
+          account.type === "credit"
+            ? await cardDetails(ctx, account, recurring, opening, day)
+            : undefined,
+        openingId: opening?._id,
+      };
+    })
+  );
+}
 
 /** An account's transactions, newest first. */
 export const history = query({
@@ -248,10 +263,7 @@ async function stopFinished(
   userId: string,
   id: Id<"accounts">
 ) {
-  const items = await ctx.db
-    .query("recurring")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
-    .collect();
+  const items = await listRecurring(ctx, userId);
   const running = items.filter(
     (item) => item.accountId === id && item.nextDate
   );

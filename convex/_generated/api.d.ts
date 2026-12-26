@@ -16,6 +16,7 @@ import type * as ledger from "../ledger.js";
 import type * as names from "../names.js";
 import type * as recurring from "../recurring.js";
 import type * as session from "../session.js";
+import type * as todo from "../todo.js";
 import type * as transactions from "../transactions.js";
 
 import type {
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   names: typeof names;
   recurring: typeof recurring;
   session: typeof session;
+  todo: typeof todo;
   transactions: typeof transactions;
 }>;
 

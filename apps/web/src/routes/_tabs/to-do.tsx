@@ -1,0 +1,73 @@
+import * as stylex from "@stylexjs/stylex";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AccountBadge } from "@/components/account-badge";
+import { List, Row, RowText } from "@/components/ui/list";
+import { Text } from "@/components/ui/text";
+import { useTodos } from "@/lib/use-todos";
+import { formatPeso } from "@/shared/format";
+import { layout } from "@/styles/tokens.stylex";
+
+export const Route = createFileRoute("/_tabs/to-do")({ component: ToDo });
+
+type TodoRow = NonNullable<ReturnType<typeof useTodos>>[number];
+
+function ToDo() {
+  const rows = useTodos();
+  const open = useOpen();
+  return (
+    <>
+      <header {...stylex.props(styles.header)}>
+        <Text as="h1" variant="heading">
+          To do
+        </Text>
+      </header>
+      {rows && rows.length > 0 ? (
+        <List>
+          {rows.map((row) => (
+            <Row key={row.key} onClick={() => open(row)}>
+              <Badge row={row} />
+              <RowText
+                detail={row.words.detail}
+                late={row.words.late}
+                title={row.words.title}
+                wrap
+              />
+              {row.words.amount === undefined ? null : (
+                <Text numeric>{formatPeso(row.words.amount)}</Text>
+              )}
+            </Row>
+          ))}
+        </List>
+      ) : null}
+      {rows?.length === 0 ? (
+        <div {...stylex.props(styles.empty)}>
+          <Text as="p" tone="muted" variant="small">
+            Nothing to do. Card payments show here when they're due.
+          </Text>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Goes to the screen that handles a row. */
+function useOpen() {
+  const navigate = useNavigate();
+  return (row: TodoRow) => {
+    const id = row.accountId;
+    if (row.ask) {
+      navigate({ params: { id }, to: "/accounts/$id" });
+    } else {
+      navigate({ search: { from: undefined, to: id }, to: "/transfer" });
+    }
+  };
+}
+
+function Badge({ row }: { row: TodoRow }) {
+  return <AccountBadge type={row.type === "card" ? "credit" : ""} />;
+}
+
+const styles = stylex.create({
+  empty: { paddingBlock: layout.spaceLarge, textAlign: "center" },
+  header: { alignItems: "center", display: "flex", minHeight: 40 },
+});
