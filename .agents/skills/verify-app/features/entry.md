@@ -16,15 +16,18 @@ Logs what someone spent or earned, and fixes it later.
 
 ## Driving it
 
-- **Log spending.** On Home, choose `Food`. Press `1`, `2`, `5`, `Plus`, `4`, `7`, `Decimal point`, `5`. It shows `= ₱172.50`. Choose `Snacks`, pick GCash under `Account:`, type a `Note`, then `Save`. Home comes back. GCash's history starts with `Food: Snacks`, −₱172.50, and its balance is ₱172.50 lower.
+- **Log spending.** On Home, choose `Food`. Press `1`, `2`, `5`, `Plus`, `4`, `7`, `Decimal point`, `5`. It shows `= ₱172.50`. Choose `Snacks`, tap `GCash` in the account row, type a `Note`, then `Save`. Home comes back. GCash's history starts with `Food: Snacks`, −₱172.50, and its balance is ₱172.50 lower.
+- **Change the account.** The row shows up to three accounts. `More accounts` opens the full list, and the account you pick there joins the row.
+- **Usual account.** Log `Lunch` with one account and `Delivery` with another. Next time, choosing each one switches the account, until you pick an account yourself.
 - **Log income.** Choose `Income` on Home, then a tile. The amount shows with a plus sign in the history.
 - **Edit.** Choose the entry in the history, press `Minus`, `2`, `2`, `Decimal point`, `5`, then `Save`. The entry shows −₱150, and the balance moves by the difference.
 - **Delete.** Choose the entry, then `Delete`, and `Delete` again to confirm. The entry leaves the history, and the balance goes back.
-- **Android.** Same steps. The confirmation button is `DELETE`.
+- **Android.** Same steps. An account button is named `Account: GCash`. The confirmation button is `DELETE`.
 - **Saved data.** `query accounts:history '{"id":"<account>","paginationOpts":{"numItems":5,"cursor":null}}'` returns the newest entries. Spending is negative centavos.
 
 ## Gotchas
 
 - `Save` is disabled until the amount is above ₱0 and there's an account.
 - An entry dated before the account's last balance correction doesn't change today's balance.
+- Accounts whose names don't fit on the row are only in the list. With long names, the row may show one account.
 - Balance corrections in the history don't open.

@@ -1,6 +1,9 @@
+import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import type { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { selection, success } from "@/lib/haptics";
 import { lastAccount } from "@/lib/last-account";
@@ -9,7 +12,6 @@ import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { useEntry } from "@/shared/entry";
-import { AccountBadge } from "./account-badge";
 import { AccountPicker } from "./account-picker";
 import { CategoryIcon } from "./category-icon";
 import { CategoryPicker } from "./category-picker";
@@ -28,6 +30,7 @@ export function EntryForm({
   categories,
   initial,
   onSave,
+  recent,
 }: {
   accounts: Account[];
   actions?: ReactNode;
@@ -37,6 +40,7 @@ export function EntryForm({
     entry: NonNullable<Form["entry"]>,
     requestId: string
   ) => Promise<unknown>;
+  recent: FunctionReturnType<typeof api.transactions.recent>;
 }) {
   const goBack = useGoBack();
   const { pending, requestId, run } = useSubmit();
@@ -47,6 +51,7 @@ export function EntryForm({
     categories,
     initial,
     lastAccountId,
+    recent,
     today: useToday(),
   });
   const { account, category, draft, entry, set } = form;
@@ -61,17 +66,40 @@ export function EntryForm({
     <>
       <EntryScreen
         account={
-          <Pill
-            accessibilityLabel={`Account: ${account?.name ?? "none"}. Change`}
-            onPress={() => setPicking("account")}
-            variant="secondary"
-          >
-            <AccountBadge size={24} type={account?.type ?? ""} />
-            <Text numberOfLines={1} style={styles.cut} variant="label">
-              {account?.name ?? "Add an account"}
-            </Text>
-            <Icon name="keyboard_arrow_down" size={18} />
-          </Pill>
+          <View style={styles.accounts}>
+            {form.shownAccounts.map((choice) => {
+              const selected = choice === account;
+              return (
+                <Pill
+                  accessibilityLabel={`Account: ${choice.name}`}
+                  accessibilityState={{ selected }}
+                  key={choice._id}
+                  onPress={() => {
+                    selection();
+                    set({ accountId: choice._id });
+                  }}
+                  selected={selected}
+                  variant="secondary"
+                >
+                  {choice.name}
+                </Pill>
+              );
+            })}
+            <Pill
+              accessibilityLabel={account ? "More accounts" : undefined}
+              onPress={() => setPicking("account")}
+              variant="secondary"
+            >
+              {account ? (
+                <>
+                  <Icon name="account_balance_wallet" size={18} />
+                  <Icon name="keyboard_arrow_down" size={18} />
+                </>
+              ) : (
+                "Add an account"
+              )}
+            </Pill>
+          </View>
         }
         actions={actions}
         form={form}
@@ -131,7 +159,12 @@ export function EntryForm({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create((theme) => ({
+  accounts: {
+    flexDirection: "row",
+    gap: theme.spacing.small,
+    justifyContent: "center",
+  },
   cut: { flexShrink: 1 },
   title: {
     alignItems: "center",
@@ -141,4 +174,4 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 8,
   },
-});
+}));

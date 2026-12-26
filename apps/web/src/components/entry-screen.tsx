@@ -21,7 +21,7 @@ export function EntryScreen({
   saving,
   title,
 }: {
-  /** Sits beside the date. */
+  /** Sits over the note. */
   account?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -46,23 +46,23 @@ export function EntryScreen({
       </header>
       <AmountDisplay amount={amount} value={draft.amount} />
       {children}
-      <input
-        aria-label="Note"
-        autoComplete="off"
-        enterKeyHint="done"
-        maxLength={MAX_NOTE}
-        onChange={(event) => set({ note: event.target.value })}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.currentTarget.blur();
-          }
-        }}
-        placeholder="Add a note"
-        value={draft.note}
-        {...stylex.props(styles.note)}
-      />
+      {account}
       <div {...stylex.props(styles.fields)}>
-        {account}
+        <input
+          aria-label="Note"
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={MAX_NOTE}
+          onChange={(event) => set({ note: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.currentTarget.blur();
+            }
+          }}
+          placeholder="Add a note"
+          value={draft.note}
+          {...stylex.props(styles.note)}
+        />
         <DateField onChange={(next) => set({ date: next })} value={date} />
       </div>
       <Keypad
@@ -90,14 +90,7 @@ const styles = stylex.create({
     gap: layout.spaceSmall,
     justifyContent: "center",
   },
-  fields: {
-    display: "flex",
-    gap: layout.spaceSmall,
-    justifyContent: {
-      ":has(> :only-child)": "center",
-      default: "space-between",
-    },
-  },
+  fields: { alignItems: "center", display: "flex", gap: layout.spaceSmall },
   header: {
     alignItems: "center",
     display: "flex",
@@ -113,9 +106,11 @@ const styles = stylex.create({
     borderStyle: "none",
     color: colors.foreground,
     fontSize: text.bodySize,
+    flexGrow: 1,
     minHeight: 44,
+    minWidth: 0,
     outlineStyle: "none",
-    textAlign: "center",
+    padding: 0,
   },
   page: {
     display: "flex",

@@ -8,6 +8,9 @@ import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import { edit, record, remove as removeRows } from "./ledger";
 
+/** How far back the entry form looks for the accounts someone uses. */
+const MAX_RECENT = 200;
+
 /** The most a search returns. */
 const MAX_FOUND = 100;
 
@@ -67,6 +70,30 @@ export const list = query({
   args: { month: v.string() },
   handler: async (ctx, { month }) =>
     await inMonth(ctx, await requireUserId(ctx), month),
+});
+
+/** What the newest entries typed by hand were for, and the account each used. */
+export const recent = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+    const rows = await ctx.db
+      .query("transactions")
+      .withIndex("by_user_date", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(MAX_RECENT);
+    return rows.flatMap((row) =>
+      "categoryId" in row && !row.recurring && !row.loanId
+        ? [
+            {
+              accountId: row.accountId,
+              categoryId: row.categoryId,
+              subcategoryId: row.subcategoryId,
+            },
+          ]
+        : []
+    );
+  },
 });
 
 /** Every transaction, oldest first, for the export. A transfer is two rows. */
