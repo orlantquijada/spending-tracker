@@ -51,3 +51,26 @@ Two agents can work side by side, one on each list. Each list goes in order.
 **Sign-in stays on Clerk's development instance.** Only family and friends use the app, so this is a decision, not a to-do. Real data is safe there, because it lives in Convex production. Clerk calls this setup less secure than production, and caps it at 100 users. Records belong to a Clerk user ID, so moving to a production instance later means rewriting `userId` on every record.
 
 **Android app for phones:** `bun run build:apk` builds it on the live database and prints the file's path. It signs with `~/.android/spending-tracker.jks` and its `.pass` file, which aren't in Git. Back up both, because phones only accept updates signed with that key.
+
+## Backups
+
+Once a day, Orlan's Mac saves the live database to `~/Backups/spending-tracker/<date>.zip`, outside the repo and readable only by Orlan. The free Convex plan allows this. The files hold people's spending, so never upload them.
+
+- **Schedule:** `launchd` runs [backup.sh](../scripts/backup.sh) every hour, at sign-in, and after sleep. It stops at once if today's copy exists.
+- **Clean-up:** the newest 90 copies stay. Old ones are deleted only after a new one passes its checks.
+- **Failures:** the Mac shows a warning when the newest copy is over 36 hours old. The reason is in `~/Library/Logs/spending-tracker-backup.log`. It uses the Convex sign-in on the Mac, so `bunx convex login` fixes an expired one.
+
+The job runs from the main checkout in `~/Work/spending-tracker`. To set it up:
+
+```sh
+cp scripts/com.spending-tracker.backup.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.spending-tracker.backup.plist
+```
+
+**To restore a copy:** this replaces everything in the database, so only Orlan decides to do it on production. First save what's there now, with `bunx convex export --deployment <name> --path before-restore.zip`. Then:
+
+```sh
+bunx convex import --deployment <name> --replace-all ~/Backups/spending-tracker/<date>.zip
+```
+
+`<name>` is `proper-toad-871` for production. To practice, use a new one from `app.ts database` in the `verify-app` skill, and delete it in the Convex dashboard afterward, because it holds real data. Copies hold only data. The code comes from Git, and `CLERK_JWT_ISSUER_DOMAIN` is set with `bunx convex env set`.

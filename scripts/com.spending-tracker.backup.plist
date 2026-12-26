@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The warning is here, not in backup.sh, so it still shows if that script is missing or stuck. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.spending-tracker.backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>"$HOME/Work/spending-tracker/scripts/backup.sh" &gt;&gt; "$HOME/Library/Logs/spending-tracker-backup.log" 2&gt;&amp;1
+[ -n "$(find "$HOME/Backups/spending-tracker" -name '????-??-??.zip' -mmin -2160)" ] ||
+  osascript -e 'display alert "Spending Tracker has no backup from the last 36 hours" message "It tries again every hour. The reason is in ~/Library/Logs/spending-tracker-backup.log." as critical giving up after 3000'</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <!-- Every hour. After sleep, launchd runs a missed one when the Mac wakes. -->
+  <key>StartCalendarInterval</key><dict><key>Minute</key><integer>0</integer></dict>
+</dict>
+</plist>
