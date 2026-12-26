@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { nextRepeat } from "./dates";
-import { lastStatement, loanDue, statementDue } from "./due";
+import { availableCredit, lastStatement, loanDue, statementDue } from "./due";
 
 test("statements close and fall due on real days in short months", () => {
   const monthEnd = { dueDay: 21, statementDay: 31 };
@@ -45,9 +45,12 @@ test("a statement counts payments, not other changes after it closed", () => {
   expect(statementDue(-430_000, since, { balance: 550_000 }).full).toBe(
     350_000
   );
-  // A refund of everything leaves nothing to pay.
-  const refund = [{ amount: 500_000, kind: "income" }];
-  expect(statementDue(0, refund, { minimum: 50_000 })).toEqual({
+  // A full refund, then a new ₱300 lunch. Lunch waits for the next statement.
+  const refunded = [
+    { amount: 500_000, kind: "income" },
+    { amount: -30_000, kind: "spending" },
+  ];
+  expect(statementDue(-30_000, refunded, { minimum: 50_000 })).toEqual({
     full: 0,
     minimum: 0,
   });
@@ -63,6 +66,15 @@ test("repeats keep their day after a short month", () => {
   const twoWeeks = { count: 2, unit: "week" } as const;
   expect(nextRepeat("2026-12-25", twoWeeks, "2026-12-25")).toBe("2027-01-08");
   expect(nextRepeat("2026-12-25", twoWeeks, "2026-12-01")).toBe("2026-12-25");
+});
+
+test("stopping an installment frees up its credit", () => {
+  const card = { balance: -300_000, limit: 5_000_000 };
+  const installment = { unbilled: 900_000 };
+  expect(availableCredit(card, [{ installment, nextDate: "2027-04-30" }])).toBe(
+    3_800_000
+  );
+  expect(availableCredit(card, [{ installment }])).toBe(4_700_000);
 });
 
 test("a loan with no due date is never due", () => {

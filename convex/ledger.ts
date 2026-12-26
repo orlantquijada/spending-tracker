@@ -22,36 +22,50 @@ interface Shared {
   note?: string;
 }
 
+interface Flow extends Shared {
+  accountId: Id<"accounts">;
+  categoryId: Id<"categories">;
+  kind: "income" | "spending";
+  subcategoryId?: Id<"categories">;
+}
+
 export type Entry =
-  | (Shared & {
-      accountId: Id<"accounts">;
-      categoryId: Id<"categories">;
-      kind: "income" | "spending";
-      subcategoryId?: Id<"categories">;
-    })
+  | Flow
   | (Shared & { from: Id<"accounts">; kind: "transfer"; to: Id<"accounts"> });
 
-/** Saves entries together, once. Returns false when a retry finds them already
- * saved. Only convex/recurring.ts passes `recurring`. */
+/** What made a spending or income entry. Set once, so edits can't change it. */
+type Source = Pick<
+  Extract<Transaction, { categoryId: unknown }>,
+  "loanId" | "recurring"
+>;
+
+/** Saves an entry once, with any interest paid alongside it. Returns false when
+ * a retry finds it already saved. */
 export async function record(
   ctx: MutationCtx,
   userId: string,
   requestId: string,
-  entries: Entry[],
-  recurring?: { dueDate: string; id: Id<"recurring"> }
+  entries: [entry: Entry, interest?: Flow],
+  source: Source = {}
 ) {
   if ((await findSaved(ctx, userId, requestId)).length > 0) {
     return false;
   }
-  await Promise.all(entries.map((entry) => check(ctx, userId, entry)));
-  await inOrder(entries.flatMap(toRows), (row) =>
+  await Promise.all([
+    ...entries.map((entry) => entry && check(ctx, userId, entry)),
+    source.loanId && getOwned(ctx, userId, source.loanId),
+    source.recurring && getOwned(ctx, userId, source.recurring.id),
+  ]);
+  const rows = entries.flatMap((entry) => (entry ? toRows(entry) : []));
+  await inOrder(rows, (row) =>
     insert(ctx, {
       ...row,
-      ...(row.kind !== "transfer" && { recurring }),
+      ...(row.kind !== "transfer" && source),
       requestId,
       userId,
     })
   );
+  await checkLoans(ctx, rows);
   return true;
 }
 
@@ -65,7 +79,7 @@ export async function adjust(
   note?: string
 ) {
   const account = await getOwned(ctx, userId, accountId);
-  if (!Number.isSafeInteger(balance)) {
+  if (!Number.isSafeInteger(balance) || account.type === "loan") {
     throw new ConvexError("Enter a valid amount");
   }
   if ((await findSaved(ctx, userId, requestId)).length > 0) {
@@ -83,7 +97,7 @@ export async function adjust(
   });
 }
 
-/** Changes an entry's details. Its kind and recurring item stay the same. */
+/** Changes an entry's details. Its kind and source stay the same. */
 export async function edit(
   ctx: MutationCtx,
   userId: string,
@@ -100,7 +114,8 @@ export async function edit(
   const sides = saved
     .filter(({ kind }) => kind === "transfer")
     .sort((a, b) => a.amount - b.amount);
-  await inOrder(toRows(entry), async (next, i) => {
+  const rows = toRows(entry);
+  await inOrder(rows, async (next, i) => {
     const old = row.kind === "transfer" ? sides[i] : row;
     const moved =
       old.accountId !== next.accountId ||
@@ -114,6 +129,10 @@ export async function edit(
       await shift(ctx, { ...old, ...next }, next.amount);
     }
   });
+  await checkLoans(ctx, [...sides, row, ...rows]);
+  if ("recurring" in row && row.recurring) {
+    await rebill(ctx, row.recurring.id, entry.amount - Math.abs(row.amount));
+  }
 }
 
 /** Deletes a transaction. A transfer takes its other side with it, and any
@@ -132,6 +151,79 @@ export async function remove(
     await ctx.db.delete(old._id);
     await shift(ctx, old, -old.amount);
   });
+  await checkLoans(ctx, rows);
+}
+
+type Installment = NonNullable<Doc<"recurring">["installment"]>;
+
+/** An installment after `amount` more is billed, using up some payments. It
+ * ends when nothing is left to bill. */
+export function bill(
+  { count, left, unbilled }: Installment,
+  amount: number,
+  payments: number
+): Installment {
+  const rest = unbilled - amount;
+  if (rest < 0) {
+    throw new ConvexError("That's more than what's left to pay");
+  }
+  return {
+    count,
+    left: rest === 0 ? 0 : Math.max(1, left - payments),
+    unbilled: rest,
+  };
+}
+
+// An installment's total is fixed, so what one payment gains, the rest lose.
+async function rebill(ctx: MutationCtx, id: Id<"recurring">, change: number) {
+  const item = await ctx.db.get(id);
+  if (!(item?.nextDate && item.installment)) {
+    return;
+  }
+  const installment = bill(item.installment, change, 0);
+  await ctx.db.patch(id, {
+    installment,
+    nextDate: installment.left === 0 ? undefined : item.nextDate,
+  });
+}
+
+// A loan is one transfer, then repayments and write-offs of up to that much.
+// Without this, what's owed, the original amount, and due dates go wrong.
+async function checkLoans(
+  ctx: MutationCtx,
+  changed: { accountId: Id<"accounts"> }[]
+) {
+  const ids = new Set(changed.map(({ accountId }) => accountId));
+  await Promise.all(
+    [...ids].map(async (id) => {
+      const loan = await ctx.db.get(id);
+      const rows =
+        loan?.type === "loan"
+          ? await ctx.db
+              .query("transactions")
+              .withIndex("by_account_date", (q) => q.eq("accountId", id))
+              .collect()
+          : [];
+      if (loan?.type !== "loan" || rows.length === 0) {
+        return;
+      }
+      const sign = loan.direction === "lent" ? 1 : -1;
+      const [first, ...rest] = rows.map(({ amount }) => amount * sign);
+      const scheduled = loan.schedule.reduce(
+        (sum, { amount }) => sum + amount,
+        0
+      );
+      if (rest.some((amount) => amount > 0)) {
+        throw new ConvexError("A loan starts with one transfer");
+      }
+      if (loan.balance * sign < 0) {
+        throw new ConvexError("That's more than what's owed");
+      }
+      if (scheduled > 0 && scheduled !== first) {
+        throw new ConvexError("The schedule must add up to the loan");
+      }
+    })
+  );
 }
 
 // Changes a balance by `delta` at a row's place in its account's history. A

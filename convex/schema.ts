@@ -28,7 +28,7 @@ const transaction = {
   date: v.string(),
   note: v.optional(v.string()),
   // Made by the client, so a retried save finds the first one. Rows saved
-  // together share it: both sides of a transfer, and a loan payment's interest.
+  // together share it: both sides of a transfer, and any interest with it.
   requestId: v.string(),
   userId: v.string(),
 };
@@ -69,8 +69,8 @@ export default defineSchema({
         direction: v.union(v.literal("lent"), v.literal("borrowed")),
         note: v.optional(v.string()),
         person: v.string(),
-        // What's due when. Adds up to the amount lent, or is empty when there's
-        // no due date.
+        // What's due when. Adds up to the first transfer, or is empty when
+        // there's no due date.
         schedule: v.array(v.object({ amount: v.number(), date: v.string() })),
         type: v.literal("loan"),
       })
@@ -129,6 +129,8 @@ export default defineSchema({
         // Always a top-level category.
         categoryId: v.id("categories"),
         kind: flow,
+        // On interest, the loan it's for. Its account is where it was paid.
+        loanId: v.optional(v.id("accounts")),
         // The recurring item that made it, and the date it was due.
         recurring: v.optional(
           v.object({ dueDate: v.string(), id: v.id("recurring") })
@@ -154,6 +156,7 @@ export default defineSchema({
     .index("by_account_date", ["accountId", "date"])
     .index("by_account_kind_date", ["accountId", "kind", "date"])
     .index("by_category_date", ["categoryId", "date"])
+    .index("by_loan", ["loanId", "date"])
     .index("by_recurring", ["recurring.id", "recurring.dueDate"])
     .index("by_user_request", ["userId", "requestId"])
     .searchIndex("search_note", {

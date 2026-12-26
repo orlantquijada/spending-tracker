@@ -3,7 +3,7 @@ import { nextRepeat, today } from "../shared/dates";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { getOwned } from "./auth";
-import { record } from "./ledger";
+import { bill, record } from "./ledger";
 
 // An item's nextDate moves in the same mutation that posts or skips it, so a
 // date is handled once however often this runs.
@@ -44,9 +44,7 @@ export async function handleDate(
   }
   let { installment } = item;
   if (payment) {
-    if (installment && payment.amount > installment.unbilled) {
-      throw new ConvexError("That's more than what's left to pay");
-    }
+    const billed = installment && bill(installment, payment.amount, 1);
     const { categoryId, name, subcategoryId } = item;
     const { kind } = await getOwned(ctx, userId, categoryId);
     const saved = await record(
@@ -54,20 +52,14 @@ export async function handleDate(
       userId,
       `${id}:${dueDate}`,
       [{ ...payment, categoryId, kind, note: name, subcategoryId }],
-      { dueDate, id }
+      { recurring: { dueDate, id } }
     );
-    if (saved && installment) {
-      installment = {
-        ...installment,
-        left: installment.left - 1,
-        unbilled: installment.unbilled - payment.amount,
-      };
-    }
+    installment = saved ? billed : installment;
   }
   await ctx.db.patch(id, {
     installment,
     nextDate:
-      installment?.unbilled === 0
+      installment?.left === 0
         ? undefined
         : nextRepeat(item.startDate, item.every, dueDate),
   });
