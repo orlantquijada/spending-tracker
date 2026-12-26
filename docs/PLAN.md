@@ -29,7 +29,7 @@ Two agents can work side by side, one on each list. Each list goes in order.
 
 **Seeing and planning**
 
-- [ ] CSV export
+- [x] CSV export
 - [ ] Calendar and stats
 - [ ] Budgets
 - [ ] Saving goals

@@ -1,3 +1,4 @@
+import { paginationOptsValidator } from "convex/server";
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { isDate } from "../shared/dates";
@@ -66,6 +67,18 @@ export const list = query({
   args: { month: v.string() },
   handler: async (ctx, { month }) =>
     await inMonth(ctx, await requireUserId(ctx), month),
+});
+
+/** Every transaction, oldest first, for the export. A transfer is two rows. */
+export const page = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await requireUserId(ctx);
+    return await ctx.db
+      .query("transactions")
+      .withIndex("by_user_date", (q) => q.eq("userId", userId))
+      .paginate(paginationOpts);
+  },
 });
 
 /** The newest transactions in any month whose note, category, or account
