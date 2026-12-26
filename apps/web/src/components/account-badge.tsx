@@ -1,10 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
-import { Banknote, CreditCard, Landmark } from "lucide-react";
+import { Banknote, ChartPie, CreditCard, Landmark } from "lucide-react";
 import { colors } from "@/styles/tokens.stylex";
 
-const icons = { credit: CreditCard, debit: Landmark } as const;
+const icons = {
+  budgets: ChartPie,
+  credit: CreditCard,
+  debit: Landmark,
+} as const;
 
-/** An account's icon. Neutral, because color means a category. */
+/** An account's icon, or the budgets' one. Neutral, because color means a
+ * category. */
 export function AccountBadge({
   size = 40,
   type,

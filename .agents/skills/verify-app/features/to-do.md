@@ -7,6 +7,7 @@ Lists what waits for the person, soonest first. The tab shows how many.
 - See each card with a statement left to pay, from the day it closes. Late ones are red.
 - Pay the full statement, the minimum, or another amount.
 - Enter a new card's first statement.
+- See budgets that are over or almost used up, and open them.
 
 ## How to get to it
 
@@ -19,6 +20,7 @@ Lists what waits for the person, soonest first. The tab shows how many.
 - **Pay the minimum.** Choose the card, then `Minimum ₱500`, then `Save`. The card stays, with ₱7,500 and no minimum.
 - **Pay the rest.** Choose it again. The amount starts at ₱7,500. After `Save`, the row leaves and the tab's number goes down.
 - **A late card.** For a due day that just passed, the row says `Was due` in red.
+- **A budget.** Spend nine tenths of a [budget](budgets.md). A row says `₱500 left of ₱13,000. Ends Dec 31`. Go over it, and the row turns red and says `over`. Choose it to open the budget.
 - **Saved data.** `query todo:list '{"today":"2026-12-27"}'` returns the rows, in centavos.
 
 ## Gotchas

@@ -1,0 +1,87 @@
+import * as stylex from "@stylexjs/stylex";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { BudgetRow } from "@/components/budget-row";
+import { Page } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { IconLink } from "@/components/ui/icon-button";
+import { List } from "@/components/ui/list";
+import { Text } from "@/components/ui/text";
+import { useBudgets } from "@/lib/use-budgets";
+import { useToday } from "@/lib/use-today";
+import { budgetState, formatPeriod, groupBudgets } from "@/shared/budgets";
+import { formatPeso } from "@/shared/format";
+import { layout } from "@/styles/tokens.stylex";
+
+export const Route = createFileRoute("/budgets/")({ component: Budgets });
+
+function Budgets() {
+  const navigate = useNavigate();
+  const today = useToday();
+  const budgets = useBudgets();
+  return (
+    <Page
+      actions={
+        <IconLink icon={Plus} label="Add budget" size="lg" to="/budgets/new" />
+      }
+      title="Budgets"
+    >
+      {groupBudgets(budgets ?? []).map((group) => (
+        <section key={group.key} {...stylex.props(styles.group)}>
+          <div {...stylex.props(styles.title)}>
+            <Text as="h2" tone="muted" variant="label">
+              {formatPeriod(group, today)}
+            </Text>
+            {group.budgets.length > 1 ? (
+              <Text numeric tone="muted" variant="small">
+                {budgetState(group).text} of {formatPeso(group.amount)}
+              </Text>
+            ) : null}
+          </div>
+          <List>
+            {group.budgets.map((budget) => (
+              <BudgetRow
+                budget={budget}
+                key={budget._id}
+                onClick={() =>
+                  navigate({ params: { id: budget._id }, to: "/budgets/$id" })
+                }
+              />
+            ))}
+          </List>
+        </section>
+      ))}
+      {budgets?.length === 0 ? (
+        <div {...stylex.props(styles.empty)}>
+          <Text as="p" tone="muted" variant="small">
+            Set a limit for a category, and see what's left of it as you spend.
+          </Text>
+          <Button onClick={() => navigate({ to: "/budgets/new" })}>
+            Add budget
+          </Button>
+        </div>
+      ) : null}
+    </Page>
+  );
+}
+
+const styles = stylex.create({
+  empty: {
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    gap: layout.spaceMedium,
+    paddingBlock: layout.spaceLarge,
+    textAlign: "center",
+  },
+  group: {
+    display: "flex",
+    flexDirection: "column",
+    gap: layout.spaceSmall,
+  },
+  title: {
+    display: "flex",
+    gap: layout.spaceSmall,
+    justifyContent: "space-between",
+  },
+});

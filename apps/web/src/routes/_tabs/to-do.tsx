@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Repeat } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
+import { CategoryBadge } from "@/components/category-tile";
 import { IconLink } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
@@ -50,7 +51,7 @@ function ToDo() {
       {rows?.length === 0 ? (
         <div {...stylex.props(styles.empty)}>
           <Text as="p" tone="muted" variant="small">
-            Nothing to do. Card payments show here when they're due.
+            Nothing to do. Cards to pay and budgets running out show here.
           </Text>
         </div>
       ) : null}
@@ -62,6 +63,10 @@ function ToDo() {
 function useOpen() {
   const navigate = useNavigate();
   return (row: TodoRow) => {
+    if (row.type === "budget") {
+      navigate({ params: { id: row.budgetId }, to: "/budgets/$id" });
+      return;
+    }
     const id = row.accountId;
     if (row.ask) {
       navigate({ params: { id }, to: "/accounts/$id" });
@@ -72,7 +77,11 @@ function useOpen() {
 }
 
 function Badge({ row }: { row: TodoRow }) {
-  return <AccountBadge type={row.type === "card" ? "credit" : ""} />;
+  return row.type === "budget" ? (
+    <CategoryBadge category={row} />
+  ) : (
+    <AccountBadge type="credit" />
+  );
 }
 
 const styles = stylex.create({
