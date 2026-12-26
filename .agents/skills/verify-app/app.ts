@@ -13,6 +13,7 @@ import path from "node:path";
 import { $ } from "bun";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
+import { loadSample } from "./sample.ts";
 import { env, ROOT, testUser } from "./session.ts";
 
 const HELP = `Runs Spending Tracker signed in as a test user. Run it from any checkout.
@@ -21,6 +22,7 @@ const HELP = `Runs Spending Tracker signed in as a test user. Run it from any ch
   up                    Start the web app, and print its address
   android <serial>      Start Metro, and connect an emulator to it. Needs \`up\`
   doctor                Check that this run is safe and ready to drive
+  sample                Fill an empty test user with the household in sample.md
   query <name> [args]   Read what's saved, such as: query categories:list
   down                  Stop what this checkout started. Keeps .verify/evidence
 
@@ -59,6 +61,12 @@ function alive({ pid }: Running) {
   }
 }
 
+async function answers(server: Running, page: string) {
+  const signal = AbortSignal.timeout(5000);
+  const response = await fetch(address(server) + page, { signal }).catch(() => null);
+  return response?.ok ?? false;
+}
+
 function running() {
   const state = load();
   return state && alive(state.web) ? state : fail("Not running. Run: up");
@@ -91,8 +99,7 @@ async function start(
   child.unref();
   const server = { pid: child.pid as number, port };
   for (let tries = 0; tries < 120 && alive(server); tries += 1) {
-    const response = await fetch(address(server) + ready).catch(() => null);
-    if (response?.ok) {
+    if (await answers(server, ready)) {
       return server;
     }
     await Bun.sleep(500);
@@ -101,9 +108,9 @@ async function start(
   return fail(`${name} didn't start. Last lines of ${log}:\n${readFileSync(log, "utf8").slice(-1500)}`);
 }
 
-function stop(server?: Running) {
+function stop(server?: Running, signal: NodeJS.Signals = "SIGTERM") {
   if (server && alive(server)) {
-    process.kill(-server.pid);
+    process.kill(-server.pid, signal);
   }
 }
 
@@ -161,6 +168,8 @@ async function up() {
   if (old && alive(old.web)) {
     return console.log(`Already running: ${address(old.web)}`);
   }
+  // It would ask the old address for its token.
+  stop(old?.metro);
   await copyEnv();
   mkdirSync(path.join(DIR, "evidence"), { recursive: true });
   const port = freePort();
@@ -181,7 +190,9 @@ async function android(serial?: string) {
     fail("Which emulator? Run: adb devices");
   }
   const state = running();
-  if (!(state.metro && alive(state.metro))) {
+  if (!(state.metro && (await answers(state.metro, "/status")))) {
+    // One that hangs ignores a polite stop, and keeps its memory.
+    stop(state.metro, "SIGKILL");
     const port = freePort();
     const metro = await start(
       "metro",
@@ -209,9 +220,10 @@ async function android(serial?: string) {
   } else if (!(await $`${adb} -s ${serial} shell pm path ${APP_ID}`.nothrow().text())) {
     fail(`The app isn't installed, and there's no ${APK}. SKILL.md says how to build it.`);
   }
-  const url = encodeURIComponent(address(metro));
+  // The last two keep the developer menu and its floating button off the screen.
+  const query = `url=${encodeURIComponent(address(metro))}&disableAutoLaunch=1&disableFab=1`;
   console.log(`Ready. Open it with:
-  agent-device open ${APP_ID} "exp+spending-tracker://expo-development-client/?url=${url}"`);
+  agent-device open ${APP_ID} "exp+spending-tracker://expo-development-client/?${query}"`);
 }
 
 async function client(state: State) {
@@ -228,14 +240,26 @@ async function client(state: State) {
 const read = async (state: State, name: string, args = "{}") =>
   (await client(state)).query(makeFunctionReference<"query">(name), JSON.parse(args));
 
-async function doctor() {
-  const state = running();
+function checkDatabase() {
   const deployment = env(".env.local", "CONVEX_DEPLOYMENT");
   const url = env("apps/web/.env.local", "VITE_CONVEX_URL");
   const [kind, name] = deployment.split(":");
   if (kind !== "dev" || !url.includes(`//${name}.`)) {
     fail(`Not the development database: ${deployment}, ${url}`);
   }
+  return deployment;
+}
+
+async function sample() {
+  const state = running();
+  checkDatabase();
+  await loadSample(await client(state)).catch((error) => fail(String(error)));
+  console.log(`${state.user} now has the household in sample.md`);
+}
+
+async function doctor() {
+  const state = running();
+  const deployment = checkDatabase();
   if (!(await fetch(address(state.web))).ok) {
     fail(`The web app isn't answering. See ${DIR}/web.log`);
   }
@@ -271,6 +295,9 @@ switch (command) {
     break;
   case "doctor":
     await doctor();
+    break;
+  case "sample":
+    await sample();
     break;
   case "query":
     console.log(JSON.stringify(await read(running(), args[0], args[1]), null, 2));

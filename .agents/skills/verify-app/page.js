@@ -112,16 +112,21 @@ window.ui = {
   /** Opens a screen by its address, without reloading the page. */
   open: (path) => history.pushState({}, "", path),
 
-  /** Waits for text, then returns everything on the screen as text. */
+  /** Waits for text and for the screen to stop changing, then returns all of it. */
   async see(text) {
     const end = Date.now() + TIMEOUT;
-    while (!screen().includes(text)) {
-      if (Date.now() > end) {
-        fail(`"${text}" never showed. The screen says: ${screen()}`);
+    let last;
+    for (;;) {
+      const now = screen();
+      if (now === last && now.includes(text)) {
+        return now;
       }
-      await wait(50);
+      if (Date.now() > end) {
+        fail(`"${text}" never showed. The screen says: ${now}`);
+      }
+      last = now;
+      await wait(200);
     }
-    return screen();
   },
 
   /** Taps controls in order, each by its name. */
