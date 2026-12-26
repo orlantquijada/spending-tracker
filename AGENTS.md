@@ -25,7 +25,16 @@ Orlan is hands-off here. A handful of people use the app.
 - Android only: no `.ios.tsx` files. iPhone users get the web app.
 - Web is one phone-width column. No desktop layout.
 - Copy Spending Tracker's layout and flow, never its name, icons, or artwork.
-- Tautological tests are harmful. Test money math and ownership.
+
+## Tests
+
+Tautological tests are banned. Keep a test only if it fails on a realistic bug that no other test catches.
+
+- Test money math, ownership, dates, and retries.
+- Don't test config, constants, types, libraries, or mocks, or that a screen renders.
+- Don't work out the expected answer the way the code does. Write it by hand, or use a simpler model.
+- Before you add a test, break the code and check that only the new test fails. If another test already fails, don't add it.
+- Prefer one more line in an existing test to a new test.
 
 ## Reviewing money changes
 

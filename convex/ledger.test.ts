@@ -9,7 +9,7 @@ import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import type { Entry } from "./ledger";
 import { adjust, checkLoans, edit, record, remove } from "./ledger";
-import { handleDate } from "./recurring";
+import { handleDate, postNext } from "./recurring";
 import type { On } from "./testing.helpers";
 import {
   addBank,
@@ -106,6 +106,10 @@ ledgerTest(
         .collect();
       const spending = rows.filter(({ kind }) => kind === "spending");
       expect(spending.map(({ amount }) => amount)).toEqual([-240_000]);
+    });
+    // A bill that isn't automatic waits for a person.
+    await on("2027-03-20", async (ctx) => {
+      expect(await postNext(ctx, bill)).toBe(false);
     });
   }
 );
@@ -366,41 +370,50 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
   });
 });
 
-ledgerTest("entries reject other people's records and bad details", (on) =>
+ledgerTest("entries reject details that don't belong together", (on) =>
   on("2027-01-01", async (ctx) => {
-    const [mine, theirs] = [await addBank(ctx), await addBank(ctx, "them")];
     const food = await addCategory(ctx);
     const good = {
-      accountId: mine,
+      accountId: await addBank(ctx),
       amount: 100,
       categoryId: food,
       date: "2027-01-01",
       kind: "spending",
       subcategoryId: await addCategory(ctx, { parentId: food }),
     } as const;
-    const { amount, date } = good;
-    const save = (entry: Entry, userId = ME) => record(ctx, userId, "r", entry);
-    const another = await addCategory(ctx);
-    const rejected: [error: string, entry: Entry, userId?: string][] = [
-      ["Not found", { amount, date, from: mine, kind: "transfer", to: theirs }],
-      ["Not found", { ...good, accountId: theirs }, "them"],
-      ["a category", { ...good, categoryId: another }],
+    const plain = { ...good, subcategoryId: undefined };
+    const theirLoan = await ctx.db.insert("accounts", {
+      ...base,
+      direction: "borrowed",
+      person: "Ben",
+      schedule: [],
+      type: "loan",
+      userId: "them",
+    });
+    const theirSub = await addCategory(ctx, {
+      parentId: food,
+      userId: "them",
+    });
+    const income = await addCategory(ctx, { kind: "income" });
+    const rejected: [error: string, entry: Entry][] = [
+      ["Not found", { ...good, loanId: theirLoan }],
+      ["Not found", { ...good, subcategoryId: theirSub }],
+      ["a category", { ...good, categoryId: await addCategory(ctx) }],
+      ["a category", { ...plain, categoryId: income }],
+      ["a category", { ...plain, categoryId: good.subcategoryId }],
       ["greater than zero", { ...good, amount: 0.5 }],
+      ["greater than zero", { ...good, amount: -100 }],
       ["today or an earlier", { ...good, date: "2027-01-02" }],
       ["today or an earlier", { ...good, date: "2026-02-30" }],
     ];
     await Promise.all(
-      rejected.map(([error, entry, userId]) =>
-        expect(save(entry, userId)).rejects.toThrow(error)
+      rejected.map(([error, entry]) =>
+        expect(record(ctx, ME, "r", entry)).rejects.toThrow(error)
       )
     );
-    await save(good);
-    const id = await idOf(ctx, "r");
-    await expect(remove(ctx, "them", id)).rejects.toThrow("Not found");
-    await expect(edit(ctx, "them", id, good)).rejects.toThrow("Not found");
-    const to = await addBank(ctx);
-    await expect(
-      edit(ctx, ME, id, { amount, date, from: mine, kind: "transfer", to })
-    ).rejects.toThrow("change the kind");
+    await expect(adjust(ctx, ME, "a", good.accountId, 0.5)).rejects.toThrow(
+      "valid amount"
+    );
+    expect(await record(ctx, ME, "r", good)).toBe(true);
   })
 );

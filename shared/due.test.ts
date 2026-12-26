@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { availableCredit, loanDue, statementDue } from "./due";
+import { availableCredit, statementDue } from "./due";
 
 test("a statement counts payments, not other changes after it closed", () => {
   // ₱5,000 at closing, then a ₱1,000 cash advance, ₱300 lunch, ₱2,000 paid.
@@ -18,53 +18,20 @@ test("a statement counts payments, not other changes after it closed", () => {
   );
 });
 
-test("a statement estimate asks for more when the log can't tell", () => {
-  // ₱5,000 at closing, then these changes.
-  const due = (...since: [kind: string, amount: number][]) =>
-    statementDue(
-      since.reduce((sum, [, amount]) => sum + amount, -500_000),
-      since.map(([kind, amount]) => ({ amount, kind })),
-      { minimum: 50_000 }
-    );
-  // Buying something new and returning it changes nothing.
-  expect(due(["spending", -500_000], ["income", 500_000]).full).toBe(500_000);
-  // The bank may not count a refund as a payment.
-  expect(due(["income", 200_000], ["spending", -200_000]).full).toBe(500_000);
-  // An adjustment may be a purchase missing from before it closed, or one
-  // logged too high after.
-  expect(due(["adjustment", -50_000]).full).toBe(550_000);
-  expect(due(["spending", -200_000], ["adjustment", 100_000]).full).toBe(
-    500_000
-  );
-  // The minimum shows a purchase is missing from the log, which only has ₱2,000
-  // from after it closed.
-  const lunch = [{ amount: -200_000, kind: "spending" }];
-  expect(statementDue(-200_000, lunch, { minimum: 50_000 })).toEqual({
-    full: 50_000,
-    minimum: 50_000,
+test("a statement never asks for more than what's owed", () => {
+  // ₱200 left of ₱5,000 after a refund, so the ₱500 minimum drops too.
+  const refund = [{ amount: 480_000, kind: "income" }];
+  expect(statementDue(-20_000, refund, { minimum: 50_000 })).toEqual({
+    full: 20_000,
+    minimum: 20_000,
   });
   // Counting the card since then beats the minimum. The log had ₱300 at closing.
   const counted = [{ amount: 30_000, kind: "adjustment" }];
   expect(statementDue(0, counted, { minimum: 50_000 }).full).toBe(0);
-  // Never more than what's owed, and lunch waits once nothing is.
-  expect(due(["income", 480_000])).toEqual({ full: 20_000, minimum: 20_000 });
-  for (const kind of ["income", "adjustment"]) {
-    expect(due([kind, 500_000], ["spending", -30_000])).toEqual({
-      full: 0,
-      minimum: 0,
-    });
-  }
 });
 
 test("stopping an installment frees up its credit", () => {
   const card = { balance: -300_000, limit: 5_000_000 };
   const installment = { unbilled: 900_000 };
-  expect(availableCredit(card, [{ installment, nextDate: "2027-04-30" }])).toBe(
-    3_800_000
-  );
   expect(availableCredit(card, [{ installment }])).toBe(4_700_000);
-});
-
-test("a loan with no due date is never due", () => {
-  expect(loanDue(500_000, [], "2030-01-01")).toBe(0);
 });

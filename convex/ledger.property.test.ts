@@ -51,7 +51,8 @@ test("balances match a plain replay of everything saved", async () => {
   const THEM = "them";
   const details = fields({
     ago: small(4),
-    amount: small(1000, 1),
+    // Few amounts, so some edits change only the date or the account.
+    amount: small(3, 1),
     category: constantFrom(ME, ME, ME, ME, THEM),
     from: small(3),
     kind: constantFrom("income", "spending", "transfer", "transfer"),

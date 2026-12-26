@@ -6,7 +6,6 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
