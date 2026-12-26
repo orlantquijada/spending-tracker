@@ -41,6 +41,18 @@ function RootStack() {
       >
         <Stack.Protected guard={!!isSignedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="accounts/new"
+            options={{ title: "New account" }}
+          />
+          <Stack.Screen
+            name="accounts/[id]/index"
+            options={{ title: "Account" }}
+          />
+          <Stack.Screen
+            name="accounts/[id]/edit"
+            options={{ title: "Edit account" }}
+          />
           <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
           <Stack.Screen
             name="settings/categories/index"

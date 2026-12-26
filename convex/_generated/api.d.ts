@@ -8,10 +8,12 @@
  * @module
  */
 
+import type * as accounts from "../accounts.js";
 import type * as auth from "../auth.js";
 import type * as categories from "../categories.js";
 import type * as env from "../env.js";
 import type * as ledger from "../ledger.js";
+import type * as names from "../names.js";
 import type * as recurring from "../recurring.js";
 import type * as session from "../session.js";
 
@@ -22,10 +24,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accounts: typeof accounts;
   auth: typeof auth;
   categories: typeof categories;
   env: typeof env;
   ledger: typeof ledger;
+  names: typeof names;
   recurring: typeof recurring;
   session: typeof session;
 }>;

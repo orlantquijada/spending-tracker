@@ -1,9 +1,10 @@
 import { ConvexError, v } from "convex/values";
-import { COLOR_COUNT, ICONS, MAX_NAME, STARTERS } from "../shared/categories";
+import { COLOR_COUNT, ICONS, STARTERS } from "../shared/categories";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
+import { cleanName } from "./names";
 
 const look = { color: v.number(), icon: v.optional(v.string()) };
 
@@ -127,10 +128,7 @@ async function checkName(
     name,
   }: Pick<Doc<"categories">, "kind" | "name" | "parentId">
 ) {
-  const trimmed = name.trim();
-  if (!trimmed || trimmed.length > MAX_NAME) {
-    throw new ConvexError(`Enter a name of up to ${MAX_NAME} characters`);
-  }
+  const trimmed = cleanName(name);
   const existing = (await all(ctx, userId)).find(
     (other) =>
       other.kind === kind &&

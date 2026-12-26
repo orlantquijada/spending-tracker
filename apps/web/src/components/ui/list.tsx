@@ -39,15 +39,22 @@ export function PlainRow({ children }: { children: ReactNode }) {
 export function RowText({
   detail,
   title,
+  wrap = false,
 }: {
   detail?: ReactNode;
   title: ReactNode;
+  /** Gives the detail a second line, for notes. */
+  wrap?: boolean;
 }) {
   return (
     <span {...stylex.props(styles.text)}>
       <span {...stylex.props(styles.line)}>{title}</span>
       {detail ? (
-        <span {...stylex.props(styles.line, styles.detail)}>{detail}</span>
+        <span
+          {...stylex.props(styles.line, styles.detail, wrap && styles.wrap)}
+        >
+          {detail}
+        </span>
       ) : null}
     </span>
   );
@@ -105,5 +112,11 @@ const styles = stylex.create({
     flexDirection: "column",
     flexGrow: 1,
     minWidth: 0,
+  },
+  wrap: {
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    whiteSpace: "normal",
   },
 });
