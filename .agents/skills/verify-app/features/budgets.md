@@ -27,5 +27,4 @@ Sets a spending limit for a category or sub-category, and shows what's left.
 
 ## Gotchas
 
-- On Android, the dev build's floating gear covers `Add budget`. Open its menu, scroll down, and choose `Tools button` to hide it.
 - A sub-category's budget reads `Food: Lunch`.

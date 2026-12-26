@@ -31,4 +31,3 @@ Moves money between two accounts. Paying a card is a transfer to it, so it never
 - `Save` is disabled until both accounts are chosen and the amount is above ₱0.
 - The quick amounts show only on a new payment, because a saved one already changed the balance.
 - On Android, opening `spending-tracker://transfer` while a transfer is open keeps the old form. Close it first.
-- Metro can keep serving an old copy of a file in `shared/`. Run `down`, then start again.

@@ -28,4 +28,3 @@ Logs what someone spent or earned, and fixes it later.
 - `Save` is disabled until the amount is above ₱0 and there's an account.
 - An entry dated before the account's last balance correction doesn't change today's balance.
 - Balance corrections in the history don't open.
-- On Android, the developer `Tools` button can cover `Delete`. Turn it off in the developer menu.

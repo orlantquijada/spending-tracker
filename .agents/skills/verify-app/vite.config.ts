@@ -40,6 +40,9 @@ export default (env: ConfigEnv) => {
       });
     },
     name: "verify-app",
+    transformIndexHtml: () => [
+      { attrs: { src: `/@fs${import.meta.dirname}/page.js`, type: "module" }, tag: "script" },
+    ],
   });
   return config;
 };
