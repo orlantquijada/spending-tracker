@@ -34,7 +34,7 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 |---|---|---|
 | Clerk | Google sign-in | "Spending Tracker" app, development instance |
 | Convex | Database and server functions | `spending-tracker` project: dev is `hearty-robin-360`, production is `proper-toad-871` |
-| Cloudflare Pages | Hosts the web app | `spending-tracker` project |
+| Cloudflare Pages | Hosts the web app | `spending-tracker` project, live at <https://spending-tracker-aet.pages.dev> |
 
 **On a new machine:** run `bun run dev:backend` to pick the existing Convex project. Then create `apps/web/.env.local` and `apps/mobile/.env.local` from [.env.example](../.env.example). The Clerk publishable key is public, and neither app uses its secret key.
 
