@@ -14,7 +14,7 @@ Orlan is hands-off here. A handful of people use the app.
 ## Where code goes
 
 - `shared/`: money math, dates, form logic, and design tokens. No React Native, DOM, or Convex server imports.
-- `convex/`: every record has a `userId` from `requireUserId`. Check that referenced records belong to the same user before writing. Never accept a user ID from a client.
+- `convex/`: every record has a `userId` from `requireUserId`. Check that referenced records belong to the same user before writing. Never accept a user ID from a client. Only `convex/ledger.ts` writes transactions and balances. The other rules are in [docs/SCHEMA.md](docs/SCHEMA.md).
 - `apps/mobile` and `apps/web`: separate UI. Matching components use the same file name in both, such as `keypad.tsx`.
 - Finish a feature on web and Android before you start the next one, and check it off in the plan.
 

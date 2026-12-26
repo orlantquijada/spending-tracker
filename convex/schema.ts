@@ -1,4 +1,158 @@
-import { defineSchema } from "convex/server";
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
 
-// Tables land with docs/SCHEMA.md. Every table needs a userId; see AGENTS.md.
-export default defineSchema({});
+// Money is whole centavos. Dates are "YYYY-MM-DD" in Manila time.
+// docs/SCHEMA.md explains each table and the rules the server keeps true.
+
+// How often something repeats, counted from its start date.
+const every = v.object({
+  count: v.number(),
+  unit: v.union(v.literal("day"), v.literal("week"), v.literal("month")),
+});
+
+const flow = v.union(v.literal("spending"), v.literal("income"));
+
+const account = {
+  archived: v.boolean(),
+  // Always the sum of the account's transactions; only convex/ledger.ts writes
+  // it. Negative when you owe, as on cards and borrowed loans.
+  balance: v.number(),
+  name: v.string(),
+  userId: v.string(),
+};
+
+const transaction = {
+  accountId: v.id("accounts"),
+  // What it did to the account: negative is money out.
+  amount: v.number(),
+  date: v.string(),
+  note: v.optional(v.string()),
+  // Made by the client, so a retried save finds the first one. Both sides of
+  // a transfer share it.
+  requestId: v.string(),
+  userId: v.string(),
+};
+
+export default defineSchema({
+  // Anything that holds or owes money.
+  accounts: defineTable(
+    v.union(
+      v.object({
+        ...account,
+        type: v.union(v.literal("cash"), v.literal("debit")),
+      }),
+      v.object({
+        ...account,
+        // Days 1–31; short months use their last day.
+        dueDay: v.number(),
+        limit: v.number(),
+        // The bank's figures for the statement that closed on closedOn. Ignored
+        // once a newer one closes.
+        statement: v.optional(
+          v.object({
+            balance: v.optional(v.number()),
+            closedOn: v.string(),
+            minimum: v.optional(v.number()),
+          })
+        ),
+        statementDay: v.number(),
+        type: v.literal("credit"),
+      }),
+      v.object({
+        ...account,
+        endDate: v.optional(v.string()),
+        target: v.number(),
+        type: v.literal("goal"),
+      }),
+      v.object({
+        ...account,
+        direction: v.union(v.literal("lent"), v.literal("borrowed")),
+        note: v.optional(v.string()),
+        person: v.string(),
+        // What's due when, oldest first. One entry for a single due date, none
+        // when there isn't one.
+        schedule: v.array(v.object({ amount: v.number(), date: v.string() })),
+        type: v.literal("loan"),
+      })
+    )
+  ).index("by_user", ["userId"]),
+
+  budgets: defineTable({
+    amount: v.number(),
+    // A category or a sub-category.
+    categoryId: v.id("categories"),
+    every,
+    startDate: v.string(),
+    userId: v.string(),
+  }).index("by_user", ["userId"]),
+
+  categories: defineTable({
+    archived: v.boolean(),
+    // Index into the theme's category colors.
+    color: v.number(),
+    // Name of an icon in our own set.
+    icon: v.optional(v.string()),
+    kind: flow,
+    name: v.string(),
+    // Set on sub-categories. Never changes, because transactions store both.
+    parentId: v.optional(v.id("categories")),
+    userId: v.string(),
+  }).index("by_user", ["userId"]),
+
+  // Rules that repeat: subscriptions, salaries, bills, and installments.
+  recurring: defineTable({
+    accountId: v.id("accounts"),
+    // Missing when it varies. Required to post automatically.
+    amount: v.optional(v.number()),
+    // True posts by itself; false waits in To do.
+    auto: v.boolean(),
+    categoryId: v.id("categories"),
+    every,
+    // Payments and money still to come out of a set number of payments.
+    installment: v.optional(
+      v.object({ count: v.number(), left: v.number(), unbilled: v.number() })
+    ),
+    kind: flow,
+    name: v.string(),
+    // The oldest date not posted or skipped yet. Missing once it ends.
+    nextDate: v.optional(v.string()),
+    startDate: v.string(),
+    subcategoryId: v.optional(v.id("categories")),
+    userId: v.string(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_auto_next", ["auto", "nextDate"]),
+
+  transactions: defineTable(
+    v.union(
+      v.object({
+        ...transaction,
+        // Always a top-level category.
+        categoryId: v.id("categories"),
+        kind: flow,
+        // The recurring item that made it, and the date it was due.
+        recurring: v.optional(
+          v.object({ dueDate: v.string(), id: v.id("recurring") })
+        ),
+        subcategoryId: v.optional(v.id("categories")),
+      }),
+      // A transfer is two of these, one per account.
+      v.object({
+        ...transaction,
+        kind: v.literal("transfer"),
+        otherAccountId: v.id("accounts"),
+      }),
+      // Makes the balance match real life. Not spending or income.
+      v.object({ ...transaction, kind: v.literal("adjustment") })
+    )
+  )
+    .index("by_user_date", ["userId", "date"])
+    .index("by_account_date", ["accountId", "date"])
+    .index("by_category_date", ["categoryId", "date"])
+    .index("by_recurring", ["recurring.id", "recurring.dueDate"])
+    .index("by_user_request", ["userId", "requestId"])
+    .searchIndex("search_note", {
+      filterFields: ["userId", "accountId", "categoryId"],
+      searchField: "note",
+    }),
+});

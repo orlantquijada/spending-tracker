@@ -1,12 +1,12 @@
 # Glossary
 
-**Account**: somewhere money sits or is owed: cash, a bank or e-wallet, or a credit card. Goals and loans also hold money, so moving money to them is a transfer.
+**Account**: somewhere money sits or is owed: cash, a bank or e-wallet, a credit card, a goal, or a loan. Moving money between any two is a transfer.
 
 **Transaction**: one entry in the log. Its kind is spending, income, transfer, or adjustment.
 
 **Transfer**: money moved between two of your own places. Never spending or income. Paying a card, saving toward a goal, and lending are transfers.
 
-**Adjustment**: a correction that makes an account match its real balance. Keeps the old amount, new amount, and note.
+**Adjustment**: a correction that makes an account match its real balance. Shows the old amount, new amount, and note. It settles everything dated before it, so adding an older entry doesn't change today's balance.
 
 **Owed**: what a credit card has been charged minus what you paid.
 
@@ -16,9 +16,17 @@
 
 **Recurring item**: a rule that repeats. It either posts automatically or asks first.
 
+**Next date**: the oldest date of a recurring item that isn't posted, paid, or skipped yet.
+
+**Installment**: a recurring item with a set number of payments.
+
+**Unbilled**: the part of an installment that hasn't posted yet.
+
 **Bill**: a recurring item that asks first. It waits in To do until you pay or skip it.
 
 **Loan**: money lent to or borrowed from a person, with its own payment log.
+
+**Schedule**: the dates and amounts a loan should be paid. A payment covers the oldest unpaid date first.
 
 **Write-off**: the part of a loan you give up on. Counts as spending.
 

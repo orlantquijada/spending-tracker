@@ -10,6 +10,8 @@
 
 import type * as auth from "../auth.js";
 import type * as env from "../env.js";
+import type * as ledger from "../ledger.js";
+import type * as recurring from "../recurring.js";
 import type * as session from "../session.js";
 
 import type {
@@ -21,6 +23,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   env: typeof env;
+  ledger: typeof ledger;
+  recurring: typeof recurring;
   session: typeof session;
 }>;
 
