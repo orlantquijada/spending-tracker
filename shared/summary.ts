@@ -18,6 +18,12 @@ export interface Group {
 const largestFirst = (a: { amount: number }, b: { amount: number }) =>
   b.amount - a.amount;
 
+/** A part of a total: "42%", or "<1%". */
+export function formatShare(amount: number, total: number) {
+  const percent = Math.round((amount / total) * 100);
+  return percent === 0 && amount > 0 ? "<1%" : `${percent}%`;
+}
+
 /** One kind's sums grouped, largest first. */
 export function groupSums(sums: Sum[], by: By): Group[] {
   const groups = new Map<string, Group>();

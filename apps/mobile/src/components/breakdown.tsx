@@ -6,6 +6,7 @@ import { useCategoryColor } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 import type { By, Group } from "@/shared/summary";
+import { formatShare } from "@/shared/summary";
 import { AccountBadge } from "./account-badge";
 import { CategoryBadge } from "./category-tile";
 import { Icon } from "./ui/icon";
@@ -19,6 +20,7 @@ export function Breakdown({
   categories,
   groups,
   onOpen,
+  shares = false,
 }: {
   accounts: Account[];
   by: By;
@@ -26,10 +28,13 @@ export function Breakdown({
   groups: Group[];
   /** Shows one category's transactions on one account. */
   onOpen: (filter: { account: string; category: string }) => void;
+  /** Shows each group's part of the total. */
+  shares?: boolean;
 }) {
   const { theme } = useUnistyles();
   const colorOf = useCategoryColor();
   const [open, setOpen] = useState<string>();
+  const total = groups.reduce((sum, { amount }) => sum + amount, 0);
   const most = groups.at(0)?.amount ?? 0;
   const lookUp = (id: string, kind: By) => {
     const account = accounts.find(({ _id }) => _id === id);
@@ -67,16 +72,23 @@ export function Breakdown({
                 <RowText title={name} />
                 <Text numeric>{formatPeso(amount)}</Text>
               </View>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      backgroundColor: color,
-                      width: `${(Math.max(0, amount) / most) * 100}%`,
-                    },
-                  ]}
-                />
+              <View style={styles.line}>
+                <View style={styles.track}>
+                  <View
+                    style={[
+                      styles.bar,
+                      {
+                        backgroundColor: color,
+                        width: `${(Math.max(0, amount) / most) * 100}%`,
+                      },
+                    ]}
+                  />
+                </View>
+                {shares ? (
+                  <Text numeric tone="muted" variant="caption">
+                    {formatShare(amount, total)}
+                  </Text>
+                ) : null}
               </View>
             </View>
             <Icon name={expanded ? "expand_less" : "expand_more"} size={20} />
@@ -123,6 +135,7 @@ const styles = StyleSheet.create((theme) => ({
   track: {
     backgroundColor: theme.colors.muted,
     borderRadius: 2,
+    flex: 1,
     height: 4,
     overflow: "hidden",
   },

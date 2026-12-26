@@ -5,20 +5,18 @@ import { View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { AccountPicker } from "@/components/account-picker";
 import { CategoryPicker } from "@/components/category-picker";
+import { DaySection } from "@/components/day-section";
 import { MonthTitle } from "@/components/month-title";
 import { TabScreen } from "@/components/tab-screen";
-import { TransactionRow } from "@/components/transaction-row";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { List } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
 import { Heading, Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { formatChange, formatDay } from "@/shared/format";
-import { dayTotal, filterRows, groupByDay } from "@/shared/transactions";
+import { filterRows, groupByDay } from "@/shared/transactions";
 import { useLatest } from "@/shared/use-latest";
 
 interface Filters {
@@ -28,8 +26,7 @@ interface Filters {
 }
 
 export default function TransactionsScreen() {
-  const today = useToday();
-  const thisMonth = today.slice(0, 7);
+  const thisMonth = useToday().slice(0, 7);
   // Params, so Home can open this tab with filters.
   const filters: Filters = useLocalSearchParams();
   const month = filters.month || thisMonth;
@@ -101,38 +98,13 @@ export default function TransactionsScreen() {
       </View>
       {shown && shown.length > 0
         ? groupByDay(shown).map((day) => (
-            <View key={day.date} style={styles.day}>
-              <View style={styles.dayTitle}>
-                <Text tone="muted" variant="label">
-                  {formatDay(day.date, today)}
-                </Text>
-                {day.rows.some((row) => "categoryId" in row) ? (
-                  <Text numeric tone="muted" variant="small">
-                    {formatChange(dayTotal(day.rows))}
-                  </Text>
-                ) : null}
-              </View>
-              <List>
-                {day.rows.map((row) => (
-                  <TransactionRow
-                    accounts={accounts}
-                    aside={nameOf(row.accountId)}
-                    categories={categories}
-                    key={row._id}
-                    onPress={
-                      row.kind === "adjustment"
-                        ? undefined
-                        : () =>
-                            router.push({
-                              params: { id: row._id },
-                              pathname: "/transactions/[id]",
-                            })
-                    }
-                    row={row}
-                  />
-                ))}
-              </List>
-            </View>
+            <DaySection
+              accounts={accounts}
+              categories={categories}
+              date={day.date}
+              key={day.date}
+              rows={day.rows}
+            />
           ))
         : null}
       {shown?.length === 0 ? (
@@ -206,8 +178,6 @@ const styles = StyleSheet.create((theme) => ({
     top: 0,
   },
   cut: { flexShrink: 1 },
-  day: { gap: theme.spacing.small },
-  dayTitle: { flexDirection: "row", justifyContent: "space-between" },
   empty: { paddingVertical: theme.spacing.large, textAlign: "center" },
   filters: {
     flexDirection: "row",

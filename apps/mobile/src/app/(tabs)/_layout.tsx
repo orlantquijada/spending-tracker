@@ -44,6 +44,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Transactions</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="receipt_long" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="stats">
+        <NativeTabs.Trigger.Label>Stats</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="bar_chart" />
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
