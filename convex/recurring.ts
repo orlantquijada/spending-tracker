@@ -59,7 +59,7 @@ export async function handleDate(
   await ctx.db.patch("recurring", id, {
     installment,
     nextDate:
-      installment?.left === 0
+      installment?.unbilled === 0
         ? undefined
         : nextRepeat(item.startDate, item.every, dueDate),
   });

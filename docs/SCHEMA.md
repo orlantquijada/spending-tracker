@@ -75,7 +75,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
 6. Goals and loans don't get one. For an old loan, backdate its transfers.
 7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan.
-8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest. After saving a new schedule, call `checkLoans`. To change the amount too, edit the transfer in the same mutation, which checks it for you.
+8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest. After saving a new schedule, call `checkLoans`. To change the amount too, save the schedule first, then edit the transfer in the same mutation.
 
 ### Saving once
 
@@ -119,7 +119,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 ## How the harder parts work
 
-**Cards.** Days 29 to 31 use the last day of a short month. A statement is due on the first due day after it closes. What's left to pay is **what you owed at closing, minus payments since**. It's never more than you owe now, and it's settled once you owe nothing. When the app can't tell, it asks for more, so you don't get charged interest. For example, a refund isn't a payment, and debt that an adjustment adds counts as owed at closing. Entering the bank's figure replaces the estimate, and then only payments lower it. A card added after its last closing date has no estimate yet, so ask for the figure.
+**Cards.** Days 29 to 31 use the last day of a short month. A statement is due on the first due day after it closes. What's left to pay is **what you owed at closing, minus payments since**. It's never more than you owe now, and it's settled once you owe nothing. When the app can't tell, it asks for more, so you don't get charged interest. For example, a refund isn't a payment, and debt that an adjustment adds counts as owed at closing. If you entered only the minimum, at least that much was owed. Entering the bank's figure replaces the estimate, and then only payments lower it. A card added after its last closing date has no estimate yet, so ask for the figure.
 
 **Available credit.** Limit minus owed, minus `unbilled` on the card's items that still have a `nextDate`.
 
@@ -127,7 +127,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Undoing a paid bill.** Deleting its transaction doesn't bring the bill back. If it was the last date handled, the screen can offer to set `nextDate` back to the row's `dueDate`, and an installment's `left` and `unbilled` with it.
 
-**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one save adds a ₱2,000 transfer and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. Editing or deleting the payment changes both. To add interest to a payment later, or move the payment to another loan, delete it and record it again in one mutation. A write-off is spending on the loan itself, because no bank paid it. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
+**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one save adds a ₱2,000 transfer and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. Editing or deleting either one changes both. To add interest to a payment later, or move the payment to another loan, delete it and record it again in one mutation. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. An overall total skips a sub-category's budget when its parent has one.
 
@@ -142,7 +142,7 @@ From the [Convex docs](https://docs.convex.dev/production/state/limits), Decembe
 | 32,000 documents and 16 MiB read | A month at 10 entries a day is 300 rows, 0.1 MB. A year is 3,650 rows, 1.5 MB |
 | 16,000 documents written | Under 10, for a transfer edit or a loan payment |
 | 4,096 index ranges read | A few dozen, for To do |
-| 8,192 items in an array | 360, for a 30-year loan schedule. Allow no more |
+| 8,192 items in an array | 360, for a 30-year loan schedule |
 
 Two mutations on one account can't mix up its balance. Convex reruns one if the other changed what it read.
 

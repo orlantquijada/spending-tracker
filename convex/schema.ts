@@ -108,7 +108,8 @@ export default defineSchema({
     auto: v.boolean(),
     categoryId: v.id("categories"),
     every,
-    // A set number of payments: how many are left, and how much money.
+    // A set number of payments: how many are left, and how much money. Ends
+    // when unbilled reaches 0.
     installment: v.optional(
       v.object({ count: v.number(), left: v.number(), unbilled: v.number() })
     ),

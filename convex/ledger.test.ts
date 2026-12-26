@@ -302,8 +302,8 @@ ledgerTest("installments bill the exact total", async (on) => {
         amount,
         date: dueDate,
       });
-    const fix = async (dueDate: string, amount: number) =>
-      edit(ctx, ME, await idOf(ctx, `${manual}:${dueDate}`), {
+    const fix = async (dueDate: string, amount: number, item = manual) =>
+      edit(ctx, ME, await idOf(ctx, `${item}:${dueDate}`), {
         accountId: bank,
         amount,
         categoryId,
@@ -325,6 +325,22 @@ ledgerTest("installments bill the exact total", async (on) => {
     await pay("2027-03-01", 1500);
     expect(await ctx.db.get("recurring", manual)).toEqual(ended);
     expect(await balanceOf(ctx, bank)).toBe(-20_000);
+
+    // One that a typo ended early keeps its other payments.
+    const early = await addInstallment(ctx, bank, categoryId, {
+      ...start,
+      amount: 3333,
+    });
+    const paid = { accountId: bank, amount: 10_000, date: "2027-01-01" };
+    await handleDate(ctx, ME, early, "2027-01-01", paid);
+    await runJob(ctx, early);
+    await fix("2027-01-01", 3333, early);
+    await runJob(ctx, early);
+    const posted = await ctx.db
+      .query("transactions")
+      .withIndex("by_recurring", (q) => q.eq("recurring.id", early))
+      .collect();
+    expect(posted.map(({ amount }) => amount)).toEqual([-3333, -3333, -3334]);
 
     // One that was stopped stays stopped.
     await ctx.db.patch("recurring", manual, {
@@ -403,15 +419,25 @@ ledgerTest(
       );
       expect(await due("2027-03-15")).toBe(0);
       expect(await balanceOf(ctx, bank)).toBe(-390_000);
-      // They change together, so neither is left on the wrong date or loan.
-      const mar = await idOf(ctx, "mar");
+      // They change together, from either one.
+      const { _id: mar } = (
+        await ctx.db
+          .query("transactions")
+          .withIndex("by_loan", (q) => q.eq("loanId", loan))
+          .collect()
+      )[0];
       const payment = repay(270_000, "2027-03-14");
+      const alone = paidInterest("2027-03-14");
       await expect(edit(ctx, ME, mar, payment)).rejects.toThrow("add it again");
-      await edit(ctx, ME, mar, payment, paidInterest("2027-03-14"));
+      await expect(edit(ctx, ME, mar, alone)).rejects.toThrow("add it again");
+      await expect(
+        edit(ctx, ME, mar, payment, paidInterest("2027-02-28"))
+      ).rejects.toThrow("goes with");
+      await edit(ctx, ME, mar, payment, alone);
       expect(await balanceOf(ctx, loan)).toBe(410_000);
       expect(await balanceOf(ctx, bank)).toBe(-400_000);
       // Deleting the payment takes its interest too.
-      await remove(ctx, ME, await idOf(ctx, "mar"));
+      await remove(ctx, ME, mar);
       expect(await balanceOf(ctx, bank)).toBe(-680_000);
       // Only interest this time. The loan's log can still find it.
       await record(ctx, ME, "fee", [paidInterest(today)], { loanId: loan });
@@ -503,6 +529,11 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
     await expect(
       record(ctx, ME, "fee", [interest], { loanId: bank })
     ).rejects.toThrow("Choose a loan");
+    await expect(
+      record(ctx, ME, "fee", [{ ...interest, accountId: loan }], {
+        loanId: loan,
+      })
+    ).rejects.toThrow("goes with");
     await record(ctx, ME, "fee", [interest], { loanId: loan });
   });
   await expect(

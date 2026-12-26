@@ -115,7 +115,7 @@ export async function edit(
   if (interest) {
     await check(ctx, userId, interest);
   }
-  const saved = await savedWith(ctx, row);
+  const saved = await findSaved(ctx, userId, row.requestId);
   const rows = [entry, interest].flatMap((part) => (part ? toRows(part) : []));
   if (
     saved.length !== rows.length ||
@@ -150,14 +150,15 @@ export async function edit(
 }
 
 /** Deletes a transaction. A transfer takes its other side with it, and any
- * interest saved with it. A loan's only transfer takes the loan. */
+ * interest saved with it, whichever one it's called on. A loan's only transfer
+ * takes the loan. */
 export async function remove(
   ctx: MutationCtx,
   userId: string,
   id: Id<"transactions">
 ) {
   const row = await getOwned(ctx, userId, "transactions", id);
-  const rows = await savedWith(ctx, row);
+  const rows = await findSaved(ctx, userId, row.requestId);
   await inOrder(rows, async (old) => {
     await ctx.db.delete("transactions", old._id);
     await shift(ctx, old, -old.amount);
@@ -167,8 +168,8 @@ export async function remove(
 
 type Installment = NonNullable<Doc<"recurring">["installment"]>;
 
-/** An installment after `amount` more is billed, using up some payments. It
- * ends when nothing is left to bill. */
+/** An installment after `amount` more is billed, using up some payments. It has
+ * ended when `unbilled` is 0. `left` stays, in case a typo ended it early. */
 export function bill(
   { count, left, unbilled }: Installment,
   amount: number,
@@ -180,7 +181,7 @@ export function bill(
   }
   return {
     count,
-    left: rest === 0 ? 0 : Math.max(1, left - payments),
+    left: Math.max(rest === 0 ? 0 : 1, left - payments),
     unbilled: rest,
   };
 }
@@ -189,14 +190,17 @@ export function bill(
 // One that ended by a typo opens again. One that was stopped stays stopped.
 async function rebill(ctx: MutationCtx, id: Id<"recurring">, change: number) {
   const item = await ctx.db.get("recurring", id);
-  if (!item?.installment || (item.installment.left > 0 && !item.nextDate)) {
+  if (!item?.installment || (item.installment.unbilled > 0 && !item.nextDate)) {
     return;
   }
   const installment = bill(item.installment, change, 0);
   let { nextDate } = item;
-  if (installment.left === 0) {
+  if (installment.unbilled === 0) {
     nextDate = undefined;
   } else if (!nextDate) {
+    if ((await ctx.db.get("accounts", item.accountId))?.archived) {
+      throw new ConvexError("Restore this account first");
+    }
     const last = await ctx.db
       .query("transactions")
       .withIndex("by_recurring", (q) => q.eq("recurring.id", id))
@@ -209,14 +213,19 @@ async function rebill(ctx: MutationCtx, id: Id<"recurring">, change: number) {
   await ctx.db.patch("recurring", id, { installment, nextDate });
 }
 
-// Interest saved with a payment belongs to the loan it pays.
+// Interest is saved with a payment on its loan, or alone. It's never on the loan
+// itself, which only holds what's owed.
 function checkInterest(entry: Entry, interest?: Flow, loanId?: Id<"accounts">) {
-  if (
-    entry.kind === "transfer" &&
-    (interest || loanId) &&
-    entry.from !== loanId &&
-    entry.to !== loanId
-  ) {
+  if (!(interest || loanId)) {
+    return;
+  }
+  const valid =
+    entry.kind === "transfer"
+      ? interest?.date === entry.date &&
+        ((entry.from === loanId && entry.to === interest.accountId) ||
+          (entry.to === loanId && entry.from === interest.accountId))
+      : !interest && entry.accountId !== loanId;
+  if (!valid) {
     throw new ConvexError("Interest goes with a payment on its loan");
   }
 }
@@ -345,13 +354,8 @@ async function inOrder<T>(
   }
 }
 
-// What changes together with a row: both sides of a transfer, then any interest.
-async function savedWith(ctx: MutationCtx, row: Transaction) {
-  return row.kind === "transfer"
-    ? await findSaved(ctx, row.userId, row.requestId)
-    : [row];
-}
-
+// Everything saved together: one entry, or both sides of a transfer and then any
+// interest.
 function findSaved(ctx: MutationCtx, userId: string, requestId: string) {
   return ctx.db
     .query("transactions")

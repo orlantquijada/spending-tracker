@@ -65,6 +65,13 @@ test("a statement estimate asks for more when the log can't tell", () => {
   expect(due(["spending", -200_000], ["adjustment", 100_000]).full).toBe(
     500_000
   );
+  // The minimum shows a purchase is missing from the log, which only has ₱2,000
+  // from after it closed.
+  const lunch = [{ amount: -200_000, kind: "spending" }];
+  expect(statementDue(-200_000, lunch, { minimum: 50_000 })).toEqual({
+    full: 50_000,
+    minimum: 50_000,
+  });
   // Never more than what's owed, and lunch waits once nothing is.
   expect(due(["income", 480_000])).toEqual({ full: 20_000, minimum: 20_000 });
   for (const kind of ["income", "adjustment"]) {
