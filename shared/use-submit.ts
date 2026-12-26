@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { errorMessage } from "./errors";
 
+const newRequestId = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
 /** Runs a save, blocks repeat taps, and reports a failure. `run` is true once
- * it saved. */
+ * it saved. `requestId` lets the server spot a retry of the same save. */
 export function useSubmit(onError: (message: string) => void) {
   const [pending, setPending] = useState(false);
+  const [requestId] = useState(newRequestId);
   const run = async (task: () => Promise<unknown>) => {
     if (pending) {
       return false;
@@ -20,5 +24,5 @@ export function useSubmit(onError: (message: string) => void) {
       setPending(false);
     }
   };
-  return { pending, run };
+  return { pending, requestId, run };
 }

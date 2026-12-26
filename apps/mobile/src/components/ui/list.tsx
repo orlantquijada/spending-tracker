@@ -50,12 +50,21 @@ export function PlainRow({ children }: { children: ReactNode }) {
 }
 
 /** The middle of a row: a title over a detail, cut off when too long. */
-export function RowText({ detail, title }: { detail?: string; title: string }) {
+export function RowText({
+  detail,
+  title,
+  wrap = false,
+}: {
+  detail?: string;
+  title: string;
+  /** Gives the detail a second line, for notes. */
+  wrap?: boolean;
+}) {
   return (
     <View style={styles.text}>
       <Text numberOfLines={1}>{title}</Text>
       {detail ? (
-        <Text numberOfLines={1} tone="muted" variant="small">
+        <Text numberOfLines={wrap ? 2 : 1} tone="muted" variant="small">
           {detail}
         </Text>
       ) : null}

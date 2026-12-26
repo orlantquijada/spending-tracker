@@ -8,17 +8,20 @@ import { IconButton } from "./icon-button";
 
 export interface InputProps
   extends Omit<BaseInput.Props, "className" | "style"> {
+  /** Leaves room for a sign before the text. */
+  inset?: boolean;
   /** Defaults to the surrounding Field's `invalid`. */
   invalid?: boolean;
 }
 
-export function Input({ invalid, ...props }: InputProps) {
+export function Input({ inset = false, invalid, ...props }: InputProps) {
   const fieldInvalid = useFieldInvalid();
   return (
     <BaseInput
       {...props}
       {...stylex.props(
         styles.control,
+        inset && styles.inset,
         (invalid ?? fieldInvalid) && styles.invalid
       )}
     />
@@ -91,6 +94,7 @@ const styles = stylex.create({
     transitionProperty: "border-color",
     width: "100%",
   },
+  inset: { paddingInlineStart: 28 },
   invalid: {
     borderColor: colors.destructive,
   },

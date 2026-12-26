@@ -1,0 +1,85 @@
+import * as stylex from "@stylexjs/stylex";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation } from "convex/react";
+import { AccountForm } from "@/components/account-form";
+import { Page, useGoBack } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
+import { api } from "@/convex/_generated/api";
+import { useAccounts } from "@/lib/use-accounts";
+import { useSubmit } from "@/lib/use-submit";
+import { toAccountDraft } from "@/shared/accounts";
+import { layout } from "@/styles/tokens.stylex";
+
+export const Route = createFileRoute("/accounts/$id/edit")({
+  component: EditAccount,
+});
+
+function EditAccount() {
+  const { id } = Route.useParams();
+  const goBack = useGoBack();
+  const update = useMutation(api.accounts.update);
+  const setArchived = useMutation(api.accounts.setArchived);
+  const { pending, run } = useSubmit();
+  const account = useAccounts()?.find(({ _id }) => _id === id);
+  if (!account) {
+    return <Page title="Edit account">{null}</Page>;
+  }
+  const save = async (task: () => Promise<unknown>) => {
+    if (await run(task)) {
+      goBack();
+    }
+  };
+  return (
+    <Page title="Edit account">
+      <AccountForm
+        initial={toAccountDraft(account)}
+        onSave={(next) =>
+          save(() =>
+            update({
+              card:
+                next.type === "credit"
+                  ? {
+                      dueDay: next.dueDay,
+                      limit: next.limit,
+                      statementDay: next.statementDay,
+                    }
+                  : undefined,
+              id: account._id,
+              name: next.name,
+            })
+          )
+        }
+        pending={pending}
+      />
+      {account.archived ? null : (
+        <div {...stylex.props(styles.group)}>
+          <Button
+            disabled={account.balance !== 0}
+            fullWidth
+            onClick={() =>
+              save(() => setArchived({ archived: true, id: account._id }))
+            }
+            size="lg"
+            variant="outline"
+          >
+            Archive
+          </Button>
+          <Text as="p" tone="muted" variant="small">
+            {account.balance === 0
+              ? "Archiving hides it from entry. Old transactions keep it."
+              : "To archive it, bring its balance to ₱0 first."}
+          </Text>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+const styles = stylex.create({
+  group: {
+    display: "flex",
+    flexDirection: "column",
+    gap: layout.spaceSmall,
+  },
+});

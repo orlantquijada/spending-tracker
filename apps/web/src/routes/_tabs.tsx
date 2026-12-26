@@ -1,11 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { House } from "lucide-react";
+import { House, WalletCards } from "lucide-react";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/_tabs")({ component: TabsLayout });
 
-const tabs = [{ icon: House, label: "Home", to: "/" }] as const;
+const tabs = [
+  { icon: House, label: "Home", to: "/" },
+  { icon: WalletCards, label: "Accounts", to: "/accounts" },
+] as const;
 
 function TabsLayout() {
   return (

@@ -1,0 +1,70 @@
+import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
+import { AccountBadge } from "@/components/account-badge";
+import { CategoryBadge } from "@/components/category-tile";
+import { PlainRow, Row, RowText } from "@/components/ui/list";
+import { Text } from "@/components/ui/text";
+import type { Doc } from "@/convex/_generated/dataModel";
+import type { Account } from "@/lib/use-accounts";
+import { formatChange } from "@/shared/format";
+import { describe } from "@/shared/transactions";
+
+/** One transaction: what it was, its amount, and `aside` under the amount. */
+export function TransactionRow({
+  accounts,
+  after,
+  aside,
+  categories,
+  onClick,
+  row,
+}: {
+  accounts: Account[];
+  /** The account's balance after it, when known. */
+  after?: number;
+  aside?: ReactNode;
+  categories: Doc<"categories">[];
+  onClick?: () => void;
+  row: Doc<"transactions">;
+}) {
+  const { detail, title } = describe(row, accounts, categories, after);
+  const content = (
+    <>
+      {"categoryId" in row ? (
+        <CategoryBadge
+          category={categories.find(({ _id }) => _id === row.categoryId)}
+        />
+      ) : (
+        <AccountBadge
+          type={accounts.find(({ _id }) => _id === row.accountId)?.type ?? ""}
+        />
+      )}
+      <RowText detail={detail} title={title} wrap />
+      <span {...stylex.props(styles.end)}>
+        <Text numeric tone={row.kind === "income" ? "accent" : "default"}>
+          {formatChange(row.amount)}
+        </Text>
+        {aside ? (
+          <Text tone="muted" variant="caption">
+            {aside}
+          </Text>
+        ) : null}
+      </span>
+    </>
+  );
+  return onClick ? (
+    <Row onClick={onClick}>{content}</Row>
+  ) : (
+    <PlainRow>{content}</PlainRow>
+  );
+}
+
+const styles = stylex.create({
+  end: {
+    alignItems: "flex-end",
+    display: "flex",
+    flexDirection: "column",
+    flexShrink: 0,
+    maxWidth: "45%",
+    textAlign: "end",
+  },
+});

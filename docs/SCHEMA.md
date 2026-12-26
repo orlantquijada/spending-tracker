@@ -167,6 +167,7 @@ Two mutations on one account can't mix up its balance. Convex reruns one if the 
 - Paying only the minimum keeps the card in To do, with the rest of the statement still to pay.
 - Money in a goal has left its bank account, as FEATURES.md says. So keep goals for money you really set aside.
 - FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
+- Nothing deletes accounts or categories yet. Archiving covers it, so rule 20 has no screen.
 - The app remembers the last account used on the device, so there's no settings table.
 
 ## Known gaps
