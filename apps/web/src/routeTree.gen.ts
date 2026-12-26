@@ -10,11 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TabsRouteImport } from './routes/_tabs'
+import { Route as EntryRouteImport } from './routes/entry'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as TabsIndexRouteImport } from './routes/_tabs/index'
 import { Route as TabsAccountsRouteImport } from './routes/_tabs/accounts'
 import { Route as AccountsNewRouteImport } from './routes/accounts.new'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as TransactionsIdRouteImport } from './routes/transactions.$id'
 import { Route as AccountsIdIndexRouteImport } from './routes/accounts.$id.index'
 import { Route as AccountsIdEditRouteImport } from './routes/accounts.$id.edit'
 import { Route as SettingsCategoriesIndexRouteImport } from './routes/settings.categories.index'
@@ -23,6 +25,11 @@ import { Route as SettingsCategoriesNewRouteImport } from './routes/settings.cat
 
 const TabsRoute = TabsRouteImport.update({
   id: '/_tabs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntryRoute = EntryRouteImport.update({
+  id: '/entry',
+  path: '/entry',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -48,6 +55,11 @@ const AccountsNewRoute = AccountsNewRouteImport.update({
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TransactionsIdRoute = TransactionsIdRouteImport.update({
+  id: '/transactions/$id',
+  path: '/transactions/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountsIdIndexRoute = AccountsIdIndexRouteImport.update({
@@ -78,9 +90,11 @@ const SettingsCategoriesNewRoute = SettingsCategoriesNewRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof TabsIndexRoute
+  '/entry': typeof EntryRoute
   '/sign-in': typeof SignInRoute
   '/accounts': typeof TabsAccountsRoute
   '/accounts/new': typeof AccountsNewRoute
+  '/transactions/$id': typeof TransactionsIdRoute
   '/settings/': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
   '/settings/categories/$id': typeof SettingsCategoriesIdRoute
@@ -89,9 +103,11 @@ export interface FileRoutesByFullPath {
   '/settings/categories/': typeof SettingsCategoriesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/entry': typeof EntryRoute
   '/sign-in': typeof SignInRoute
   '/accounts': typeof TabsAccountsRoute
   '/accounts/new': typeof AccountsNewRoute
+  '/transactions/$id': typeof TransactionsIdRoute
   '/': typeof TabsIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
@@ -103,9 +119,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_tabs': typeof TabsRouteWithChildren
+  '/entry': typeof EntryRoute
   '/sign-in': typeof SignInRoute
   '/_tabs/accounts': typeof TabsAccountsRoute
   '/accounts/new': typeof AccountsNewRoute
+  '/transactions/$id': typeof TransactionsIdRoute
   '/_tabs/': typeof TabsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/accounts/$id/edit': typeof AccountsIdEditRoute
@@ -118,9 +136,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/entry'
     | '/sign-in'
     | '/accounts'
     | '/accounts/new'
+    | '/transactions/$id'
     | '/settings/'
     | '/accounts/$id/edit'
     | '/settings/categories/$id'
@@ -129,9 +149,11 @@ export interface FileRouteTypes {
     | '/settings/categories/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/entry'
     | '/sign-in'
     | '/accounts'
     | '/accounts/new'
+    | '/transactions/$id'
     | '/'
     | '/settings'
     | '/accounts/$id/edit'
@@ -142,9 +164,11 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_tabs'
+    | '/entry'
     | '/sign-in'
     | '/_tabs/accounts'
     | '/accounts/new'
+    | '/transactions/$id'
     | '/_tabs/'
     | '/settings/'
     | '/accounts/$id/edit'
@@ -156,8 +180,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   TabsRoute: typeof TabsRouteWithChildren
+  EntryRoute: typeof EntryRoute
   SignInRoute: typeof SignInRoute
   AccountsNewRoute: typeof AccountsNewRoute
+  TransactionsIdRoute: typeof TransactionsIdRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   AccountsIdEditRoute: typeof AccountsIdEditRoute
   SettingsCategoriesIdRoute: typeof SettingsCategoriesIdRoute
@@ -173,6 +199,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof TabsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entry': {
+      id: '/entry'
+      path: '/entry'
+      fullPath: '/entry'
+      preLoaderRoute: typeof EntryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -208,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings/'
       preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transactions/$id': {
+      id: '/transactions/$id'
+      path: '/transactions/$id'
+      fullPath: '/transactions/$id'
+      preLoaderRoute: typeof TransactionsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accounts/$id/': {
@@ -262,8 +302,10 @@ const TabsRouteWithChildren = TabsRoute._addFileChildren(TabsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   TabsRoute: TabsRouteWithChildren,
+  EntryRoute: EntryRoute,
   SignInRoute: SignInRoute,
   AccountsNewRoute: AccountsNewRoute,
+  TransactionsIdRoute: TransactionsIdRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   AccountsIdEditRoute: AccountsIdEditRoute,
   SettingsCategoriesIdRoute: SettingsCategoriesIdRoute,

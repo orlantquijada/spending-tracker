@@ -181,6 +181,9 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
 | Card details | Two entries missing from the log can hide each other in one correction. For example, a purchase from before closing and a refund after it can make the estimate too low | Let the person enter the bank's figure |
 | Any entry | A retry that arrives after its entry was deleted saves it again | It shows in the list, so delete it again |
+| Any entry | Two phones editing one entry: the last save wins, even for fields it didn't change | The amount shows before saving, so check it |
+| Any entry | Tapping Save right after midnight can keep yesterday's date | Edit the date |
+| Any entry | Amounts above about ₱80 trillion can be off by a centavo | Nothing |
 | Any form | Saving with no connection, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
 | Recurring item | Deleting a posted installment payment doesn't add it back to `unbilled` | Offer undo, as above |
 | Loan | Deleting a payment leaves its interest | Offer to delete both |

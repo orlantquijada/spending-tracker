@@ -12,8 +12,8 @@ export interface Every {
 
 const toDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** Today in Manila. */
-export const today = () => toDate(Date.now() + MANILA_MS);
+/** Today in Manila, or the day there at another moment. */
+export const today = (ms = Date.now()) => toDate(ms + MANILA_MS);
 
 /** True for a real calendar day written as "YYYY-MM-DD". */
 export function isDate(value: string) {

@@ -13,7 +13,7 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 
 - [x] Categories, with the starter list
 - [x] Accounts, with card details, history, and adjustments
-- [ ] Quick entry for spending and income
+- [x] Quick entry for spending and income
 - [ ] Transfers and card payments
 - [ ] Home, by category and by account
 - [ ] Transactions, with search and filters

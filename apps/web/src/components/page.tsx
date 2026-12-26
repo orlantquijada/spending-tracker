@@ -1,17 +1,27 @@
 import * as stylex from "@stylexjs/stylex";
-import { useCanGoBack, useRouter } from "@tanstack/react-router";
+import { useCanGoBack, useLocation, useRouter } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { layout } from "@/styles/tokens.stylex";
 import { IconButton } from "./ui/icon-button";
 import { Text } from "./ui/text";
 
-/** Goes back, or Home when this is the first page opened. */
+/** Goes back, or Home when this is the first page opened. Does nothing once the
+ * person has left, so a slow save can't close the page they went to. */
 export function useGoBack() {
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  return () =>
-    canGoBack ? router.history.back() : router.navigate({ to: "/" });
+  const visit = useLocation({ select: ({ state }) => state.__TSR_key });
+  return () => {
+    if (router.state.location.state.__TSR_key !== visit) {
+      return;
+    }
+    if (canGoBack) {
+      router.history.back();
+    } else {
+      router.navigate({ to: "/" });
+    }
+  };
 }
 
 /** A page over the tabs: Back, its title, any actions, and its content. */

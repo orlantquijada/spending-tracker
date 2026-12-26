@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { CategoryForm } from "@/components/category-form";
 import { Screen } from "@/components/screen";
 import { api } from "@/convex/_generated/api";
+import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { nextColor } from "@/shared/categories";
 
@@ -11,6 +12,7 @@ export default function NewCategoryScreen() {
   const kind = params.kind === "income" ? "income" : "spending";
   const all = useQuery(api.categories.list);
   const create = useMutation(api.categories.create);
+  const goBack = useGoBack();
   const { pending, run } = useSubmit();
   return (
     <Screen>
@@ -24,7 +26,7 @@ export default function NewCategoryScreen() {
           initial={{ color: nextColor(all, kind), icon: "other", name: "" }}
           onSave={async (look) => {
             if (await run(() => create({ ...look, kind }))) {
-              router.back();
+              goBack();
             }
           }}
           pending={pending}

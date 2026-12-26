@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountForm } from "@/components/account-form";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
+import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { toAccountDraft } from "@/shared/accounts";
 
@@ -15,6 +16,7 @@ export default function EditAccountScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const update = useMutation(api.accounts.update);
   const setArchived = useMutation(api.accounts.setArchived);
+  const goBack = useGoBack();
   const { pending, run } = useSubmit();
   const account = useAccounts()?.find(({ _id }) => _id === id);
   if (!account) {
@@ -22,7 +24,7 @@ export default function EditAccountScreen() {
   }
   const save = async (task: () => Promise<unknown>) => {
     if (await run(task)) {
-      router.back();
+      goBack();
     }
   };
   return (
