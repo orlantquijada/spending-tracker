@@ -99,7 +99,6 @@ export default function HomeScreen() {
             : "Nothing earned this month. Tap a category to log something."}
         </Text>
       ) : null}
-      <Planning />
       {sums && sums.length > 0 ? (
         <View style={styles.breakdown}>
           <Heading variant="dialogTitle">
@@ -128,6 +127,7 @@ export default function HomeScreen() {
           />
         </View>
       ) : null}
+      <Planning />
     </TabScreen>
   );
 }

@@ -15,7 +15,7 @@ Logs what repeats, such as a subscription, a salary, or a bill, on its dates.
 
 ## How to get to it
 
-- `Recurring items` at the top of To do, or in Settings: `/recurring`.
+- `Recurring` at the top of To do, or `Recurring items` in Settings: `/recurring`.
 - `Add a recurring item` on that screen: `/recurring/new`.
 - An item on that screen: `/recurring/$id`.
 - `Edit recurring item` on the item's screen: `/recurring/$id/edit`.

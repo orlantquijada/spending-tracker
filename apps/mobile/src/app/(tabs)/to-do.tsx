@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
 import { CategoryBadge } from "@/components/category-tile";
 import { TabScreen } from "@/components/tab-screen";
-import { IconButton } from "@/components/ui/icon-button";
+import { Button } from "@/components/ui/button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
 import { useTodos } from "@/lib/use-todos";
@@ -16,11 +16,9 @@ export default function ToDoScreen() {
   return (
     <TabScreen
       actions={
-        <IconButton
-          icon="repeat"
-          label="Recurring items"
-          onPress={() => router.push("/recurring")}
-        />
+        <Button onPress={() => router.push("/recurring")} variant="secondary">
+          Recurring
+        </Button>
       }
       title={<Heading>To do</Heading>}
     >

@@ -59,16 +59,16 @@ export function RowText({
   title,
   wrap = false,
 }: {
-  detail?: string;
+  detail?: ReactNode;
   /** Turns the detail red. */
   late?: boolean;
   title: string;
-  /** Gives the detail a second line, for notes. */
+  /** Gives the title and the detail a second line each, for long ones. */
   wrap?: boolean;
 }) {
   return (
     <View style={styles.text}>
-      <Text numberOfLines={1}>{title}</Text>
+      <Text numberOfLines={wrap ? 2 : 1}>{title}</Text>
       {detail ? (
         <Text
           numberOfLines={wrap ? 2 : 1}

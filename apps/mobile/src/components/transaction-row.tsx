@@ -10,8 +10,10 @@ import { Icon } from "./ui/icon";
 import { PlainRow, Row, RowText } from "./ui/list";
 import { Text } from "./ui/text";
 
-/** One transaction: what it was, its amount, and `aside` under the amount. */
+/** One transaction: what it was over `account` and its note, then its amount
+ * over `aside`. */
 export function TransactionRow({
+  account,
   accounts,
   after,
   aside,
@@ -19,6 +21,8 @@ export function TransactionRow({
   onPress,
   row,
 }: {
+  /** The account's name, where a list has more than one. */
+  account?: string;
   accounts: Account[];
   /** The account's balance after it, when known. */
   after?: number;
@@ -40,7 +44,20 @@ export function TransactionRow({
           type={accounts.find(({ _id }) => _id === row.accountId)?.type ?? ""}
         />
       )}
-      <RowText detail={detail} title={title} wrap />
+      <RowText
+        detail={
+          account ? (
+            <>
+              <Text variant="label">{account}</Text>
+              {detail ? ` · ${detail}` : null}
+            </>
+          ) : (
+            detail
+          )
+        }
+        title={title}
+        wrap
+      />
       <View style={styles.end}>
         <View style={styles.amount}>
           {"recurring" in row && row.recurring ? (
