@@ -19,7 +19,7 @@
   "scripts": {
     "build:apk": "scripts/build-apk.sh",
     "check": "ultracite check && bun scripts/check-feature-map.ts && ! git grep --untracked -nE 'biome-ignore.*(noRestricted|noJsRestricted)' -- apps convex shared",
-    "deploy": "convex deploy --cmd 'bun run --cwd apps/web build' --cmd-url-env-var-name VITE_CONVEX_URL",
+    "deploy": "bun run check && bun run typecheck && bun run test && convex deploy --cmd 'bun run --cwd apps/web build' --cmd-url-env-var-name VITE_CONVEX_URL",
     "dev": "bun run --cwd apps/mobile start",
     "dev:backend": "convex dev",
     "dev:web": "bun run --cwd apps/web dev",
