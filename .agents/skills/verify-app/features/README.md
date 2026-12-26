@@ -8,6 +8,7 @@ What people can do in the app, how they get there, and what proves it works. Rea
 - [Transfers and card payments](transfers.md)
 - [Accounts](accounts.md)
 - [To do](to-do.md)
+- [Recurring items](recurring.md)
 - [Transactions](transactions.md)
 - [Stats](stats.md)
 - [Categories](categories.md)

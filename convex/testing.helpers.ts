@@ -1,4 +1,5 @@
 import { expect, setSystemTime } from "bun:test";
+import { sleep } from "bun";
 import { convexTest } from "convex-test";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
@@ -11,6 +12,7 @@ import schema from "./schema";
 // convex-test finds functions by path; bun has no import.meta.glob.
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
+  "./recurring.ts": () => import("./recurring"),
 };
 
 export const ME = "me";
@@ -54,6 +56,41 @@ export function openLedger(): On {
   return (date, step) => {
     setSystemTime(new Date(`${date}T00:30:00+08:00`));
     return t.run((ctx) => step(ctx as MutationCtx));
+  };
+}
+
+/** An empty database with the app's functions and scheduled jobs. `me` owns the
+ * helpers' records. */
+export function openApp() {
+  const t = convexTest(schema, modules);
+  const go = (date: string) =>
+    setSystemTime(new Date(`${date}T00:30:00+08:00`));
+  const run = <T>(step: (ctx: MutationCtx) => Promise<T>) =>
+    t.run((ctx) => step(ctx as MutationCtx));
+  /** Waits for scheduled functions, and any they start. convex-test's own wait
+   * can give up early while the clock is set. */
+  const settle = async (): Promise<void> => {
+    const waiting = await run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect()).some(
+        ({ state }) => state.kind === "pending" || state.kind === "inProgress"
+      )
+    );
+    if (waiting) {
+      await sleep(0);
+      await settle();
+    }
+  };
+  return {
+    go,
+    me: t.withIdentity({ tokenIdentifier: ME }),
+    on: <T>(date: string, step: (ctx: MutationCtx) => Promise<T>) => {
+      go(date);
+      return run(step);
+    },
+    run,
+    settle,
+    t,
+    them: t.withIdentity({ tokenIdentifier: "them" }),
   };
 }
 

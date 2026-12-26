@@ -12,30 +12,36 @@ const manilaNoon = (date: string) => new Date(`${date}T12:00:00+08:00`);
 
 /** Shows the date as "Today", and opens Android's calendar. */
 export function DateField({
+  label = "Date",
   onChange,
+  range = "past",
   value,
 }: {
+  label?: string;
   onChange: (date: string) => void;
+  /** Which days can be picked. Each includes today. */
+  range?: "future" | "past";
   value: string;
 }) {
   const [open, setOpen] = useState(false);
   const { theme } = useUnistyles();
   const today = useToday();
-  const label = formatDay(value, today);
+  const text = formatDay(value, today);
   return (
     <>
       <Pill
-        accessibilityLabel={`Date: ${label}. Change`}
+        accessibilityLabel={`${label}: ${text}. Change`}
         onPress={() => setOpen(true)}
         variant="secondary"
       >
         <Icon name="calendar_today" size={18} />
-        <Text variant="label">{label}</Text>
+        <Text variant="label">{text}</Text>
       </Pill>
       {open ? (
         <DateTimePicker
           accentColor={theme.colors.accent}
-          maximumDate={manilaNoon(today)}
+          maximumDate={range === "past" ? manilaNoon(today) : undefined}
+          minimumDate={range === "future" ? manilaNoon(today) : undefined}
           onDismiss={() => setOpen(false)}
           onValueChange={(_: unknown, picked: Date) => {
             setOpen(false);

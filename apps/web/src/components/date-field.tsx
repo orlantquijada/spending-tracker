@@ -7,23 +7,30 @@ import { colors, text } from "@/styles/tokens.stylex";
 
 /** Shows the date as "Today", over the browser's own date picker. */
 export function DateField({
+  label = "Date",
   onChange,
+  range = "past",
   value,
 }: {
+  label?: string;
   onChange: (date: string) => void;
+  /** Which days can be picked. Each includes today. */
+  range?: "future" | "past";
   value: string;
 }) {
   const today = useToday();
+  const [min, max] = range === "past" ? [undefined, today] : [today, undefined];
   return (
     <span {...stylex.props(styles.field)}>
       <CalendarDays aria-hidden size={18} />
       {formatDay(value, today)}
       <input
-        aria-label="Date"
-        max={today}
+        aria-label={label}
+        max={max}
+        min={min}
         onChange={(event) => {
           const { value: next } = event.target;
-          if (isDate(next) && next <= today) {
+          if (isDate(next) && next <= (max ?? next) && next >= (min ?? next)) {
             onChange(next);
           }
         }}

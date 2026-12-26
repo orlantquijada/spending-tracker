@@ -1,7 +1,7 @@
 import { useClerk, useUser } from "@clerk/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useConvex } from "convex/react";
-import { ChevronRight, FileDown, LogOut, Shapes } from "lucide-react";
+import { ChevronRight, FileDown, LogOut, Repeat, Shapes } from "lucide-react";
 import { useState } from "react";
 import { Page } from "@/components/page";
 import { Dialog } from "@/components/ui/dialog";
@@ -34,6 +34,11 @@ function Settings() {
         <Row onClick={() => navigate({ to: "/settings/categories" })}>
           <Shapes aria-hidden size={20} />
           <RowText title="Categories" />
+          <ChevronRight aria-hidden size={18} />
+        </Row>
+        <Row onClick={() => navigate({ to: "/recurring" })}>
+          <Repeat aria-hidden size={20} />
+          <RowText title="Recurring items" />
           <ChevronRight aria-hidden size={18} />
         </Row>
         <Row

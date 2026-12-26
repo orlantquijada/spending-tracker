@@ -83,7 +83,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`.
 11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two.
 12. ✓ Paying, skipping, or posting a recurring item moves its `nextDate` in the same mutation, and only if `nextDate` is still the date being handled. A retry, a late job, or a second phone finds it already moved.
-13. An hourly job posts automatic items, one date per mutation, oldest first, until it catches up.
+13. ✓ An hourly job posts automatic items, one date per mutation, oldest first, until it catches up. Each item runs on its own, so one that fails can't hold back the others, and it tries again the next hour. Saving an item also runs it, so one that starts today posts right away.
 
 ### Links
 
@@ -123,7 +123,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Available credit.** Limit minus owed, minus `unbilled` on the card's items that still have a `nextDate`.
 
-**Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. A finished installment keeps its `nextDate`, so an item is active while it has one and something left to bill. Changing the amount of a posted payment changes `unbilled` by the difference. So if a typo ended an installment early, fixing the typo brings it back.
+**Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. Changing the next date or the rhythm counts from the new next date. It can't move to a date that already posted. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. A finished installment keeps its `nextDate`, so an item is active while it has one and something left to bill. Changing the amount of a posted payment changes `unbilled` by the difference. So if a typo ended an installment early, fixing the typo brings it back.
 
 **Undoing a paid bill.** Deleting its transaction doesn't bring the bill back. If it was the last date handled, the screen can offer to set `nextDate` back to the row's `dueDate`, and an installment's `left` and `unbilled` with it.
 
@@ -140,6 +140,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Check | What must hold |
 |---|---|
 | Ledger | Each balance is a plain replay of its history. Transfers add up to zero, retries change nothing, and nobody can touch another person's records |
+| Recurring items | An automatic item posts every date of its rule once, through edits, stops, and two jobs at once |
 | Installments | What posted, plus what's left, is the price. Each date is handled once, in order |
 | Cards | With a complete log, the estimate is exactly what's owed. With one entry missing and the balance corrected, it's never too low |
 | Loans | The amount due matches paying the schedule's oldest dates first |
