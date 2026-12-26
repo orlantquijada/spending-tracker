@@ -24,9 +24,11 @@ export function BudgetRow({
       <span {...stylex.props(styles.middle)}>
         <span {...stylex.props(styles.line)}>
           <RowText title={budget.name} />
-          <Text numeric tone={over ? "destructive" : "default"}>
-            {text}
-          </Text>
+          <span {...stylex.props(styles.left)}>
+            <Text numeric tone={over ? "destructive" : "default"}>
+              {text}
+            </Text>
+          </span>
         </span>
         <Progress
           color={over ? colors.destructive : categoryColor(budget.color)}
@@ -41,6 +43,7 @@ export function BudgetRow({
 }
 
 const styles = stylex.create({
+  left: { flexShrink: 0 },
   line: { alignItems: "center", display: "flex", gap: 12 },
   middle: {
     display: "flex",
