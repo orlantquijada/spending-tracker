@@ -27,8 +27,8 @@ const transaction = {
   amount: v.number(),
   date: v.string(),
   note: v.optional(v.string()),
-  // Made by the client, so a retried save finds the first one. Both sides of
-  // a transfer share it.
+  // Made by the client, so a retried save finds the first one. Rows saved
+  // together share it: both sides of a transfer, and a loan payment's interest.
   requestId: v.string(),
   userId: v.string(),
 };
@@ -69,8 +69,8 @@ export default defineSchema({
         direction: v.union(v.literal("lent"), v.literal("borrowed")),
         note: v.optional(v.string()),
         person: v.string(),
-        // What's due when, oldest first. One entry for a single due date, none
-        // when there isn't one.
+        // What's due when. Adds up to the amount lent, or is empty when there's
+        // no due date.
         schedule: v.array(v.object({ amount: v.number(), date: v.string() })),
         type: v.literal("loan"),
       })
@@ -88,7 +88,7 @@ export default defineSchema({
 
   categories: defineTable({
     archived: v.boolean(),
-    // Index into the theme's category colors.
+    // Index into the theme's category colors. Only add to the end of that list.
     color: v.number(),
     // Name of an icon in our own set.
     icon: v.optional(v.string()),
@@ -108,11 +108,10 @@ export default defineSchema({
     auto: v.boolean(),
     categoryId: v.id("categories"),
     every,
-    // Payments and money still to come out of a set number of payments.
+    // A set number of payments: how many are left, and how much money.
     installment: v.optional(
       v.object({ count: v.number(), left: v.number(), unbilled: v.number() })
     ),
-    kind: flow,
     name: v.string(),
     // The oldest date not posted or skipped yet. Missing once it ends.
     nextDate: v.optional(v.string()),
@@ -142,12 +141,18 @@ export default defineSchema({
         kind: v.literal("transfer"),
         otherAccountId: v.id("accounts"),
       }),
-      // Makes the balance match real life. Not spending or income.
-      v.object({ ...transaction, kind: v.literal("adjustment") })
+      // Makes the balance match real life. Not spending or income. Its amount
+      // shrinks or grows when older entries change; oldBalance doesn't.
+      v.object({
+        ...transaction,
+        kind: v.literal("adjustment"),
+        oldBalance: v.number(),
+      })
     )
   )
     .index("by_user_date", ["userId", "date"])
     .index("by_account_date", ["accountId", "date"])
+    .index("by_account_kind_date", ["accountId", "kind", "date"])
     .index("by_category_date", ["categoryId", "date"])
     .index("by_recurring", ["recurring.id", "recurring.dueDate"])
     .index("by_user_request", ["userId", "requestId"])

@@ -11,13 +11,11 @@ export function lastStatement(
   // The closing day itself still counts toward the statement.
   const closed =
     dayInMonth(year, month, statementDay) < today ? month : month - 1;
+  const closedOn = dayInMonth(year, closed, statementDay);
+  const dueOn = dayInMonth(year, closed, dueDay);
   return {
-    closedOn: dayInMonth(year, closed, statementDay),
-    dueOn: dayInMonth(
-      year,
-      dueDay > statementDay ? closed : closed + 1,
-      dueDay
-    ),
+    closedOn,
+    dueOn: dueOn > closedOn ? dueOn : dayInMonth(year, closed + 1, dueDay),
   };
 }
 
@@ -28,21 +26,26 @@ export function statementDue(
   since: { amount: number; kind: string }[],
   bank: { balance?: number; minimum?: number } = {}
 ) {
-  const changed = since.reduce((sum, { amount }) => sum + amount, 0);
-  const paid = since.reduce(
-    (sum, { amount, kind }) =>
-      kind === "transfer" && amount > 0 ? sum + amount : sum,
-    0
-  );
-  const statement = bank.balance ?? changed - balance;
-  return {
-    full: Math.max(0, statement - paid),
-    minimum: Math.max(0, (bank.minimum ?? 0) - paid),
-  };
+  let changed = 0;
+  let paid = 0;
+  for (const { amount, kind } of since) {
+    changed += amount;
+    paid += kind === "transfer" ? Math.max(0, amount) : 0;
+  }
+  // A refund can leave less owed than the estimate. The bank's own figure
+  // stands, because the log may be missing something.
+  const left =
+    bank.balance === undefined
+      ? Math.min(changed - balance - paid, -balance)
+      : bank.balance - paid;
+  const full = Math.max(0, left);
+  const minimum = Math.max(0, (bank.minimum ?? 0) - paid);
+  return { full, minimum: Math.min(full, minimum) };
 }
 
 /** What a loan should have paid by `day` and hasn't. Payments cover the oldest
- * dates first, so what's still owed belongs to the latest ones. */
+ * dates first, so what's still owed belongs to the latest ones. The schedule
+ * must add up to the amount lent. */
 export function loanDue(
   owed: number,
   schedule: { amount: number; date: string }[],

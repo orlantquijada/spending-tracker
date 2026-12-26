@@ -1,5 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { ConvexError } from "convex/values";
+import { isDate, today } from "../shared/dates";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { getOwned } from "./auth";
@@ -8,6 +9,11 @@ import { getOwned } from "./auth";
 // rule holds everywhere: a balance is the sum of its account's transactions.
 
 type Transaction = Doc<"transactions">;
+type Kept = "_creationTime" | "_id" | "recurring" | "requestId" | "userId";
+// What an edit can change on a row, for each kind of entry.
+type Row =
+  | Omit<Extract<Transaction, { kind: "transfer" }>, Kept>
+  | Omit<Extract<Transaction, { categoryId: unknown }>, Kept>;
 
 interface Shared {
   /** Whole centavos, always positive. The kind decides the direction. */
@@ -21,59 +27,57 @@ export type Entry =
       accountId: Id<"accounts">;
       categoryId: Id<"categories">;
       kind: "income" | "spending";
-      recurring?: { dueDate: string; id: Id<"recurring"> };
       subcategoryId?: Id<"categories">;
     })
   | (Shared & { from: Id<"accounts">; kind: "transfer"; to: Id<"accounts"> });
 
-/** Saves an entry once: a retry with the same requestId changes nothing. */
+/** Saves entries together, once. Returns false when a retry finds them already
+ * saved. Only convex/recurring.ts passes `recurring`. */
 export async function record(
   ctx: MutationCtx,
   userId: string,
   requestId: string,
-  entry: Entry
+  entries: Entry[],
+  recurring?: { dueDate: string; id: Id<"recurring"> }
 ) {
-  if (await findSaved(ctx, userId, requestId)) {
-    return;
+  if ((await findSaved(ctx, userId, requestId)).length > 0) {
+    return false;
   }
-  await checkLinks(ctx, userId, entry);
-  await Promise.all(
-    toRows(entry).map((row) => insert(ctx, { ...row, requestId, userId }))
+  await Promise.all(entries.map((entry) => check(ctx, userId, entry)));
+  await inOrder(entries.flatMap(toRows), (row) =>
+    insert(ctx, {
+      ...row,
+      ...(row.kind !== "transfer" && { recurring }),
+      requestId,
+      userId,
+    })
   );
+  return true;
 }
 
-/** Sets an account to its real balance, as of `today`. */
+/** Sets an account to its real balance, as of today. */
 export async function adjust(
   ctx: MutationCtx,
   userId: string,
   requestId: string,
-  {
-    accountId,
-    balance,
-    note,
-    today,
-  }: {
-    accountId: Id<"accounts">;
-    balance: number;
-    note?: string;
-    today: string;
-  }
+  accountId: Id<"accounts">,
+  balance: number,
+  note?: string
 ) {
+  const account = await getOwned(ctx, userId, accountId);
   if (!Number.isSafeInteger(balance)) {
     throw new ConvexError("Enter a valid amount");
   }
-  const account = await getOwned(ctx, userId, accountId);
-  if (await findSaved(ctx, userId, requestId)) {
+  if ((await findSaved(ctx, userId, requestId)).length > 0) {
     return;
   }
-  const amount = balance - account.balance;
-  const kind = "adjustment";
   await insert(ctx, {
     accountId,
-    amount,
-    date: today,
-    kind,
+    amount: balance - account.balance,
+    date: today(),
+    kind: "adjustment",
     note,
+    oldBalance: account.balance,
     requestId,
     userId,
   });
@@ -86,46 +90,48 @@ export async function edit(
   id: Id<"transactions">,
   entry: Entry
 ) {
-  const sides = await sidesOf(ctx, await getOwned(ctx, userId, id));
-  await checkLinks(ctx, userId, entry);
-  for (const [i, row] of toRows(entry).entries()) {
-    const old = sides[i];
-    if (old.kind !== row.kind) {
-      throw new ConvexError("Can't change the kind of a transaction");
-    }
+  const row = await getOwned(ctx, userId, id);
+  if (row.kind !== entry.kind) {
+    throw new ConvexError("Can't change the kind of a transaction");
+  }
+  await check(ctx, userId, entry);
+  const saved = await findSaved(ctx, userId, row.requestId);
+  // Money out first, to line up with toRows.
+  const sides = saved
+    .filter(({ kind }) => kind === "transfer")
+    .sort((a, b) => a.amount - b.amount);
+  await inOrder(toRows(entry), async (next, i) => {
+    const old = row.kind === "transfer" ? sides[i] : row;
     const moved =
-      old.accountId !== row.accountId ||
-      old.amount !== row.amount ||
-      old.date !== row.date;
-    // One at a time: both sides of a transfer can touch the same account.
+      old.accountId !== next.accountId ||
+      old.amount !== next.amount ||
+      old.date !== next.date;
     if (moved) {
-      // biome-ignore lint/performance/noAwaitInLoops: order matters, see above.
       await shift(ctx, old, -old.amount);
     }
-    await ctx.db.patch(old._id, row);
+    await ctx.db.patch(old._id, next);
     if (moved) {
-      await shift(
-        ctx,
-        { ...row, _creationTime: old._creationTime },
-        row.amount
-      );
+      await shift(ctx, { ...old, ...next }, next.amount);
     }
-  }
+  });
 }
 
-/** Deletes a transaction, and both sides of a transfer. */
+/** Deletes a transaction. A transfer takes its other side with it, and any
+ * interest saved with it. */
 export async function remove(
   ctx: MutationCtx,
   userId: string,
   id: Id<"transactions">
 ) {
-  const sides = await sidesOf(ctx, await getOwned(ctx, userId, id));
-  await Promise.all(
-    sides.map(async (row) => {
-      await ctx.db.delete(row._id);
-      await shift(ctx, row, -row.amount);
-    })
-  );
+  const row = await getOwned(ctx, userId, id);
+  const rows =
+    row.kind === "transfer"
+      ? await findSaved(ctx, userId, row.requestId)
+      : [row];
+  await inOrder(rows, async (old) => {
+    await ctx.db.delete(old._id);
+    await shift(ctx, old, -old.amount);
+  });
 }
 
 // Changes a balance by `delta` at a row's place in its account's history. A
@@ -142,16 +148,17 @@ async function shift(
   }
   const adjustment = await ctx.db
     .query("transactions")
-    .withIndex("by_account_date", (q) =>
-      q.eq("accountId", row.accountId).gte("date", row.date)
+    .withIndex("by_account_kind_date", (q) =>
+      q
+        .eq("accountId", row.accountId)
+        .eq("kind", "adjustment")
+        .gte("date", row.date)
     )
+    // On the same day, the one saved later is later.
     .filter((q) =>
-      q.and(
-        q.eq(q.field("kind"), "adjustment"),
-        q.or(
-          q.gt(q.field("date"), row.date),
-          q.gt(q.field("_creationTime"), row._creationTime)
-        )
+      q.or(
+        q.gt(q.field("date"), row.date),
+        q.gt(q.field("_creationTime"), row._creationTime)
       )
     )
     .first();
@@ -172,47 +179,50 @@ async function insert(
   }
 }
 
+// One at a time, because two rows can change the same account.
+async function inOrder<T>(
+  items: T[],
+  step: (item: T, index: number) => Promise<void>
+) {
+  for (const [index, item] of items.entries()) {
+    // biome-ignore lint/performance/noAwaitInLoops: order matters, see above.
+    await step(item, index);
+  }
+}
+
 function findSaved(ctx: MutationCtx, userId: string, requestId: string) {
   return ctx.db
     .query("transactions")
     .withIndex("by_user_request", (q) =>
       q.eq("userId", userId).eq("requestId", requestId)
     )
-    .first();
-}
-
-// A transfer's two sides, money out first. Any other kind is one row.
-async function sidesOf(ctx: MutationCtx, row: Transaction) {
-  if (row.kind !== "transfer") {
-    return [row];
-  }
-  const sides = await ctx.db
-    .query("transactions")
-    .withIndex("by_user_request", (q) =>
-      q.eq("userId", row.userId).eq("requestId", row.requestId)
-    )
     .collect();
-  return sides.sort((a, b) => a.amount - b.amount);
 }
 
 // Names every optional field, so editing one to empty clears it.
-function toRows(entry: Entry) {
-  const { amount, note } = entry;
-  if (entry.kind !== "transfer") {
-    const { subcategoryId } = entry;
-    const signed = entry.kind === "spending" ? -amount : amount;
-    return [{ ...entry, amount: signed, note, subcategoryId }];
+function toRows(entry: Entry): Row[] {
+  const { amount, date, note } = entry;
+  if (entry.kind === "transfer") {
+    const { from, kind, to } = entry;
+    const side = { date, kind, note };
+    return [
+      { ...side, accountId: from, amount: -amount, otherAccountId: to },
+      { ...side, accountId: to, amount, otherAccountId: from },
+    ];
   }
-  const { date, from, kind, to } = entry;
+  const { accountId, categoryId, kind, subcategoryId } = entry;
+  const signed = kind === "spending" ? -amount : amount;
   return [
-    { accountId: from, amount: -amount, date, kind, note, otherAccountId: to },
-    { accountId: to, amount, date, kind, note, otherAccountId: from },
+    { accountId, amount: signed, categoryId, date, kind, note, subcategoryId },
   ];
 }
 
-async function checkLinks(ctx: MutationCtx, userId: string, entry: Entry) {
+async function check(ctx: MutationCtx, userId: string, entry: Entry) {
   if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0) {
     throw new ConvexError("Enter an amount greater than zero");
+  }
+  if (!isDate(entry.date) || entry.date > today()) {
+    throw new ConvexError("Choose today or an earlier date");
   }
   if (entry.kind === "transfer") {
     if (entry.from === entry.to) {

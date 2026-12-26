@@ -2,10 +2,23 @@
 // Math runs in UTC on the calendar day alone, so no timezone can shift it.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Manila is UTC+8 all year.
+const MANILA_MS = 8 * 60 * 60 * 1000;
 
 export interface Every {
   count: number;
   unit: "day" | "month" | "week";
+}
+
+const toDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** Today in Manila. */
+export const today = () => toDate(Date.now() + MANILA_MS);
+
+/** True for a real calendar day written as "YYYY-MM-DD". */
+export function isDate(value: string) {
+  const ms = Date.parse(value);
+  return !Number.isNaN(ms) && toDate(ms) === value;
 }
 
 const parts = (date: string) => date.split("-").map(Number);
@@ -13,9 +26,7 @@ const parts = (date: string) => date.split("-").map(Number);
 /** Day `day` of a month, or its last day when the month is shorter. */
 export function dayInMonth(year: number, month: number, day: number) {
   const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month - 1, Math.min(day, last)))
-    .toISOString()
-    .slice(0, 10);
+  return toDate(Date.UTC(year, month - 1, Math.min(day, last)));
 }
 
 /** The first repeat of `start` after a date. Counting from `start` each time
@@ -39,5 +50,5 @@ export function nextRepeat(
   const step = (unit === "week" ? count * 7 : count) * DAY_MS;
   const from = Date.parse(start);
   const times = Math.floor((Date.parse(after) - from) / step) + 1;
-  return new Date(from + times * step).toISOString().slice(0, 10);
+  return toDate(from + times * step);
 }

@@ -24,9 +24,13 @@ test("statements close and fall due on real days in short months", () => {
       dueOn: "2027-01-15",
     }
   );
+  // Never due the day it closes.
+  expect(
+    lastStatement({ dueDay: 31, statementDay: 30 }, "2027-03-01").dueOn
+  ).toBe("2027-03-31");
 });
 
-test("only payments lower a statement, not what's charged after it", () => {
+test("a statement counts payments, not other changes after it closed", () => {
   // ₱5,000 at closing, then a ₱1,000 cash advance, ₱300 lunch, ₱2,000 paid.
   const since = [
     { amount: -100_000, kind: "transfer" },
@@ -36,6 +40,16 @@ test("only payments lower a statement, not what's charged after it", () => {
   expect(statementDue(-430_000, since, { minimum: 250_000 })).toEqual({
     full: 300_000,
     minimum: 50_000,
+  });
+  // The bank says ₱5,500, because one purchase was never logged.
+  expect(statementDue(-430_000, since, { balance: 550_000 }).full).toBe(
+    350_000
+  );
+  // A refund of everything leaves nothing to pay.
+  const refund = [{ amount: 500_000, kind: "income" }];
+  expect(statementDue(0, refund, { minimum: 50_000 })).toEqual({
+    full: 0,
+    minimum: 0,
   });
 });
 
