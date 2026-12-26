@@ -3,16 +3,21 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { AccountBadge } from "@/components/account-badge";
 import { Breakdown } from "@/components/breakdown";
 import { CategoryTile, tileGrid } from "@/components/category-tile";
 import { MonthTitle } from "@/components/month-title";
 import { TabScreen } from "@/components/tab-screen";
+import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { List, Row, RowText } from "@/components/ui/list";
 import { Segmented } from "@/components/ui/segmented";
 import { Heading, Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
+import { useBudgets } from "@/lib/use-budgets";
 import { useToday } from "@/lib/use-today";
+import { budgetsText } from "@/shared/budgets";
 import { topLevel } from "@/shared/categories";
 import { formatPeso } from "@/shared/format";
 import type { By } from "@/shared/summary";
@@ -93,6 +98,7 @@ export default function HomeScreen() {
             : "Nothing earned this month. Tap a category to log something."}
         </Text>
       ) : null}
+      <Planning />
       {sums && sums.length > 0 ? (
         <View style={styles.breakdown}>
           <Heading variant="dialogTitle">
@@ -122,6 +128,21 @@ export default function HomeScreen() {
         </View>
       ) : null}
     </TabScreen>
+  );
+}
+
+/** The way into budgets, with how they're doing now. */
+function Planning() {
+  const budgets = useBudgets();
+  const { late, text } = budgetsText(budgets ?? []);
+  return (
+    <List>
+      <Row onPress={() => router.push("/budgets")}>
+        <AccountBadge type="budgets" />
+        <RowText detail={budgets ? text : " "} late={late} title="Budgets" />
+        <Icon name="chevron_right" />
+      </Row>
+    </List>
   );
 }
 

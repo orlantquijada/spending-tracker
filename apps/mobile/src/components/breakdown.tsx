@@ -11,6 +11,7 @@ import { AccountBadge } from "./account-badge";
 import { CategoryBadge } from "./category-tile";
 import { Icon } from "./ui/icon";
 import { List, Row, RowText } from "./ui/list";
+import { Progress } from "./ui/progress";
 import { Text } from "./ui/text";
 
 /** Where the money went, largest first. Each row opens to show the other way. */
@@ -73,17 +74,7 @@ export function Breakdown({
                 <Text numeric>{formatPeso(amount)}</Text>
               </View>
               <View style={styles.line}>
-                <View style={styles.track}>
-                  <View
-                    style={[
-                      styles.bar,
-                      {
-                        backgroundColor: color,
-                        width: `${(Math.max(0, amount) / full) * 100}%`,
-                      },
-                    ]}
-                  />
-                </View>
+                <Progress color={color} share={amount / full} />
                 {shares ? (
                   <Text
                     numeric
@@ -131,18 +122,10 @@ export function Breakdown({
   );
 }
 
-const styles = StyleSheet.create((theme) => ({
-  bar: { borderRadius: 2, height: 4, minWidth: 4 },
+const styles = StyleSheet.create({
   // Centers the small badge under the big one.
   inset: { alignItems: "center", width: 40 },
   line: { alignItems: "center", flexDirection: "row", gap: 12 },
   middle: { flex: 1, gap: 6 },
   share: { minWidth: 32, textAlign: "right" },
-  track: {
-    backgroundColor: theme.colors.muted,
-    borderRadius: 2,
-    flex: 1,
-    height: 4,
-    overflow: "hidden",
-  },
-}));
+});

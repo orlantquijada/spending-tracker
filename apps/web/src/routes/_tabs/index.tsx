@@ -1,16 +1,20 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { Settings } from "lucide-react";
+import { ChevronRight, Settings } from "lucide-react";
+import { AccountBadge } from "@/components/account-badge";
 import { Breakdown } from "@/components/breakdown";
 import { CategoryTile, tileGrid } from "@/components/category-tile";
 import { MonthTitle } from "@/components/month-title";
 import { IconLink } from "@/components/ui/icon-button";
+import { List, Row, RowText } from "@/components/ui/list";
 import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
+import { useBudgets } from "@/lib/use-budgets";
 import { useToday } from "@/lib/use-today";
+import { budgetsText } from "@/shared/budgets";
 import { topLevel } from "@/shared/categories";
 import { isDate } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
@@ -107,6 +111,7 @@ function Home() {
           </Text>
         </div>
       ) : null}
+      <Planning />
       {sums && sums.length > 0 ? (
         <section {...stylex.props(styles.breakdown)}>
           <Text as="h2" variant="dialogTitle">
@@ -139,6 +144,26 @@ function Home() {
         </section>
       ) : null}
     </>
+  );
+}
+
+/** The way into budgets, with how they're doing now. */
+function Planning() {
+  const navigate = useNavigate();
+  const budgets = useBudgets();
+  const { late, text } = budgetsText(budgets ?? []);
+  return (
+    <List>
+      <Row onClick={() => navigate({ to: "/budgets" })}>
+        <AccountBadge type="budgets" />
+        <RowText
+          detail={budgets ? text : "\u00A0"}
+          late={late}
+          title="Budgets"
+        />
+        <ChevronRight aria-hidden size={18} />
+      </Row>
+    </List>
   );
 }
 

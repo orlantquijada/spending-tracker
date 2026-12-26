@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { CategoryBadge } from "@/components/category-tile";
 import { List, Row, RowText } from "@/components/ui/list";
+import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { categoryColor } from "@/lib/category-color";
@@ -71,16 +72,7 @@ export function Breakdown({
                 <Text numeric>{formatPeso(amount)}</Text>
               </span>
               <span {...stylex.props(styles.line)}>
-                <span aria-hidden {...stylex.props(styles.track)}>
-                  <span
-                    {...stylex.props(
-                      styles.bar(
-                        `${(Math.max(0, amount) / full) * 100}%`,
-                        color
-                      )
-                    )}
-                  />
-                </span>
+                <Progress color={color} share={amount / full} />
                 {shares ? (
                   <span {...stylex.props(styles.share)}>
                     <Text numeric tone="muted" variant="caption">
@@ -136,13 +128,6 @@ export function Breakdown({
 }
 
 const styles = stylex.create({
-  bar: (width: string, backgroundColor: string) => ({
-    backgroundColor,
-    borderRadius: 999,
-    height: "100%",
-    minWidth: 4,
-    width,
-  }),
   chevron: { flexShrink: 0 },
   flipped: { transform: "rotate(180deg)" },
   // Centers the small badge under the big one.
@@ -156,12 +141,4 @@ const styles = stylex.create({
     minWidth: 0,
   },
   share: { minWidth: 32, textAlign: "end" },
-  track: {
-    backgroundColor: colors.muted,
-    borderRadius: 999,
-    display: "flex",
-    flexGrow: 1,
-    height: 4,
-    overflow: "hidden",
-  },
 });

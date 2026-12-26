@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
+import { CategoryBadge } from "@/components/category-tile";
 import { TabScreen } from "@/components/tab-screen";
 import { IconButton } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
@@ -43,7 +44,7 @@ export default function ToDoScreen() {
       ) : null}
       {rows?.length === 0 ? (
         <Text style={styles.empty} tone="muted" variant="small">
-          Nothing to do. Card payments show here when they're due.
+          Nothing to do. Cards to pay and budgets running out show here.
         </Text>
       ) : null}
     </TabScreen>
@@ -52,6 +53,10 @@ export default function ToDoScreen() {
 
 /** Goes to the screen that handles a row. */
 function open(row: TodoRow) {
+  if (row.type === "budget") {
+    router.push({ params: { id: row.budgetId }, pathname: "/budgets/[id]" });
+    return;
+  }
   const id = row.accountId;
   if (row.ask) {
     router.push({ params: { id }, pathname: "/accounts/[id]" });
@@ -61,7 +66,11 @@ function open(row: TodoRow) {
 }
 
 function Badge({ row }: { row: TodoRow }) {
-  return <AccountBadge type={row.type === "card" ? "credit" : ""} />;
+  return row.type === "budget" ? (
+    <CategoryBadge category={row} />
+  ) : (
+    <AccountBadge type="credit" />
+  );
 }
 
 const styles = StyleSheet.create((theme) => ({

@@ -2,9 +2,14 @@ import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { Icon } from "./ui/icon";
 
-const icons = { credit: "credit_card", debit: "account_balance" } as const;
+const icons = {
+  budgets: "pie_chart",
+  credit: "credit_card",
+  debit: "account_balance",
+} as const;
 
-/** An account's icon. Neutral, because color means a category. */
+/** An account's icon, or the budgets' one. Neutral, because color means a
+ * category. */
 export function AccountBadge({
   size = 40,
   type,
