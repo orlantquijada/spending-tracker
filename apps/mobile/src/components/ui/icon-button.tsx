@@ -6,11 +6,13 @@ import { PressableScale } from "./pressable-scale";
 
 /** A round button with an icon and a 48 dp touch target. */
 export function IconButton({
+  disabled = false,
   icon,
   label,
   loading = false,
   onPress,
 }: {
+  disabled?: boolean;
   icon: AndroidSymbol;
   /** Read aloud: the button has no visible text. */
   label: string;
@@ -22,10 +24,14 @@ export function IconButton({
     <PressableScale
       accessibilityLabel={label}
       accessibilityRole="button"
-      accessibilityState={{ busy: loading }}
-      disabled={loading}
+      accessibilityState={{ busy: loading, disabled }}
+      disabled={disabled || loading}
       onPress={onPress}
-      style={(pressed) => [styles.button, pressed && styles.pressed]}
+      style={(pressed) => [
+        styles.button,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
       {loading ? (
         <ActivityIndicator color={theme.colors.foreground} />
@@ -44,5 +50,6 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
     width: 48,
   },
+  disabled: { opacity: 0.4 },
   pressed: { backgroundColor: theme.colors.muted },
 }));

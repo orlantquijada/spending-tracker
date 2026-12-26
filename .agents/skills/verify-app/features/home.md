@@ -1,24 +1,35 @@
 # Home
 
-Shows the categories as colored tiles, and starts an entry from one.
+Shows where a month's money went, by category and by account, and starts an entry.
 
 ## Sub-features
 
-- See every category that isn't archived, `Spending` or `Income`.
+- See the month's total, `Spending` or `Income`.
+- See each category's amount on its tile. The tile fills up by its share of the largest one.
+- See the same money by account or by category, and open a row for the other way.
+- Go back to earlier months.
 - Log an entry from a category's tile.
 - Open Settings.
 
 ## How to get to it
 
-- Open the app: `/`.
+- Open the app: `/`. On web, the address keeps the view, such as `/?by=category&month=2026-11&kind=income`.
 - Choose the `Home` tab.
 
 ## Driving it
 
-- **New person.** Run `up` with a new `VERIFY_USER`, then open `/`. The 12 starter tiles show, from `Food` to `Other`. `query categories:list` returns 43 rows, and still 43 after a reload.
-- **Open a tile.** Click `Food`. [Quick entry](entry.md) opens with `Food` chosen.
+- **New person.** Run `up` with a new `VERIFY_USER`, then open `/`. The 12 starter tiles show, from `Food` to `Other`, each at ₱0, over `Nothing spent this month`. `query categories:list` returns 43 rows, and still 43 after a reload.
+- **Log from a tile.** Click `Food`. [Quick entry](entry.md) opens with `Food` chosen. After `Save`, the total, the tile, and the account's row all go up by the amount.
+- **By account.** Under `Where it went`, choose an account. It opens to its categories, which add up to its amount. All the accounts add up to `Spent`.
+- **By category.** Choose `By category`, then a category. It opens to its accounts.
+- **Another month.** Choose `Previous month`. The title and every amount change. `Next month` is disabled on this month.
 - **Android start.** Relaunch the app. The splash screen goes away, and the tiles show.
+- **Saved data.** `query transactions:summary '{"month":"2026-12"}'` returns the sums in centavos.
 
 ## Gotchas
 
 - A category is also named `Home`, so `Home` matches a tile and the tab.
+- A category's name matches its tile and its row in the breakdown.
+- Tiles show whole pesos. The breakdown shows centavos.
+- Transfers and balance corrections never show here.
+- Android's engine lacks some newer array methods, such as `toSorted`. Types and tests pass, and the screen crashes.

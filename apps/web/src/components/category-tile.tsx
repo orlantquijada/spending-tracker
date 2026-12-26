@@ -1,18 +1,25 @@
 import * as stylex from "@stylexjs/stylex";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { categoryColor, tint } from "@/lib/category-color";
-import { colors, layout, text } from "@/styles/tokens.stylex";
+import { formatWhole } from "@/shared/format";
+import { colors, fonts, layout, text } from "@/styles/tokens.stylex";
 import { CategoryIcon } from "./category-icon";
 
 type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
-/** A category as a tile of its color. */
+/** A category as a tile of its color. With an amount, it fills up from the
+ * bottom, so the grid reads as a chart. */
 export function CategoryTile({
+  amount,
   category,
   onClick,
+  share = 0,
 }: {
+  amount?: number;
   category: Category;
   onClick: () => void;
+  /** How full it is, from 0 to 1. */
+  share?: number;
 }) {
   const color = categoryColor(category.color);
   return (
@@ -21,8 +28,25 @@ export function CategoryTile({
       type="button"
       {...stylex.props(styles.tile, styles.tint(tint(color, 18)))}
     >
+      <span
+        aria-hidden
+        {...stylex.props(styles.fill(`scaleY(${share})`, tint(color, 26)))}
+      />
       <CategoryIcon name={category.icon} />
-      <span {...stylex.props(styles.name)}>{category.name}</span>
+      <span {...stylex.props(styles.words)}>
+        <span {...stylex.props(styles.name)}>{category.name}</span>
+        {amount === undefined ? null : (
+          <span
+            {...stylex.props(
+              styles.name,
+              styles.amount,
+              amount === 0 && styles.none
+            )}
+          >
+            {formatWhole(amount)}
+          </span>
+        )}
+      </span>
     </button>
   );
 }
@@ -56,6 +80,7 @@ export const tileGrid = stylex.create({
 });
 
 const styles = stylex.create({
+  amount: { fontFamily: fonts.numeric, fontVariantNumeric: "tabular-nums" },
   badge: (size: number) => ({
     alignItems: "center",
     borderRadius: size * 0.3,
@@ -64,6 +89,20 @@ const styles = stylex.create({
     height: size,
     justifyContent: "center",
     width: size,
+  }),
+  fill: (transform: string, backgroundColor: string) => ({
+    backgroundColor,
+    inset: 0,
+    position: "absolute",
+    transform,
+    transformOrigin: "bottom",
+    transitionDuration: {
+      "@media (prefers-reduced-motion: reduce)": "0ms",
+      default: "300ms",
+    },
+    transitionProperty: "transform",
+    transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
+    zIndex: -1,
   }),
   name: {
     fontSize: text.captionSize,
@@ -74,6 +113,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+  none: { color: colors.mutedForeground },
   tile: {
     alignItems: "center",
     borderRadius: layout.radiusTile,
@@ -83,6 +123,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: 6,
+    isolation: "isolate",
     minHeight: 84,
     outlineColor: colors.ring,
     outlineOffset: 2,
@@ -99,4 +140,11 @@ const styles = stylex.create({
     transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
   },
   tint: (backgroundColor: string) => ({ backgroundColor }),
+  words: {
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    gap: 2,
+    maxWidth: "100%",
+  },
 });

@@ -1,7 +1,8 @@
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
+import { isDate } from "../shared/dates";
 import { MAX_NOTE } from "../shared/entry";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
@@ -27,6 +28,47 @@ const entryFields = v.union(
     to: v.id("accounts"),
   })
 );
+
+type Labeled = Extract<Doc<"transactions">, { categoryId: unknown }>;
+interface Sum
+  extends Pick<Labeled, "accountId" | "amount" | "categoryId" | "kind"> {}
+
+/** What a month's spending and income add up to, for each category and account
+ * together. Amounts are positive. Transfers and adjustments don't count. */
+export const summary = query({
+  args: { month: v.string() },
+  handler: async (ctx, { month }) => {
+    const userId = await requireUserId(ctx);
+    if (!isDate(`${month}-01`)) {
+      throw new ConvexError("Choose a valid month");
+    }
+    const rows = await ctx.db
+      .query("transactions")
+      .withIndex("by_user_date", (q) =>
+        q
+          .eq("userId", userId)
+          .gte("date", `${month}-01`)
+          .lte("date", `${month}-31`)
+      )
+      .collect();
+    const sums = new Map<string, Sum>();
+    for (const row of rows) {
+      if ("categoryId" in row) {
+        const { accountId, categoryId, kind } = row;
+        const amount = kind === "spending" ? 0 - row.amount : row.amount;
+        const key = `${categoryId} ${accountId}`;
+        const sum = sums.get(key);
+        sums.set(key, {
+          accountId,
+          amount: amount + (sum?.amount ?? 0),
+          categoryId,
+          kind,
+        });
+      }
+    }
+    return [...sums.values()];
+  },
+});
 
 /** Saves an entry once, however often it's sent. */
 export const save = mutation({

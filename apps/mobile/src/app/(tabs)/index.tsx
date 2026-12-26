@@ -2,16 +2,38 @@ import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { Breakdown } from "@/components/breakdown";
 import { CategoryTile, tileGrid } from "@/components/category-tile";
+import { MonthTitle } from "@/components/month-title";
 import { TabScreen } from "@/components/tab-screen";
 import { IconButton } from "@/components/ui/icon-button";
 import { Segmented } from "@/components/ui/segmented";
+import { Heading, Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
+import { useAccounts } from "@/lib/use-accounts";
+import { useToday } from "@/lib/use-today";
 import { topLevel } from "@/shared/categories";
+import { formatPeso } from "@/shared/format";
+import type { By } from "@/shared/summary";
+import { groupSums } from "@/shared/summary";
 
 export default function HomeScreen() {
+  const thisMonth = useToday().slice(0, 7);
   const [kind, setKind] = useState<"income" | "spending">("spending");
+  const [by, setBy] = useState<By>("account");
+  // None means this month, so it moves on when the month does.
+  const [picked, setPicked] = useState<string | null>(null);
+  const month = picked ?? thisMonth;
+
+  const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
+  const summary = useQuery(api.transactions.summary, { month });
+  const sums = summary?.filter((sum) => sum.kind === kind);
+  const byCategory = groupSums(sums ?? [], "category");
+  const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
+  const most = byCategory.at(0)?.amount ?? 0;
+  const spending = kind === "spending";
   return (
     <TabScreen
       actions={
@@ -21,8 +43,21 @@ export default function HomeScreen() {
           onPress={() => router.push("/settings")}
         />
       }
-      title="Home"
+      title={
+        <MonthTitle
+          month={month}
+          onChange={(next) => setPicked(next === thisMonth ? null : next)}
+        />
+      }
     >
+      <View>
+        <Text tone="muted" variant="label">
+          {spending ? "Spent" : "Earned"}
+        </Text>
+        <Text numeric variant="title">
+          {sums ? formatPeso(total) : ""}
+        </Text>
+      </View>
       <Segmented
         onChange={setKind}
         options={[
@@ -32,19 +67,59 @@ export default function HomeScreen() {
         value={kind}
       />
       <View style={tileGrid.grid}>
-        {topLevel(categories, kind).map((category) => (
-          <CategoryTile
-            category={category}
-            key={category._id}
-            onPress={() =>
-              router.push({
-                params: { category: category._id },
-                pathname: "/entry",
-              })
-            }
-          />
-        ))}
+        {topLevel(categories, kind).map((category) => {
+          const amount =
+            byCategory.find(({ id }) => id === category._id)?.amount ?? 0;
+          return (
+            <CategoryTile
+              amount={amount}
+              category={category}
+              key={category._id}
+              onPress={() =>
+                router.push({
+                  params: { category: category._id },
+                  pathname: "/entry",
+                })
+              }
+              share={most > 0 ? amount / most : 0}
+            />
+          );
+        })}
       </View>
+      {sums && sums.length === 0 ? (
+        <Text style={styles.empty} tone="muted" variant="small">
+          {spending
+            ? "Nothing spent this month. Tap a category to log something."
+            : "Nothing earned this month. Tap a category to log something."}
+        </Text>
+      ) : null}
+      {sums && sums.length > 0 ? (
+        <View style={styles.breakdown}>
+          <Heading variant="dialogTitle">
+            {spending ? "Where it went" : "Where it came from"}
+          </Heading>
+          <Segmented
+            onChange={setBy}
+            options={[
+              { label: "By account", value: "account" },
+              { label: "By category", value: "category" },
+            ]}
+            value={by}
+          />
+          <Breakdown
+            accounts={accounts}
+            by={by}
+            categories={categories}
+            groups={groupSums(sums, by)}
+            key={`${month} ${kind} ${by}`}
+          />
+        </View>
+      ) : null}
     </TabScreen>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  breakdown: { gap: 12, marginTop: theme.spacing.small },
+  empty: { paddingVertical: theme.spacing.small, textAlign: "center" },
+}));
