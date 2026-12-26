@@ -25,6 +25,7 @@ export const Route = createFileRoute("/recurring/$id/")({
 
 function RecurringPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const today = useToday();
   const item = useQuery(api.recurring.list)?.find(({ _id }) => _id === id);
   const accounts = useAccounts();
@@ -64,6 +65,19 @@ function RecurringPage() {
         )}
         {active ? (
           <div {...stylex.props(styles.actions)}>
+            {item.auto ? null : (
+              <Button
+                onClick={() =>
+                  navigate({
+                    params: { id },
+                    search: { due: item.nextDate ?? "" },
+                    to: "/recurring/$id/pay",
+                  })
+                }
+              >
+                Pay
+              </Button>
+            )}
             <Button
               loading={pending}
               onClick={() => setStopping(true)}
@@ -88,6 +102,10 @@ function RecurringPage() {
             .join(": ")}
         />
         <Detail label="Account" value={nameOf(item.accountId) ?? ""} />
+        <Detail
+          label="How it's logged"
+          value={item.auto ? "Automatic" : "Asks first"}
+        />
       </List>
       <Posted accounts={accounts} categories={categories} item={item} />
       <Dialog
@@ -167,7 +185,11 @@ function Posted({
 }
 
 const styles = stylex.create({
-  actions: { display: "flex", marginTop: layout.spaceSmall },
+  actions: {
+    display: "flex",
+    gap: layout.spaceSmall,
+    marginTop: layout.spaceSmall,
+  },
   history: {
     display: "flex",
     flexDirection: "column",

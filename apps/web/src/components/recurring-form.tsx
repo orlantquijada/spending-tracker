@@ -8,7 +8,7 @@ import { CategoryPicker } from "@/components/category-picker";
 import { CategoryBadge } from "@/components/category-tile";
 import { DateField } from "@/components/date-field";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
@@ -19,7 +19,13 @@ import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { MAX_NAME, subsOf } from "@/shared/categories";
 import type { RecurringDraft } from "@/shared/recurring";
-import { EMPTY_RECURRING, readRecurring, UNITS } from "@/shared/recurring";
+import {
+  autoText,
+  EMPTY_RECURRING,
+  LOGS,
+  readRecurring,
+  UNITS,
+} from "@/shared/recurring";
 import { layout } from "@/styles/tokens.stylex";
 
 type Draft = RecurringDraft<Id<"accounts">, Id<"categories">>;
@@ -85,7 +91,9 @@ export function RecurringForm({
         />
       </Field>
       <Field>
-        <FieldLabel>Amount</FieldLabel>
+        <FieldLabel>
+          {draft.auto ? "Amount" : "Amount, if it's always the same"}
+        </FieldLabel>
         <AmountInput
           onValueChange={(amount) => set({ amount })}
           value={draft.amount}
@@ -157,10 +165,19 @@ export function RecurringForm({
           range="future"
           value={draft.date ?? nextDate ?? today}
         />
-        <FieldDescription>
-          It's logged by itself on each date, even if you don't open the app.
-        </FieldDescription>
       </Field>
+      <div {...stylex.props(styles.group)}>
+        <Text variant="label">How it's logged</Text>
+        <Segmented
+          label="How it's logged"
+          onChange={(logs) => set({ auto: logs === "auto" })}
+          options={[...LOGS]}
+          value={draft.auto ? "auto" : "ask"}
+        />
+        <Text as="p" tone="muted" variant="small">
+          {autoText(draft.auto)}
+        </Text>
+      </div>
       <Button
         disabled={!item}
         fullWidth

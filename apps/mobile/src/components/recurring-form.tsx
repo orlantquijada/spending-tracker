@@ -7,7 +7,13 @@ import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { MAX_NAME, subsOf } from "@/shared/categories";
 import type { RecurringDraft } from "@/shared/recurring";
-import { EMPTY_RECURRING, readRecurring, UNITS } from "@/shared/recurring";
+import {
+  autoText,
+  EMPTY_RECURRING,
+  LOGS,
+  readRecurring,
+  UNITS,
+} from "@/shared/recurring";
 import { AccountBadge } from "./account-badge";
 import { AccountPicker } from "./account-picker";
 import { AmountInput } from "./amount-input";
@@ -76,7 +82,7 @@ export function RecurringForm({
           value={draft.name}
         />
       </Field>
-      <Field label="Amount">
+      <Field label={draft.auto ? "Amount" : "Amount, if it's always the same"}>
         <FieldLabel />
         <AmountInput
           onChangeText={(amount) => set({ amount })}
@@ -151,8 +157,16 @@ export function RecurringForm({
           range="future"
           value={draft.date ?? nextDate ?? today}
         />
+      </View>
+      <View style={styles.group}>
+        <Text variant="label">How it's logged</Text>
+        <Segmented
+          onChange={(logs) => set({ auto: logs === "auto" })}
+          options={[...LOGS]}
+          value={draft.auto ? "auto" : "ask"}
+        />
         <Text tone="muted" variant="small">
-          It's logged by itself on each date, even if you don't open the app.
+          {autoText(draft.auto)}
         </Text>
       </View>
       <Button

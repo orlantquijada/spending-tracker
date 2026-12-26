@@ -13,6 +13,7 @@ import schema from "./schema";
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
   "./recurring.ts": () => import("./recurring"),
+  "./todo.ts": () => import("./todo"),
 };
 
 export const ME = "me";

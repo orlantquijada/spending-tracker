@@ -232,6 +232,8 @@ test("balances match a plain replay of everything saved", async () => {
 
 test("an installment bills its price once, on every date in turn", async () => {
   const setup = fields({
+    // False is a bill, which only a person pays.
+    auto: boolean(),
     count: small(6, 1),
     every: fields({
       count: small(3, 1),
@@ -252,7 +254,7 @@ test("an installment bills its price once, on every date in turn", async () => {
       setup,
       array(step, { maxLength: 25, size: "max" }),
       boolean(),
-      async ({ count, every, price }, steps, stops) => {
+      async ({ auto, count, every, price }, steps, stops) => {
         const on = openLedger();
         const usual = Math.floor(price / count);
         const { accountId, categoryId, item } = await on(
@@ -266,7 +268,7 @@ test("an installment bills its price once, on every date in turn", async () => {
               item: await ctx.db.insert("recurring", {
                 accountId: account,
                 amount: usual,
-                auto: true,
+                auto,
                 categoryId: category,
                 every,
                 installment: { count, left: count, unbilled: price },
@@ -310,7 +312,7 @@ test("an installment bills its price once, on every date in turn", async () => {
         // The last of `count` payments takes whatever is left.
         const job = async (date: string) => {
           const left = unbilled();
-          const due = next <= date && left > 0;
+          const due = auto && next <= date && left > 0;
           expect(await on(date, (ctx) => postNext(ctx, item))).toBe(due);
           if (due) {
             handle(payments >= count - 1 ? left : Math.min(usual, left));
@@ -370,17 +372,26 @@ test("an installment bills its price once, on every date in turn", async () => {
               remove(ctx, ME, await idOf(ctx, `${item}:${old[0]}`))
             );
             paid.delete(old[0]);
-            deleted += old[1];
+            if (!auto && handled.at(-1) === old[0]) {
+              // The bill is due again.
+              [next] = old;
+              handled.pop();
+            } else {
+              deleted += old[1];
+            }
           }
           await checkItem(date);
         }
 
-        // Left alone, the job bills the rest and stops.
+        // Left alone, the job bills the rest and stops. A bill waits instead.
         const end = "2040-01-01";
         while (await job(end)) {
           // Each run posts one date.
         }
         await checkItem(end);
+        if (!auto) {
+          return;
+        }
         expect(unbilled()).toBe(0);
 
         // Fixing a payment on a stopped item doesn't restart it.

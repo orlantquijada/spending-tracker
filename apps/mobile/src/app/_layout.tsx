@@ -95,6 +95,10 @@ function RootStack() {
             name="recurring/[id]/edit"
             options={{ title: "Edit recurring item" }}
           />
+          <Stack.Screen
+            name="recurring/[id]/pay"
+            options={{ animation: "fade_from_bottom", headerShown: false }}
+          />
           <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
           <Stack.Screen
             name="settings/categories/index"

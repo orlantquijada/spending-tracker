@@ -4,10 +4,11 @@ import { TransferForm } from "@/components/transfer-form";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
-import { statementTyped } from "@/shared/transfer";
+import { firstTyped } from "@/shared/transfer";
 
 export default function NewTransferScreen() {
-  const { from, to } = useLocalSearchParams<{
+  const { amount, from, to } = useLocalSearchParams<{
+    amount?: string;
     from?: Id<"accounts">;
     to?: Id<"accounts">;
   }>();
@@ -17,7 +18,10 @@ export default function NewTransferScreen() {
     <TransferForm
       accounts={accounts}
       initial={{
-        amount: statementTyped(accounts.find(({ _id }) => _id === to)),
+        amount: firstTyped(
+          accounts.find(({ _id }) => _id === to),
+          amount ? Number(amount) : undefined
+        ),
         from,
         note: "",
         to,

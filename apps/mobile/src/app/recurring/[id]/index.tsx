@@ -62,6 +62,18 @@ export default function RecurringItemScreen() {
         )}
         {active ? (
           <View style={styles.actions}>
+            {item.auto ? null : (
+              <Button
+                onPress={() =>
+                  router.push({
+                    params: { due: item.nextDate, id },
+                    pathname: "/recurring/[id]/pay",
+                  })
+                }
+              >
+                Pay
+              </Button>
+            )}
             <Button
               loading={pending}
               onPress={() =>
@@ -98,6 +110,10 @@ export default function RecurringItemScreen() {
             .join(": ")}
         />
         <Detail label="Account" value={nameOf(item.accountId) ?? ""} />
+        <Detail
+          label="How it's logged"
+          value={item.auto ? "Automatic" : "Asks first"}
+        />
       </List>
       <Posted accounts={accounts} categories={categories} item={item} />
     </Screen>
