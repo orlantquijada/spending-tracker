@@ -6,6 +6,12 @@
     "runtimeVersion": {
       "policy": "fingerprint"
     },
+    "updates": {
+      "url": "https://u.expo.dev/4ed6a542-99ab-4afb-a46f-901f6a8acd44",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "spending-tracker",
@@ -37,6 +43,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4ed6a542-99ab-4afb-a46f-901f6a8acd44"
+      }
+    },
+    "owner": "orlantquijada"
   }
 }
