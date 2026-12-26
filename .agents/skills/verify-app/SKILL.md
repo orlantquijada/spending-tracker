@@ -16,7 +16,8 @@ description: Run Spending Tracker on web and Android signed in as a test user, a
   ```sh
   cd apps/mobile && bunx expo prebuild -p android --no-install && cd android &&
     ANDROID_HOME=~/Library/Android/sdk JAVA_HOME=$(mise where java@21) \
-    ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a
+    ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a \
+    -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
   ```
 
 - **Changed Convex functions:** run `bunx convex dev --once` to push them. If other agents are working too, run `app.ts database` first, once per worktree. Checkouts share the development database until then, so another agent's push can replace yours.
