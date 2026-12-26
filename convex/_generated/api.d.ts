@@ -19,7 +19,6 @@ import type * as recurring from "../recurring.js";
 import type * as session from "../session.js";
 import type * as todo from "../todo.js";
 import type * as transactions from "../transactions.js";
-import type * as zztemp from "../zztemp.js";
 
 import type {
   ApiFromModules,
@@ -39,7 +38,6 @@ declare const fullApi: ApiFromModules<{
   session: typeof session;
   todo: typeof todo;
   transactions: typeof transactions;
-  zztemp: typeof zztemp;
 }>;
 
 /**

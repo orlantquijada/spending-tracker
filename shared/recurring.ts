@@ -51,6 +51,8 @@ export function splitItems<T extends Parameters<typeof isActive>[0]>(
 export interface RecurringDraft<A, C> {
   accountId?: A;
   amount: string;
+  /** Posts by itself. If not, it asks first. */
+  auto: boolean;
   categoryId?: C;
   count: string;
   /** Missing means today for a new item, and no change for a saved one. */
@@ -63,6 +65,7 @@ export interface RecurringDraft<A, C> {
 
 export const EMPTY_RECURRING = {
   amount: "",
+  auto: true,
   count: "1",
   kind: "spending",
   name: "",
@@ -74,6 +77,7 @@ export const toRecurringDraft = <A, C>(
   item: {
     accountId: A;
     amount?: number;
+    auto: boolean;
     categoryId: C;
     every: Every;
     name: string;
@@ -83,6 +87,7 @@ export const toRecurringDraft = <A, C>(
 ): RecurringDraft<A, C> => ({
   accountId: item.accountId,
   amount: item.amount === undefined ? "" : toTyped(item.amount),
+  auto: item.auto,
   categoryId: item.categoryId,
   count: String(item.every.count),
   kind,
@@ -93,7 +98,7 @@ export const toRecurringDraft = <A, C>(
 
 /** What the draft would save, or undefined while something is missing. */
 export function readRecurring<A, C>(draft: RecurringDraft<A, C>) {
-  const { accountId, categoryId, subcategoryId, unit } = draft;
+  const { accountId, auto, categoryId, subcategoryId, unit } = draft;
   const name = draft.name.trim();
   const amount = parsePeso(draft.amount);
   const count = Number(draft.count);
@@ -114,7 +119,7 @@ export function readRecurring<A, C>(draft: RecurringDraft<A, C>) {
   return {
     accountId,
     amount,
-    auto: true,
+    auto,
     categoryId,
     every: { count, unit },
     name,

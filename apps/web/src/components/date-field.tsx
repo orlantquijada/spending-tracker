@@ -27,7 +27,8 @@ export function DateField({
       <input
         aria-label={label}
         max={max}
-        min={min}
+        // A date that already passed is still valid until someone changes it.
+        min={min && value < min ? value : min}
         onChange={(event) => {
           const { value: next } = event.target;
           if (isDate(next) && next <= (max ?? next) && next >= (min ?? next)) {

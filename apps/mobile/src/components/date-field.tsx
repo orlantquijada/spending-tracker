@@ -2,13 +2,18 @@ import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useState } from "react";
 import { useUnistyles } from "react-native-unistyles";
 import { useToday } from "@/lib/use-today";
-import { today as dayAt } from "@/shared/dates";
 import { formatDay } from "@/shared/format";
 import { Icon } from "./ui/icon";
 import { Pill } from "./ui/pill";
 import { Text } from "./ui/text";
 
-const manilaNoon = (date: string) => new Date(`${date}T12:00:00+08:00`);
+// The calendar shows and returns days in the phone's own timezone, so these
+// convert there and back in it. The date itself never moves.
+const toPhone = (date: string) => new Date(`${date}T12:00:00`);
+const fromPhone = (day: Date) =>
+  new Date(day.getTime() - day.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10);
 
 /** Shows the date as "Today", and opens Android's calendar. */
 export function DateField({
@@ -40,15 +45,14 @@ export function DateField({
       {open ? (
         <DateTimePicker
           accentColor={theme.colors.accent}
-          maximumDate={range === "past" ? manilaNoon(today) : undefined}
-          minimumDate={range === "future" ? manilaNoon(today) : undefined}
+          maximumDate={range === "past" ? toPhone(today) : undefined}
+          minimumDate={range === "future" ? toPhone(today) : undefined}
           onDismiss={() => setOpen(false)}
           onValueChange={(_: unknown, picked: Date) => {
             setOpen(false);
-            onChange(dayAt(picked.getTime()));
+            onChange(fromPhone(picked));
           }}
-          timeZoneName="Asia/Manila"
-          value={manilaNoon(value)}
+          value={toPhone(value)}
         />
       ) : null}
     </>

@@ -123,9 +123,9 @@ export const postDue = internalMutation({
       .withIndex("by_auto_next", (q) =>
         q.eq("auto", true).gt("nextDate", undefined).lte("nextDate", today())
       )
-      .collect();
-    // ponytail: Convex starts at most 1,000 runs from here. Page through them if
-    // that many people ever have something due in the same hour.
+      // ponytail: the most runs Convex starts from here, so any others wait an
+      // hour. Page through them if that many are ever due at once.
+      .take(1000);
     await Promise.all(
       items
         .filter(isActive)

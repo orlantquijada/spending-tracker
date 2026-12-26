@@ -55,6 +55,8 @@ const styles = stylex.create({
     fontFamily: fonts.numeric,
     fontVariantNumeric: "tabular-nums",
     fontWeight: 500,
+    // Or "+₱25,000" can break after its sign.
+    whiteSpace: "nowrap",
   },
   small: { fontSize: text.smallSize, lineHeight: text.smallLine },
   title: {
