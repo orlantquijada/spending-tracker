@@ -81,6 +81,7 @@ export function BudgetForm({
         <Text variant="label">Counts from</Text>
         <View style={styles.date}>
           <DateField
+            label="Counts from"
             onChange={(startDate) => set({ startDate })}
             value={start}
           />
