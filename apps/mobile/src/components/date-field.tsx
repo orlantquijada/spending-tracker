@@ -1,5 +1,6 @@
 import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useState } from "react";
+import { useUnistyles } from "react-native-unistyles";
 import { useToday } from "@/lib/use-today";
 import { today as dayAt } from "@/shared/dates";
 import { formatDay } from "@/shared/format";
@@ -18,6 +19,7 @@ export function DateField({
   value: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { theme } = useUnistyles();
   const today = useToday();
   const label = formatDay(value, today);
   return (
@@ -32,6 +34,7 @@ export function DateField({
       </Pill>
       {open ? (
         <DateTimePicker
+          accentColor={theme.colors.accent}
           maximumDate={manilaNoon(today)}
           onDismiss={() => setOpen(false)}
           onValueChange={(_: unknown, picked: Date) => {

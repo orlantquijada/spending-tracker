@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -13,6 +13,7 @@ import { List, PlainRow, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
+import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { MAX_NAME, subsOf } from "@/shared/categories";
 
@@ -21,6 +22,7 @@ export default function EditCategoryScreen() {
   const all = useQuery(api.categories.list);
   const update = useMutation(api.categories.update);
   const setArchived = useMutation(api.categories.setArchived);
+  const goBack = useGoBack();
   const { pending, run } = useSubmit();
   const category = all?.find(({ _id }) => _id === id);
   if (!(category && all)) {
@@ -36,7 +38,7 @@ export default function EditCategoryScreen() {
           if (
             await run(() => update({ color, icon, id: category._id, name }))
           ) {
-            router.back();
+            goBack();
           }
         }}
         pending={pending}
@@ -48,7 +50,7 @@ export default function EditCategoryScreen() {
             if (
               await run(() => setArchived({ archived: true, id: category._id }))
             ) {
-              router.back();
+              goBack();
             }
           }}
           size="lg"

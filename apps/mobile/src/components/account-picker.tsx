@@ -1,4 +1,6 @@
 import { router } from "expo-router";
+import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 import { AccountBadge } from "./account-badge";
@@ -45,10 +47,17 @@ export function AccountPicker({
             router.push("/accounts/new");
           }}
         >
-          <Icon name="add" />
+          <View style={styles.add}>
+            <Icon name="add" />
+          </View>
           <RowText title="Add an account" />
         </Row>
       </List>
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  // Lines up with the badges.
+  add: { alignItems: "center", width: 40 },
+});

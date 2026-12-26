@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Plus } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
@@ -49,7 +50,9 @@ export function AccountPicker({
             </Row>
           ))}
           <Row onClick={() => navigate({ to: "/accounts/new" })}>
-            <Plus aria-hidden size={20} />
+            <span {...stylex.props(styles.add)}>
+              <Plus aria-hidden size={20} />
+            </span>
             <RowText title="Add an account" />
           </Row>
         </List>
@@ -57,3 +60,8 @@ export function AccountPicker({
     </Sheet>
   );
 }
+
+const styles = stylex.create({
+  // Lines up with the badges.
+  add: { display: "flex", justifyContent: "center", width: 40 },
+});

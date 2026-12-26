@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
 import { EntryForm } from "@/components/entry-form";
 import { Screen } from "@/components/screen";
@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
+import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { toDraft } from "@/shared/entry";
 
@@ -41,6 +42,7 @@ export default function EditTransactionScreen() {
 
 function DeleteButton({ id }: { id: Id<"transactions"> }) {
   const remove = useMutation(api.transactions.remove);
+  const goBack = useGoBack();
   const { run } = useSubmit();
   return (
     <IconButton
@@ -55,7 +57,7 @@ function DeleteButton({ id }: { id: Id<"transactions"> }) {
             {
               // Leaves first: the entry disappears before the delete finishes.
               onPress: () => {
-                router.back();
+                goBack();
                 run(() => remove({ id }));
               },
               style: "destructive",

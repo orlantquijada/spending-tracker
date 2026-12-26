@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
@@ -8,6 +7,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { selection, success } from "@/lib/haptics";
 import { lastAccount } from "@/lib/last-account";
 import type { Account } from "@/lib/use-accounts";
+import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { MAX_NOTE, useEntry } from "@/shared/entry";
@@ -45,6 +45,7 @@ export function EntryForm({
 }) {
   const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
+  const goBack = useGoBack();
   const { pending, requestId, run } = useSubmit();
   const [picking, setPicking] = useState<"account" | "category" | null>(null);
   const [lastAccountId] = useState(lastAccount.get);
@@ -60,7 +61,7 @@ export function EntryForm({
     if (entry && (await run(() => onSave(entry, requestId)))) {
       success();
       lastAccount.set(entry.accountId);
-      router.back();
+      goBack();
     }
   };
   return (
@@ -73,7 +74,7 @@ export function EntryForm({
       style={styles.screen}
     >
       <View style={styles.header}>
-        <IconButton icon="close" label="Close" onPress={router.back} />
+        <IconButton icon="close" label="Close" onPress={goBack} />
         <PressableScale
           accessibilityLabel={`Category: ${category?.name ?? "none"}. Change`}
           accessibilityRole="button"
