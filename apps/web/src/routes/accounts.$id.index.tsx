@@ -4,6 +4,7 @@ import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { ChevronRight, Pencil } from "lucide-react";
 import { useState } from "react";
 import { BalanceSheet } from "@/components/balance-sheet";
+import { GoalCard } from "@/components/goal-card";
 import { Page } from "@/components/page";
 import { StatementSheet } from "@/components/statement-sheet";
 import { TransactionRow } from "@/components/transaction-row";
@@ -42,7 +43,7 @@ function AccountPage() {
       actions={
         <IconLink
           icon={Pencil}
-          label="Edit account"
+          label={account.type === "goal" ? "Edit goal" : "Edit account"}
           params={{ id }}
           size="lg"
           to="/accounts/$id/edit"
@@ -50,47 +51,51 @@ function AccountPage() {
       }
       title={account.name}
     >
-      <section {...stylex.props(styles.balance)}>
-        <Text tone="muted" variant="label">
-          {owed ? "Owed" : "Balance"}
-        </Text>
-        <Text as="p" numeric variant="title">
-          {formatPeso(owed ? 0 - account.balance : account.balance)}
-        </Text>
-        <div {...stylex.props(styles.actions)}>
-          {account.archived ? (
-            <Button
-              loading={pending}
-              onClick={() =>
-                run(() => setArchived({ archived: false, id: account._id }))
-              }
-              variant="secondary"
-            >
-              Restore account
-            </Button>
-          ) : (
-            <>
+      {account.type === "goal" ? (
+        <GoalCard goal={account} />
+      ) : (
+        <section {...stylex.props(styles.balance)}>
+          <Text tone="muted" variant="label">
+            {owed ? "Owed" : "Balance"}
+          </Text>
+          <Text as="p" numeric variant="title">
+            {formatPeso(owed ? 0 - account.balance : account.balance)}
+          </Text>
+          <div {...stylex.props(styles.actions)}>
+            {account.archived ? (
               <Button
+                loading={pending}
                 onClick={() =>
-                  navigate({
-                    search:
-                      account.type === "credit"
-                        ? { from: undefined, to: account._id }
-                        : { from: account._id, to: undefined },
-                    to: "/transfer",
-                  })
+                  run(() => setArchived({ archived: false, id: account._id }))
                 }
                 variant="secondary"
               >
-                {account.type === "credit" ? "Pay card" : "Transfer"}
+                Restore account
               </Button>
-              <Button onClick={() => setUpdating(true)} variant="secondary">
-                Update balance
-              </Button>
-            </>
-          )}
-        </div>
-      </section>
+            ) : (
+              <>
+                <Button
+                  onClick={() =>
+                    navigate({
+                      search:
+                        account.type === "credit"
+                          ? { from: undefined, to: account._id }
+                          : { from: account._id, to: undefined },
+                      to: "/transfer",
+                    })
+                  }
+                  variant="secondary"
+                >
+                  {account.type === "credit" ? "Pay card" : "Transfer"}
+                </Button>
+                <Button onClick={() => setUpdating(true)} variant="secondary">
+                  Update balance
+                </Button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
       <CardSection account={account} />
       <History account={account} accounts={accounts} />
       <BalanceSheet

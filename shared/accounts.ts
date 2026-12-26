@@ -9,6 +9,10 @@ export const ACCOUNT_TYPES = [
   { label: "Credit", value: "credit" },
 ] as const;
 
+/** Whether everyday spending and income can use it. */
+export const isEveryday = ({ type }: { type: string }) =>
+  ACCOUNT_TYPES.some(({ value }) => value === type);
+
 export type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
 
 /** What you have, what you owe, and the difference. */

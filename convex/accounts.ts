@@ -7,6 +7,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
+import { checkGoalName } from "./goals";
 import { adjust as adjustBalance } from "./ledger";
 import { cleanName } from "./names";
 
@@ -144,6 +145,9 @@ export const update = mutation({
     if (card) {
       checkCard(card);
     }
+    if (account.type === "goal") {
+      await checkGoalName(ctx, userId, name, id);
+    }
     await ctx.db.patch("accounts", id, { ...card, name: cleanName(name) });
   },
 });
@@ -217,6 +221,8 @@ export const setArchived = mutation({
         throw new ConvexError("Bring the balance to ₱0 first");
       }
       await stopFinished(ctx, userId, id);
+    } else if (account.type === "goal") {
+      await checkGoalName(ctx, userId, account.name, id);
     }
     await ctx.db.patch("accounts", id, { archived });
   },

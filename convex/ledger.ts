@@ -346,6 +346,9 @@ async function check(ctx: MutationCtx, userId: string, entry: Entry) {
     return;
   }
   const account = await getOwned(ctx, userId, "accounts", entry.accountId);
+  if (account.type === "goal") {
+    throw new ConvexError("Move the money out of the goal first");
+  }
   if (entry.loanId) {
     const loan = await getOwned(ctx, userId, "accounts", entry.loanId);
     const lent = loan.type === "loan" && loan.direction === "lent";

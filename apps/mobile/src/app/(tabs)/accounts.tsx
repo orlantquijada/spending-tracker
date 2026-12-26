@@ -15,6 +15,7 @@ import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { cardDue, netWorth } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
+import { openGoals } from "@/shared/goals";
 
 const openAccount = (id: string) =>
   router.push({ params: { id }, pathname: "/accounts/[id]" });
@@ -76,13 +77,16 @@ export default function AccountsScreen() {
         </View>
       ) : null}
       <Group
-        accounts={open.filter(({ type }) => type !== "credit")}
+        accounts={open.filter(
+          ({ type }) => type === "cash" || type === "debit"
+        )}
         title="Cash and debit"
       />
       <Group
         accounts={open.filter(({ type }) => type === "credit")}
         title="Credit cards"
       />
+      <Group accounts={openGoals(open)} title="Saving goals" />
       {archived.length > 0 ? (
         <List>
           <Row
@@ -145,6 +149,11 @@ function AccountCard({ account }: { account: Account }) {
         <Text numeric variant="dialogTitle">
           {formatPeso(balance)}
         </Text>
+        {account.type === "goal" ? (
+          <Text tone="muted" variant="caption">
+            of {formatPeso(account.target)}
+          </Text>
+        ) : null}
         {card ? (
           <Text tone="muted" variant="caption">
             {formatPeso(card.available)} available

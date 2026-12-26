@@ -20,6 +20,7 @@ import { useToday } from "@/lib/use-today";
 import { budgetsText } from "@/shared/budgets";
 import { topLevel } from "@/shared/categories";
 import { formatPeso } from "@/shared/format";
+import { goalsText, openGoals } from "@/shared/goals";
 import type { By } from "@/shared/summary";
 import { groupSums } from "@/shared/summary";
 
@@ -131,15 +132,27 @@ export default function HomeScreen() {
   );
 }
 
-/** The way into budgets, with how they're doing now. */
+/** The ways into budgets and goals, with how they're doing now. */
 function Planning() {
+  const today = useToday();
   const budgets = useBudgets();
+  const accounts = useAccounts();
+  const goals = goalsText(openGoals(accounts ?? []), today);
   const { late, text } = budgetsText(budgets ?? []);
   return (
     <List>
       <Row onPress={() => router.push("/budgets")}>
         <AccountBadge type="budgets" />
         <RowText detail={budgets ? text : " "} late={late} title="Budgets" />
+        <Icon name="chevron_right" />
+      </Row>
+      <Row onPress={() => router.push("/goals")}>
+        <AccountBadge type="goal" />
+        <RowText
+          detail={accounts ? goals.text : " "}
+          late={goals.late}
+          title="Saving goals"
+        />
         <Icon name="chevron_right" />
       </Row>
     </List>

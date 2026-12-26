@@ -44,7 +44,8 @@ export default function ToDoScreen() {
       ) : null}
       {rows?.length === 0 ? (
         <Text style={styles.empty} tone="muted" variant="small">
-          Nothing to do. Cards to pay and budgets running out show here.
+          Nothing to do. Cards to pay, budgets running out, and goals falling
+          behind show here.
         </Text>
       ) : null}
     </TabScreen>
@@ -58,7 +59,7 @@ function open(row: TodoRow) {
     return;
   }
   const id = row.accountId;
-  if (row.ask) {
+  if (row.type === "card" && row.ask) {
     router.push({ params: { id }, pathname: "/accounts/[id]" });
   } else {
     router.push({ params: { to: id }, pathname: "/transfer" });
@@ -69,7 +70,7 @@ function Badge({ row }: { row: TodoRow }) {
   return row.type === "budget" ? (
     <CategoryBadge category={row} />
   ) : (
-    <AccountBadge type="credit" />
+    <AccountBadge type={row.type === "goal" ? "goal" : "credit"} />
   );
 }
 

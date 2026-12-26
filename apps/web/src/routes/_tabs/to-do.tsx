@@ -51,7 +51,8 @@ function ToDo() {
       {rows?.length === 0 ? (
         <div {...stylex.props(styles.empty)}>
           <Text as="p" tone="muted" variant="small">
-            Nothing to do. Cards to pay and budgets running out show here.
+            Nothing to do. Cards to pay, budgets running out, and goals falling
+            behind show here.
           </Text>
         </div>
       ) : null}
@@ -68,7 +69,7 @@ function useOpen() {
       return;
     }
     const id = row.accountId;
-    if (row.ask) {
+    if (row.type === "card" && row.ask) {
       navigate({ params: { id }, to: "/accounts/$id" });
     } else {
       navigate({ search: { from: undefined, to: id }, to: "/transfer" });
@@ -80,7 +81,7 @@ function Badge({ row }: { row: TodoRow }) {
   return row.type === "budget" ? (
     <CategoryBadge category={row} />
   ) : (
-    <AccountBadge type="credit" />
+    <AccountBadge type={row.type === "goal" ? "goal" : "credit"} />
   );
 }
 

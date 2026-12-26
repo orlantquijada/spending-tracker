@@ -6,6 +6,7 @@ const icons = {
   budgets: "pie_chart",
   credit: "credit_card",
   debit: "account_balance",
+  goal: "savings",
 } as const;
 
 /** An account's icon, or the budgets' one. Neutral, because color means a
