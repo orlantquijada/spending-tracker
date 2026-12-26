@@ -44,7 +44,7 @@ export function CategoryTile({
             styles.fill,
             {
               backgroundColor: colorOf(category.color, 0.26),
-              height: `${share * 100}%`,
+              transform: [{ scaleY: share }],
             },
           ]}
         />
@@ -105,17 +105,25 @@ export const tileGrid = StyleSheet.create({
 
 const styles = StyleSheet.create((theme) => ({
   badge: { alignItems: "center", justifyContent: "center" },
-  fill: { bottom: 0, left: 0, position: "absolute", right: 0 },
+  // Scaled, because a percent height leaves out the tile's padding.
+  fill: {
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: 0,
+    transformOrigin: "bottom",
+  },
   name: { fontFamily: theme.typography.medium },
   tile: {
     alignItems: "center",
     borderCurve: "continuous",
     borderRadius: theme.radiusTile,
-    gap: 6,
-    minHeight: 84,
+    gap: 4,
+    minHeight: 72,
     overflow: "hidden",
     paddingHorizontal: 4,
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
   words: { alignItems: "center", gap: 2, maxWidth: "100%" },
 }));

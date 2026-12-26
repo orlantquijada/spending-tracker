@@ -68,7 +68,8 @@ function Transactions() {
   );
   const rows = searching ? found : inMonth;
   const shown = rows && filterRows(rows, search, accounts);
-  const spent = sumDays(shown ?? []).total.spending;
+  // Search stops at 100 matches, so its total could be wrong.
+  const spent = searching ? 0 : sumDays(shown ?? []).total.spending;
   const nameOf = (id: string) => accounts.find(({ _id }) => _id === id)?.name;
   const filtered = search.account || search.category;
   return (
