@@ -47,12 +47,12 @@ export type On = <T>(
   step: (ctx: MutationCtx) => Promise<T>
 ) => Promise<T>;
 
-/** An empty database. `on` runs a step as one transaction at noon in Manila on
- * that date, and a step that throws saves nothing. */
+/** An empty database. `on` runs a step as one transaction just after midnight
+ * in Manila, while UTC is still a day behind. A step that throws saves nothing. */
 export function openLedger(): On {
   const t = convexTest(schema, modules);
   return (date, step) => {
-    setSystemTime(new Date(`${date}T04:00:00Z`));
+    setSystemTime(new Date(`${date}T00:30:00+08:00`));
     return t.run((ctx) => step(ctx as MutationCtx));
   };
 }
