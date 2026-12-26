@@ -2,6 +2,15 @@
 
 Read [docs/FEATURES.md](docs/FEATURES.md) for what to build and [docs/PLAN.md](docs/PLAN.md) for what's next. Use the words in [GLOSSARY.md](GLOSSARY.md).
 
+## Working without Orlan
+
+Orlan is hands-off here. A handful of people use the app.
+
+- Decide the details yourself. Pick the simplest option that serves the main goal, and record choices that matter in `docs/`.
+- If a change can be reverted, open a pull request, run the checks, and squash merge it yourself.
+- Ask only when it can't be undone or only Orlan can do it: deleting or rewriting real user data, spending money, exposing data or secrets, or signing in to an account.
+- Keep reports short: what now works, and anything only Orlan can do.
+
 ## Where code goes
 
 - `shared/`: money math, dates, form logic, and design tokens. No React Native, DOM, or Convex server imports.
@@ -21,6 +30,10 @@ Read [docs/FEATURES.md](docs/FEATURES.md) for what to build and [docs/PLAN.md](d
 ## Reference repo
 
 `/Users/orlanquijada/Work/money-manager-v2` uses the same stack and layout. Look there for working examples such as the keypad, date keys, and offline queue. Don't edit it, and don't copy its product decisions.
+
+## GitHub
+
+The repo is on the personal account, and `gh` defaults to the work one. Prefix commands with `GH_TOKEN=$(gh auth token --user orlantquijada)`. Don't switch the active account.
 
 ## Dependencies
 
