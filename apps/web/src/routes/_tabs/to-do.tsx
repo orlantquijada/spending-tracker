@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Repeat } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
 import { CategoryBadge } from "@/components/category-tile";
-import { IconLink } from "@/components/ui/icon-button";
+import { Button } from "@/components/ui/button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { useTodos } from "@/lib/use-todos";
@@ -23,12 +23,14 @@ function ToDo() {
         <Text as="h1" variant="heading">
           To do
         </Text>
-        <IconLink
-          icon={Repeat}
-          label="Recurring items"
-          size="lg"
-          to="/recurring"
-        />
+        <Button
+          nativeButton={false}
+          render={<Link to="/recurring" />}
+          variant="secondary"
+        >
+          <Repeat aria-hidden size={18} />
+          Recurring
+        </Button>
       </header>
       {rows && rows.length > 0 ? (
         <List>

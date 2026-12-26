@@ -46,12 +46,12 @@ export function RowText({
   /** Turns the detail red. */
   late?: boolean;
   title: ReactNode;
-  /** Gives the detail a second line, for notes. */
+  /** Gives the title and the detail a second line each, for long ones. */
   wrap?: boolean;
 }) {
   return (
     <span {...stylex.props(styles.text)}>
-      <span {...stylex.props(styles.line)}>{title}</span>
+      <span {...stylex.props(styles.line, wrap && styles.wrap)}>{title}</span>
       {detail ? (
         <span
           {...stylex.props(
