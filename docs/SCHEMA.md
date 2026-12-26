@@ -133,6 +133,20 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough.
 
+## How the rules are checked
+
+[fast-check](https://fast-check.dev) runs random steps against the real code and a much simpler model, and compares them after every step.
+
+| Check | What must hold |
+|---|---|
+| Ledger | Each balance is a plain replay of its history. Transfers add up to zero, retries change nothing, and nobody can touch another person's records |
+| Installments | What posted, plus what's left, is the price. Each date is handled once, in order |
+| Cards | With a complete log, the estimate is exactly what's owed. With one entry missing and the balance corrected, it's never too low |
+| Loans | The amount due matches paying the schedule's oldest dates first |
+| Dates | Repeats and statements match walking the calendar one day at a time |
+
+**No TLA+ model.** We tried one with [everystate](https://github.com/mattzcarey/everystate) 0.4.14, for the hourly job, retries, two phones, edits, and deletes. It found nothing wrong. It caught a retry that posts twice, but so does the installment check, on the real code. Convex runs each mutation alone, and one mutation posts a date and moves `nextDate`, so there are no half-done steps to model. Try it again if one action ever takes several mutations, or calls an outside service.
+
 ## Convex limits
 
 From the [Convex docs](https://docs.convex.dev/production/state/limits), December 2026. A transaction is about 0.4 KB.
@@ -164,6 +178,8 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Account history | An entry added after a balance correction, but dated the same day, counts as after it | Show the new balance, so it can be corrected again |
 | Card details | A same-day purchase and return, logged in the wrong order, can clear the estimate too early | Let the person enter the bank's figure |
 | Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
+| Card details | Two entries missing from the log can hide each other in one correction. For example, a purchase from before closing and a refund after it can make the estimate too low | Let the person enter the bank's figure |
+| Any entry | A retry that arrives after its entry was deleted saves it again | It shows in the list, so delete it again |
 | Recurring item | Deleting a posted installment payment doesn't add it back to `unbilled` | Offer undo, as above |
 | Loan | Deleting a payment leaves its interest | Offer to delete both |
 | Transactions | An edit clears any field it leaves out, including the `loanId` on interest | Send every field |

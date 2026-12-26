@@ -1,0 +1,139 @@
+import { expect, setSystemTime } from "bun:test";
+import { convexTest } from "convex-test";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
+import { postNext } from "./recurring";
+import schema from "./schema";
+
+// Setup the ledger's tests share. Convex skips files with two dots, so this
+// never deploys.
+
+// convex-test finds functions by path; bun has no import.meta.glob.
+const modules = {
+  "./_generated/api.js": () => import("./_generated/api.js"),
+};
+
+export const ME = "me";
+export const every = { count: 1, unit: "month" } as const;
+
+export const history = (ctx: MutationCtx, id: Id<"accounts">) =>
+  ctx.db
+    .query("transactions")
+    .withIndex("by_account_date", (q) => q.eq("accountId", id))
+    .collect();
+
+export const balanceOf = async (ctx: MutationCtx, id: Id<"accounts">) =>
+  (await ctx.db.get("accounts", id))?.balance ?? Number.NaN;
+
+export const idOf = async (
+  ctx: MutationCtx,
+  requestId: string,
+  userId = ME
+) => {
+  const row = await ctx.db
+    .query("transactions")
+    .withIndex("by_user_request", (q) =>
+      q.eq("userId", userId).eq("requestId", requestId)
+    )
+    .first();
+  if (!row) {
+    throw new Error(`No ${requestId}`);
+  }
+  return row._id;
+};
+
+export type On = <T>(
+  date: string,
+  step: (ctx: MutationCtx) => Promise<T>
+) => Promise<T>;
+
+/** An empty database. `on` runs a step as one transaction at noon in Manila on
+ * that date, and a step that throws saves nothing. */
+export function openLedger(): On {
+  const t = convexTest(schema, modules);
+  return (date, step) => {
+    setSystemTime(new Date(`${date}T04:00:00Z`));
+    return t.run((ctx) => step(ctx as MutationCtx));
+  };
+}
+
+/** Checks that every balance is still the sum of its history. */
+export async function checkSums(ctx: MutationCtx) {
+  const accounts = await ctx.db.query("accounts").collect();
+  const sums = await Promise.all(
+    accounts.map(async ({ _id }) =>
+      (await history(ctx, _id)).reduce((sum, row) => sum + row.amount, 0)
+    )
+  );
+  expect(accounts.map(({ balance }) => balance)).toEqual(sums);
+}
+
+export const base = {
+  archived: false,
+  balance: 0,
+  name: "Account",
+  userId: ME,
+};
+
+export const addBank = (ctx: MutationCtx, userId = ME) =>
+  ctx.db.insert("accounts", { ...base, type: "debit", userId });
+
+export const addCard = (ctx: MutationCtx) =>
+  ctx.db.insert("accounts", {
+    ...base,
+    dueDay: 15,
+    limit: 5_000_000,
+    statementDay: 25,
+    type: "credit",
+  });
+
+export const addCategory = (
+  ctx: MutationCtx,
+  fields: Partial<Doc<"categories">> = {}
+) =>
+  ctx.db.insert("categories", {
+    archived: false,
+    color: 0,
+    kind: "spending",
+    name: "Category",
+    userId: ME,
+    ...fields,
+  });
+
+export const addInstallment = (
+  ctx: MutationCtx,
+  accountId: Id<"accounts">,
+  categoryId: Id<"categories">,
+  {
+    amount,
+    auto = true,
+    count,
+    startDate,
+    total,
+  }: {
+    amount: number;
+    auto?: boolean;
+    count: number;
+    startDate: string;
+    total: number;
+  }
+) =>
+  ctx.db.insert("recurring", {
+    accountId,
+    amount,
+    auto,
+    categoryId,
+    every,
+    installment: { count, left: count, unbilled: total },
+    name: "Installment",
+    nextDate: startDate,
+    startDate,
+    userId: ME,
+  });
+
+/** What the hourly job does: one date at a time until none are due. */
+export async function runJob(ctx: MutationCtx, id: Id<"recurring">) {
+  if (await postNext(ctx, id)) {
+    await runJob(ctx, id);
+  }
+}

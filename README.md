@@ -37,6 +37,7 @@ Merging to `main` deploys Convex and the web app through Cloudflare Pages. Detai
 bun run check
 bun run typecheck
 bun run test
+bun run test:deep   # after money changes: many more random cases
 ```
 
 `bun run fix` formats and fixes lint. `bun run tokens` updates the web colors after you edit `shared/tokens.ts`.

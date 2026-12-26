@@ -23,7 +23,8 @@
     "dev:backend": "convex dev",
     "dev:web": "bun run --cwd apps/web dev",
     "fix": "ultracite fix",
-    "test": "bun test convex shared && bun run --filter web test",
+    "test": "bun test --timeout 60000 convex shared && bun run --filter web test",
+    "test:deep": "FC_RUNS=${FC_RUNS:-5000} FC_SEED=${FC_SEED:-random} bun test --timeout 600000 property",
     "tokens": "bun scripts/generate-tokens.ts",
     "typecheck": "tsc --noEmit -p convex/tsconfig.json && tsc --noEmit && bun run --filter mobile typecheck && bun run --filter web typecheck"
   },
@@ -37,6 +38,7 @@
     "@types/bun": "^1.4.3",
     "@types/node": "24",
     "convex-test": "^0.0.76",
+    "fast-check": "^5.0.1",
     "typescript": "catalog:",
     "ultracite": "8.4.2"
   },
