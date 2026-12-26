@@ -32,7 +32,7 @@ export default function GoalsScreen() {
       {goals.length > 0 ? (
         <List>
           {goals.map((goal) => {
-            const { behind, share, text } = goalState(goal, today);
+            const { behind, brief, share } = goalState(goal, today);
             return (
               <ProgressRow
                 badge={<AccountBadge type="goal" />}
@@ -48,7 +48,7 @@ export default function GoalsScreen() {
                   })
                 }
                 share={share}
-                text={text}
+                text={brief}
               />
             );
           })}

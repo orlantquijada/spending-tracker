@@ -31,7 +31,7 @@ function Goals() {
       {goals.length > 0 ? (
         <List>
           {goals.map((goal) => {
-            const { behind, share, text } = goalState(goal, today);
+            const { behind, brief, share } = goalState(goal, today);
             return (
               <ProgressRow
                 badge={<AccountBadge type="goal" />}
@@ -44,7 +44,7 @@ function Goals() {
                   navigate({ params: { id: goal._id }, to: "/accounts/$id" })
                 }
                 share={share}
-                text={text}
+                text={brief}
               />
             );
           })}

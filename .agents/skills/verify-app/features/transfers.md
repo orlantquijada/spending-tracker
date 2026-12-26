@@ -6,6 +6,7 @@ Moves money between two accounts. Paying a card is a transfer to it, so it never
 
 - Transfer between any two accounts.
 - Pay a card: everything owed, the statement, the minimum, or a typed amount.
+- Add money to a saving goal: the rest, this month's part, or what it's behind by.
 - Swap the two accounts.
 - Edit or delete a transfer from either account.
 
@@ -14,6 +15,7 @@ Moves money between two accounts. Paying a card is a transfer to it, so it never
 - `Transfer` on the Accounts tab, once there are two accounts: `/transfer`.
 - `Transfer` on a cash or debit account's screen: `/transfer?from=`, with the account's ID.
 - `Pay card` on a card's screen, or a card in To do: `/transfer?to=`, with the card's ID.
+- `Add money` or `Take out` on a [goal's](goals.md) screen, or a goal in To do.
 - A transfer or payment in an account's history: `/transactions/$id`.
 
 ## Driving it
@@ -27,6 +29,6 @@ Moves money between two accounts. Paying a card is a transfer to it, so it never
 ## Gotchas
 
 - `Save` is disabled until both accounts are chosen and the amount is above ₱0.
-- The quick amounts show only on a new payment, because a saved one already lowered what's owed.
+- The quick amounts show only on a new payment, because a saved one already changed the balance.
 - On Android, opening `spending-tracker://transfer` while a transfer is open keeps the old form. Close it first.
 - Metro can keep serving an old copy of a file in `shared/`. Run `down`, then start again.

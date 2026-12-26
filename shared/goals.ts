@@ -31,36 +31,30 @@ export function goalState(goal: Goal, today: string) {
   const { balance, target } = goal;
   const done = balance >= target;
   const pace = done ? undefined : paceOf(goal, today);
+  const behind = pace && pace.short > 0 ? pace : undefined;
+  const brief = briefText(target - balance, behind?.short);
   return {
     /** What to add to catch up, and since when. */
-    behind: pace && pace.short > 0 ? pace : undefined,
-    done,
+    behind,
+    /** For a list. */
+    brief,
     /** What to add by the end of this month of the plan. */
     next: pace?.next ?? 0,
     /** How much of it is saved, from 0 to 1. */
     share: Math.min(1, Math.max(0, balance / target)),
-    text: stateText(target - balance, pace, today),
+    text: pace && !behind ? nextText(pace, today) : brief,
   };
 }
 
-function stateText(
-  left: number,
-  pace: ReturnType<typeof paceOf>,
-  today: string
-) {
+function briefText(left: number, short?: number) {
   if (left <= 0) {
     return "Reached";
   }
-  if (!pace) {
-    return `${formatPeso(left)} to go`;
-  }
-  if (pace.short > 0) {
-    return `${formatPeso(pace.short)} behind`;
-  }
-  return pace.next > 0
-    ? `Add ${formatPeso(pace.next)} by ${formatDate(pace.to, today)}`
-    : "On track";
+  return short ? `${formatPeso(short)} behind` : `${formatPeso(left)} to go`;
 }
+
+const nextText = ({ next, to }: { next: number; to: string }, today: string) =>
+  next > 0 ? `Add ${formatPeso(next)} by ${formatDate(to, today)}` : "On track";
 
 function paceOf({ balance, endDate, plan, target }: Goal, today: string) {
   if (!(endDate && plan)) {

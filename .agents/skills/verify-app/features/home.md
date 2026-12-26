@@ -10,6 +10,7 @@ Shows where a month's money went, by category and by account, and starts an entr
 - Go back to earlier months.
 - Log an entry from a category's tile.
 - See how many budgets are over or almost used up, and open them.
+- See how much is saved toward goals, or how many are behind, and open them.
 - Open Settings.
 
 ## How to get to it
@@ -30,7 +31,7 @@ Shows where a month's money went, by category and by account, and starts an entr
 
 ## Gotchas
 
-- `Budgets` is about today, whichever month shows.
+- `Budgets` and `Saving goals` are about today, whichever month shows.
 - A category is also named `Home`, so `Home` matches a tile and the tab.
 - A category's name matches its tile and its row in the breakdown.
 - Tiles show whole pesos. The breakdown shows centavos.
