@@ -6,7 +6,6 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 
 - [x] Repo, checks, and both apps with a sign-in screen
 - [x] Clerk, Convex, and Cloudflare (below)
-- [ ] Production sign-in (below)
 - [x] Database schema, reviewed by the council, in `convex/schema.ts` and [SCHEMA.md](SCHEMA.md). Each feature adds its own queries and mutations, following the rules there
 
 ## 1. First version
@@ -42,10 +41,6 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 
 **Cloudflare settings:** `CONVEX_DEPLOY_KEY` (secret), `VITE_CLERK_PUBLISHABLE_KEY`, `BUN_VERSION`, and `NODE_VERSION`. The output folder is `apps/web/dist`.
 
-### Before other people sign in
+**Sign-in stays on Clerk's development instance.** Only family and friends use the app, so this is a decision, not a to-do. Real data is safe there, because it lives in Convex production. Clerk calls this setup less secure than production, and caps it at 100 users. Records belong to a Clerk user ID, so moving to a production instance later means rewriting `userId` on every record.
 
-Clerk's development instance is for testing. Records belong to a Clerk user ID, so switching instances later would hide everyone's data. Do this before anyone logs real spending:
-
-- [ ] Clerk production instance on our own domain, with its DNS records
-- [ ] Google sign-in keys for that instance
-- [ ] Android's signing fingerprint in Clerk and Google Cloud, with the first Android build
+**Android app for phones:** `bun run build:apk` builds it on the live database and prints the file's path. It signs with `~/.android/spending-tracker.jks` and its `.pass` file, which aren't in Git. Back up both, because phones only accept updates signed with that key.
