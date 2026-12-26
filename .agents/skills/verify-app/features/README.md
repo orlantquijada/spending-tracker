@@ -7,6 +7,7 @@ What people can do in the app, how they get there, and what proves it works. Rea
 - [Quick entry](entry.md)
 - [Transfers and card payments](transfers.md)
 - [Accounts](accounts.md)
+- [Transactions](transactions.md)
 - [Categories](categories.md)
 - [Settings](settings.md)
 

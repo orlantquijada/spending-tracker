@@ -18,7 +18,10 @@ export function TabScreen({
   return (
     // Padded here, so content never scrolls under the clock.
     <View style={[styles.screen, { paddingTop: top }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.header}>
           {title}
           <View style={styles.actions}>{actions}</View>

@@ -22,6 +22,7 @@ Shows where a month's money went, by category and by account, and starts an entr
 - **Log from a tile.** Click `Food`. [Quick entry](entry.md) opens with `Food` chosen. After `Save`, the total, the tile, and the account's row all go up by the amount.
 - **By account.** Under `Where it went`, choose an account. It opens to its categories, which add up to its amount. All the accounts add up to `Spent`.
 - **By category.** Choose `By category`, then a category. It opens to its accounts.
+- **See the transactions.** Open an account or category, then choose a row inside it. [Transactions](transactions.md) opens with that month, category, and account, and its rows add up to the amount.
 - **Another month.** Choose `Previous month`. The title and every amount change. `Next month` is disabled on this month.
 - **Android start.** Relaunch the app. The splash screen goes away, and the tiles show.
 - **Saved data.** `query transactions:summary '{"month":"2026-12"}'` returns the sums in centavos.

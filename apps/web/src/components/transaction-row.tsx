@@ -44,9 +44,11 @@ export function TransactionRow({
           {formatChange(row.amount)}
         </Text>
         {aside ? (
-          <Text tone="muted" variant="caption">
-            {aside}
-          </Text>
+          <span {...stylex.props(styles.aside)}>
+            <Text tone="muted" variant="caption">
+              {aside}
+            </Text>
+          </span>
         ) : null}
       </span>
     </>
@@ -59,6 +61,13 @@ export function TransactionRow({
 }
 
 const styles = stylex.create({
+  aside: {
+    lineHeight: 1,
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
   end: {
     alignItems: "flex-end",
     display: "flex",

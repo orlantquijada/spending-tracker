@@ -15,7 +15,7 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 - [x] Quick entry for spending and income
 - [x] Transfers and card payments
 - [x] Home, by category and by account
-- [ ] Transactions, with search and filters
+- [x] Transactions, with search and filters
 - [ ] Put it on real phones, and log real spending for a week
 
 ## 2. Later versions

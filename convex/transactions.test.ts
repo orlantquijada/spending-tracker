@@ -10,6 +10,7 @@ import {
   addCard,
   addCategory,
   balanceOf,
+  base,
   checkSums,
   idOf,
 } from "./testing.helpers";
@@ -94,13 +95,65 @@ test("a month adds up its own spending and income, but not transfers", async () 
       date: "2026-12-15",
     });
   });
-  expect(
-    await me.query(api.transactions.summary, { month: "2026-12" })
-  ).toEqual([
-    { accountId: bank, amount: 120, categoryId: food, kind: "spending" },
-    { accountId: bank, amount: 25_000, categoryId: pay, kind: "income" },
-    { accountId: card, amount: 3, categoryId: food, kind: "spending" },
+  const sums = await me.query(api.transactions.summary, { month: "2026-12" });
+  // In any order.
+  expect(new Set(sums)).toEqual(
+    new Set([
+      { accountId: bank, amount: 120, categoryId: food, kind: "spending" },
+      { accountId: bank, amount: 25_000, categoryId: pay, kind: "income" },
+      { accountId: card, amount: 3, categoryId: food, kind: "spending" },
+    ])
+  );
+});
+
+test("search finds notes, categories, and accounts, but only your own", async () => {
+  const { bank, ben, food, lunch, me, run } = await setup();
+  const [gcash, taho, theirs] = await run(async (ctx) => [
+    await ctx.db.insert("accounts", { ...base, name: "GCash", type: "debit" }),
+    await addCategory(ctx, { name: "Street food", parentId: food }),
+    await addBank(ctx, "ben"),
   ]);
+  const entries: Record<string, Entry> = {
+    moved: {
+      amount: 5,
+      date: "2026-05-01",
+      from: bank,
+      kind: "transfer",
+      to: gcash,
+    },
+    noted: {
+      ...lunch,
+      date: "2026-06-01",
+      note: "Taho by the street",
+      subcategoryId: taho,
+    },
+    plain: lunch,
+    sub: { ...lunch, date: "2026-07-01", subcategoryId: taho },
+  };
+  await run(async (ctx) => {
+    for (const [name, entry] of Object.entries(entries)) {
+      // biome-ignore lint/performance/noAwaitInLoops: one ledger write at a time.
+      await record(ctx, "me", name, entry);
+    }
+    await record(ctx, "ben", "ben", {
+      ...lunch,
+      accountId: theirs,
+      categoryId: await addCategory(ctx, { userId: "ben" }),
+      note: "Taho",
+    });
+  });
+  const find = async (text: string) =>
+    (await me.query(api.transactions.search, { text })).map(
+      ({ requestId }) => requestId
+    );
+  expect(await find("taho")).toEqual(["noted"]);
+  // One of them matches twice, and still shows once.
+  expect(await find("STREET")).toEqual(["sub", "noted"]);
+  expect(await find("gcash")).toEqual(["moved", "moved"]);
+  expect(await find("  ")).toEqual([]);
+  expect(await ben.query(api.transactions.search, { text: "street" })).toEqual(
+    []
+  );
 });
 
 test("editing interest keeps its loan", async () => {

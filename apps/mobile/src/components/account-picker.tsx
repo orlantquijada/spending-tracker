@@ -11,6 +11,7 @@ import { Sheet } from "./ui/sheet";
 /** Picks one of the accounts, or goes to add one. */
 export function AccountPicker({
   accounts,
+  canAdd = true,
   onChange,
   onOpenChange,
   open,
@@ -18,6 +19,7 @@ export function AccountPicker({
   value,
 }: {
   accounts: Account[];
+  canAdd?: boolean;
   onChange: (id: Account["_id"]) => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
@@ -41,17 +43,19 @@ export function AccountPicker({
             {id === value ? <Icon name="check" /> : null}
           </Row>
         ))}
-        <Row
-          onPress={() => {
-            onOpenChange(false);
-            router.push("/accounts/new");
-          }}
-        >
-          <View style={styles.add}>
-            <Icon name="add" />
-          </View>
-          <RowText title="Add an account" />
-        </Row>
+        {canAdd ? (
+          <Row
+            onPress={() => {
+              onOpenChange(false);
+              router.push("/accounts/new");
+            }}
+          >
+            <View style={styles.add}>
+              <Icon name="add" />
+            </View>
+            <RowText title="Add an account" />
+          </Row>
+        ) : null}
       </List>
     </Sheet>
   );
