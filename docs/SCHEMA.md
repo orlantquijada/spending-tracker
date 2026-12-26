@@ -125,13 +125,15 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. Changing the next date or the rhythm counts from the new next date. It can't move to a date that already posted. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. A finished installment keeps its `nextDate`, so an item is active while it has one and something left to bill. Changing the amount of a posted payment changes `unbilled` by the difference. So if a typo ended an installment early, fixing the typo brings it back.
 
-**Undoing a paid bill.** Deleting its transaction doesn't bring the bill back. If it was the last date handled, the screen can offer to set `nextDate` back to the row's `dueDate`, and an installment's `left` and `unbilled` with it.
+**Undoing a paid bill.** Deleting a bill's latest payment makes that date due again, and an installment's `left` and `unbilled` go back with it. Deleting an older one doesn't, and neither does deleting what an automatic item posted, because its job would post it again. A skip can't be undone. A date that's already logged never comes up twice, even when the rule moves back past it.
 
 **Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. Budgets with the same dates show a total together. It skips a sub-category's budget when its parent has one there. Periods count from `startDate`, both ways, so earlier ones show too. A budget is almost used up from nine tenths. It then waits in To do until its period ends.
 
 **To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough. A card shows from the day its statement closes until it's paid, even if that's weeks before it's due. To add a kind of row, follow the note at the top of [shared/todo.ts](../shared/todo.ts). An older Android build skips kinds it doesn't know.
+
+**Accounts too low.** For each cash or bank account, To do walks the next 7 days: overdue bills today, then bills with a set amount and automatic items on their dates. If the balance would end a day with something due below zero, it shows the most it would lack. Automatic income counts from its date. Income that asks first doesn't, because it may not come. Bills that vary and card payments don't count either, because their amount or account isn't known.
 
 ## How the rules are checked
 
@@ -141,7 +143,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 |---|---|
 | Ledger | Each balance is a plain replay of its history. Transfers add up to zero, retries change nothing, and nobody can touch another person's records |
 | Recurring items | An automatic item posts every date of its rule once, through edits, stops, and two jobs at once |
-| Installments | What posted, plus what's left, is the price. Each date is handled once, in order |
+| Installments | What posted, plus what's left, is the price. Each date is handled once, in order. Deleting a bill's latest payment makes it due again |
 | Cards | With a complete log, the estimate is exactly what's owed. With one entry missing and the balance corrected, it's never too low |
 | Loans | The amount due matches paying the schedule's oldest dates first |
 | Dates | Repeats, budget periods, and statements match walking the calendar one day at a time |
@@ -190,7 +192,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Any screen | One left open past midnight shows yesterday's period until you leave the app and come back | Come back to it |
 | Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
 | Any form | Saving with no connection, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
-| Recurring item | Deleting a posted installment payment doesn't add it back to `unbilled` | Offer undo, as above |
+| Recurring item | Deleting an automatic installment payment, or an older bill payment, doesn't add it back to `unbilled` | Add it again by hand |
 | Loan | Deleting a payment leaves its interest | Offer to delete both |
 | Transactions | An edit clears any field it leaves out, including the `loanId` on interest | Send every field |
 

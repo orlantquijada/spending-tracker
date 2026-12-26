@@ -1,7 +1,14 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import type { Every } from "../shared/dates";
 import { api, internal } from "./_generated/api";
-import { addBank, addCategory, balanceOf, openApp } from "./testing.helpers";
+import { remove } from "./ledger";
+import {
+  addBank,
+  addCategory,
+  balanceOf,
+  idOf,
+  openApp,
+} from "./testing.helpers";
 
 afterEach(() => {
   setSystemTime();
@@ -109,4 +116,49 @@ test("an item needs its own details, and a name nothing else uses", async () => 
   // Once it's stopped, its name is free.
   await app.me.mutation(api.recurring.stop, { id });
   await add(good);
+});
+
+test("a date paid early doesn't come up again when the bill moves back", async () => {
+  const app = openApp();
+  const ids = await app.on("2027-01-10", async (ctx) => ({
+    accountId: await addBank(ctx),
+    categoryId: await addCategory(ctx),
+  }));
+  const item = {
+    ...ids,
+    auto: false,
+    every: { count: 1, unit: "week" } as const,
+    name: "Rent",
+  };
+  const id = await app.me.mutation(api.recurring.create, {
+    item,
+    nextDate: "2027-01-17",
+  });
+  const next = async () => (await app.me.query(api.recurring.list))[0].nextDate;
+  const pay = (dueDate: string) =>
+    app.me.mutation(api.recurring.pay, {
+      dueDate,
+      entry: { ...ids, amount: 100, date: "2027-01-10", kind: "spending" },
+      id,
+    });
+  await pay("2027-01-17");
+  await app.me.mutation(api.recurring.update, {
+    id,
+    item,
+    nextDate: "2027-01-10",
+  });
+  await app.me.mutation(api.recurring.skip, { dueDate: "2027-01-10", id });
+  expect(await next()).toBe("2027-01-24");
+
+  // Moving the bill again, then deleting its older payment, reopens nothing.
+  await pay("2027-01-24");
+  await app.me.mutation(api.recurring.update, {
+    id,
+    item,
+    nextDate: "2027-03-05",
+  });
+  await app.run(async (ctx) =>
+    remove(ctx, "me", await idOf(ctx, `${id}:2027-01-17`))
+  );
+  expect(await next()).toBe("2027-03-05");
 });

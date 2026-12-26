@@ -75,8 +75,8 @@ function AccountPage() {
                   navigate({
                     search:
                       account.type === "credit"
-                        ? { from: undefined, to: account._id }
-                        : { from: account._id, to: undefined },
+                        ? { to: account._id }
+                        : { from: account._id },
                     to: "/transfer",
                   })
                 }

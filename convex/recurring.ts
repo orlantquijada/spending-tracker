@@ -2,16 +2,18 @@ import { paginationOptsValidator } from "convex/server";
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { isDate, nextRepeat, today } from "../shared/dates";
-import { isActive, MAX_EVERY } from "../shared/recurring";
+import { dueAmount, isActive, MAX_EVERY } from "../shared/recurring";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { listRecurring } from "./accounts";
 import { getOwned, requireUserId } from "./auth";
+import type { Entry } from "./ledger";
 import { bill, checkCategory, record } from "./ledger";
 import { cleanName } from "./names";
 import { every } from "./schema";
+import { clean, labeledFields } from "./transactions";
 
 const itemFields = v.object({
   accountId: v.id("accounts"),
@@ -79,13 +81,7 @@ export const update = mutation({
     const next = nextDate ?? old.nextDate;
     if (next !== old.nextDate) {
       checkNext(next);
-      const done = await ctx.db
-        .query("transactions")
-        .withIndex("by_recurring", (q) =>
-          q.eq("recurring.id", id).eq("recurring.dueDate", next)
-        )
-        .first();
-      if (done) {
+      if (await isPosted(ctx, id, next)) {
         throw new ConvexError("That date is already logged. Choose another");
       }
     }
@@ -112,6 +108,35 @@ export const stop = mutation({
     await ctx.db.patch("recurring", id, { nextDate: undefined });
   },
 });
+
+/** Logs what was paid for one date of a bill. `dueDate` is the date the person
+ * saw, so a second phone can't pay the next one by mistake. */
+export const pay = mutation({
+  args: { dueDate: v.string(), entry: labeledFields, id: v.id("recurring") },
+  handler: async (ctx, { dueDate, entry, id }) => {
+    const { subcategoryId } = entry;
+    const payment = { ...clean(entry), subcategoryId };
+    await handleOnce(ctx, id, dueDate, payment);
+  },
+});
+
+/** Passes over one date of a bill, and logs nothing. */
+export const skip = mutation({
+  args: { dueDate: v.string(), id: v.id("recurring") },
+  handler: async (ctx, { dueDate, id }) => await handleOnce(ctx, id, dueDate),
+});
+
+async function handleOnce(
+  ctx: MutationCtx,
+  id: Id<"recurring">,
+  dueDate: string,
+  payment?: Payment
+) {
+  const userId = await requireUserId(ctx);
+  if (!(await handleDate(ctx, userId, id, dueDate, payment))) {
+    throw new ConvexError("This was already paid or skipped");
+  }
+}
 
 /** The hourly job: starts one run for each automatic item with a date due. They
  * run apart, so one that fails can't hold back the others. */
@@ -201,49 +226,77 @@ export async function postNext(ctx: MutationCtx, id: Id<"recurring">) {
   ) {
     return false;
   }
-  const { accountId, amount, installment, nextDate } = item;
+  const { accountId, nextDate } = item;
+  const amount = dueAmount(item);
   if (amount === undefined) {
     throw new ConvexError("Enter an amount");
   }
-  const unbilled = installment?.unbilled ?? amount;
-  await handleDate(ctx, item.userId, id, nextDate, {
-    accountId,
-    // The last payment takes the centavos that didn't divide evenly.
-    amount: installment?.left === 1 ? unbilled : Math.min(amount, unbilled),
-    date: nextDate,
-  });
-  return true;
+  const payment = { accountId, amount, date: nextDate };
+  return await handleDate(ctx, item.userId, id, nextDate, payment);
 }
 
-/** Pays one date, or skips it when there's no payment. Does nothing if that
- * date was already handled. */
+type Labeled = Extract<Entry, { categoryId: unknown }>;
+/** What it leaves out comes from the item. */
+type Payment = Partial<Labeled> &
+  Pick<Labeled, "accountId" | "amount" | "date">;
+
+/** Pays one date, or skips it when there's no payment. Returns false, and does
+ * nothing, if that date was already handled. */
 export async function handleDate(
   ctx: MutationCtx,
   userId: string,
   id: Id<"recurring">,
   dueDate: string,
-  payment?: { accountId: Id<"accounts">; amount: number; date: string }
+  payment?: Payment
 ) {
   const item = await getOwned(ctx, userId, "recurring", id);
   if (item.nextDate !== dueDate) {
-    return;
+    return false;
   }
   let { installment } = item;
   if (payment) {
     const billed = installment && bill(installment, payment.amount, 1);
-    const { categoryId, name, subcategoryId } = item;
-    const { kind } = await getOwned(ctx, userId, "categories", categoryId);
+    const { categoryId, name: note, subcategoryId } = item;
+    const entry = { categoryId, note, subcategoryId, ...payment };
+    const category = await getOwned(
+      ctx,
+      userId,
+      "categories",
+      entry.categoryId
+    );
     const saved = await record(
       ctx,
       userId,
       `${id}:${dueDate}`,
-      { ...payment, categoryId, kind, note: name, subcategoryId },
+      { ...entry, kind: category.kind },
       { dueDate, id }
     );
     installment = saved ? billed : installment;
   }
   await ctx.db.patch("recurring", id, {
     installment,
-    nextDate: nextRepeat(item.startDate, item.every, dueDate),
+    nextDate: await nextOpen(ctx, item, dueDate),
   });
+  return true;
 }
+
+/** The next date with nothing logged. One paid early can come up again when the
+ * rule moves to an earlier date. */
+async function nextOpen(
+  ctx: MutationCtx,
+  item: Doc<"recurring">,
+  after: string
+): Promise<string> {
+  const next = nextRepeat(item.startDate, item.every, after);
+  return (await isPosted(ctx, item._id, next))
+    ? await nextOpen(ctx, item, next)
+    : next;
+}
+
+const isPosted = async (ctx: MutationCtx, id: Id<"recurring">, date: string) =>
+  (await ctx.db
+    .query("transactions")
+    .withIndex("by_recurring", (q) =>
+      q.eq("recurring.id", id).eq("recurring.dueDate", date)
+    )
+    .first()) !== null;

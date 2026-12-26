@@ -57,11 +57,12 @@ export function payChoices({ balance, card }: Account) {
     }));
 }
 
-/** What to type first when paying a card: its statement. */
-export const statementTyped = (account: Account | undefined) =>
-  account?.card && !account.card.ask && account.card.full > 0
-    ? toTyped(account.card.full)
-    : "";
+/** What to type first: the amount asked for, or a card's statement. */
+export function firstTyped(account: Account | undefined, asked?: number) {
+  const card = account?.card;
+  const amount = asked ?? (card && !card.ask ? card.full : 0);
+  return amount > 0 ? toTyped(amount) : "";
+}
 
 export function useTransfer<A extends Account>({
   accounts,

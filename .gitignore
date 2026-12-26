@@ -6,3 +6,4 @@ node_modules/
 *.log
 # Logs and screenshots from the verify-app skill.
 .verify/
+.tanstack/
