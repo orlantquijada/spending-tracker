@@ -24,8 +24,10 @@ function NewRecurring() {
         <RecurringForm
           accounts={accounts}
           categories={categories}
-          onSave={async (item, date) => {
-            if (await run(() => create({ item, nextDate: date ?? today }))) {
+          onSave={async (saved, date) => {
+            if (
+              await run(() => create({ ...saved, nextDate: date ?? today }))
+            ) {
               goBack();
             }
           }}

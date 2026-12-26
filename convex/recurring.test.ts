@@ -4,6 +4,7 @@ import { api, internal } from "./_generated/api";
 import { remove } from "./ledger";
 import {
   addBank,
+  addCard,
   addCategory,
   balanceOf,
   idOf,
@@ -59,11 +60,12 @@ test("one failing item doesn't hold back anyone else's", async () => {
 
 test("an item needs its own details, and a name nothing else uses", async () => {
   const app = openApp();
-  const { ids, theirs } = await app.on("2027-01-10", async (ctx) => ({
+  const { ids, salary, theirs } = await app.on("2027-01-10", async (ctx) => ({
     ids: {
       accountId: await addBank(ctx),
       categoryId: await addCategory(ctx),
     },
+    salary: await addCategory(ctx, { kind: "income" }),
     theirs: {
       accountId: await addBank(ctx, "them"),
       categoryId: await addCategory(ctx, { userId: "them" }),
@@ -76,8 +78,12 @@ test("an item needs its own details, and a name nothing else uses", async () => 
     every: monthly,
     name: "Netflix",
   };
-  const add = (item: typeof good, nextDate = "2027-01-15") =>
-    app.me.mutation(api.recurring.create, { item, nextDate });
+  const plan = (count: number, total: number) => ({ count, total });
+  const add = (
+    item: typeof good,
+    nextDate = "2027-01-15",
+    installment?: ReturnType<typeof plan>
+  ) => app.me.mutation(api.recurring.create, { installment, item, nextDate });
   const id = await add(good);
 
   const other = { ...good, name: "Gym" };
@@ -88,6 +94,12 @@ test("an item needs its own details, and a name nothing else uses", async () => 
     ["Not found", () => add({ ...other, categoryId: theirs.categoryId })],
     ["greater than zero", () => add({ ...other, amount: undefined as never })],
     ["greater than zero", () => add({ ...other, amount: 0.5 })],
+    [
+      "Only spending",
+      () => add({ ...other, categoryId: salary }, "2027-01-15", plan(3, 9)),
+    ],
+    ["2 to 360 payments", () => add(other, "2027-01-15", plan(1, 9))],
+    ["greater than zero", () => add(other, "2027-01-15", plan(10, 9))],
     [
       "Repeat every",
       () => add({ ...other, every: { count: 0, unit: "month" } }),
@@ -161,4 +173,48 @@ test("a date paid early doesn't come up again when the bill moves back", async (
     remove(ctx, "me", await idOf(ctx, `${id}:2027-01-17`))
   );
   expect(await next()).toBe("2027-03-05");
+});
+
+test("₱100 over 3 months posts all of it, and the card holds the rest until then", async () => {
+  const app = openApp();
+  const ids = await app.on("2027-01-10", async (ctx) => ({
+    accountId: await addCard(ctx),
+    categoryId: await addCategory(ctx),
+  }));
+  const item = { ...ids, auto: true, every: monthly, name: "Phone" };
+  const id = await app.me.mutation(api.recurring.create, {
+    installment: { count: 3, total: 10_000 },
+    item,
+    nextDate: "2027-01-10",
+  });
+  await app.settle();
+  // Editing keeps the price, whatever amount an app sends.
+  await app.me.mutation(api.recurring.update, {
+    id,
+    item: { ...item, amount: 99, name: "New phone" },
+  });
+  const categoryId = await app.run((ctx) =>
+    addCategory(ctx, { kind: "income" })
+  );
+  await expect(
+    app.me.mutation(api.recurring.update, { id, item: { ...item, categoryId } })
+  ).rejects.toThrow("Only spending");
+  const card = async (today: string) =>
+    (await app.me.query(api.accounts.list, { today }))[0];
+  // The limit is ₱50,000. ₱33.33 is owed, and ₱66.67 isn't billed yet.
+  expect(await card("2027-01-10")).toMatchObject({
+    balance: -3333,
+    card: { available: 4_990_000 },
+  });
+  app.go("2028-01-10");
+  await app.t.mutation(internal.recurring.postDue, {});
+  await app.settle();
+  await app.run(async (ctx) => {
+    const rows = await ctx.db.query("transactions").collect();
+    expect(rows.map(({ amount, date }) => [date, amount])).toEqual([
+      ["2027-01-10", -3333],
+      ["2027-02-10", -3333],
+      ["2027-03-10", -3334],
+    ]);
+  });
 });

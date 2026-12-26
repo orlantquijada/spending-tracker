@@ -49,6 +49,8 @@ The recurring item has `amount` 1,000 and `installment` `{ count: 12, left: 12, 
 | Paying the card ₱3,000 | 0 | 9,000 | 41,000 |
 | Payment 12 posts | −9,000 | 0 | 41,000 |
 
+For a purchase already part-way, enter what's left. The price can't change later, so stop a wrong one and add it again. Only spending can be an installment, with 2 to 360 payments.
+
 Each month counts ₱1,000 of spending. The last payment takes whatever is left, so ₱100 over 3 months posts 33.33, 33.33, and 33.34.
 
 ### A ₱10,000 loan to Ana, ₱2,000 a month from Jan 15
