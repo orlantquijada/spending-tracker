@@ -29,7 +29,7 @@ export function DaySection({
         <Text tone="muted" variant="label">
           {formatDay(date, today)}
         </Text>
-        {rows.some((row) => "categoryId" in row) ? (
+        {rows.length > 1 && rows.some((row) => "categoryId" in row) ? (
           <Text numeric tone="muted" variant="small">
             {formatChange(dayTotal(rows))}
           </Text>

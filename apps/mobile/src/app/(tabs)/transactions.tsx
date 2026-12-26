@@ -16,6 +16,8 @@ import { Heading, Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
+import { formatPeso } from "@/shared/format";
+import { sumDays } from "@/shared/stats";
 import { filterRows, groupByDay } from "@/shared/transactions";
 import { useLatest } from "@/shared/use-latest";
 
@@ -46,10 +48,22 @@ export default function TransactionsScreen() {
   );
   const rows = searching ? found : inMonth;
   const shown = rows && filterRows(rows, filters, accounts);
+  // Search stops at 100 matches, so its total could be wrong.
+  const spent = searching ? 0 : sumDays(shown ?? []).total.spending;
   const nameOf = (id: string) => accounts.find(({ _id }) => _id === id)?.name;
   const filtered = filters.account || filters.category;
   return (
     <TabScreen
+      actions={
+        spent > 0 ? (
+          <View style={styles.spent}>
+            <Text tone="muted" variant="caption">
+              Spent
+            </Text>
+            <Text numeric>{formatPeso(spent)}</Text>
+          </View>
+        ) : null
+      }
       title={
         searching ? (
           <Heading>All months</Heading>
@@ -170,6 +184,7 @@ function FilterPill({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  spent: { alignItems: "flex-end" },
   clear: {
     bottom: 0,
     justifyContent: "center",

@@ -4,7 +4,8 @@ Lists what was logged, newest first, and finds one to fix.
 
 ## Sub-features
 
-- See a month's transactions by day, with each day's total. Each row shows its account under the title.
+- See what the month's rows spent, at the top. Filters change it. It hides while searching, which stops at 100 matches.
+- See a month's transactions by day, with a total for each day that has more than one. Each row shows its account under the title.
 - Go back to earlier months.
 - Filter by category, by account, or both.
 - Search notes, categories, sub-categories, and accounts in every month.
