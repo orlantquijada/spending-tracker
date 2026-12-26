@@ -3,7 +3,13 @@
   "extends": ["ultracite/biome/core", "ultracite/biome/react"],
   // Biome pads Markdown tables, so one edited cell changes every row.
   "files": {
-    "includes": ["!**/assets", "!**/_generated", "!**/*.gen.ts", "!**/*.md"]
+    "includes": [
+      "!**/assets",
+      "!**/_generated",
+      "!**/*.gen.ts",
+      "!**/*.md",
+      "!.agents"
+    ]
   },
   "overrides": [
     {
