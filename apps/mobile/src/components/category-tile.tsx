@@ -2,25 +2,36 @@ import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useCategoryColor } from "@/lib/category-color";
+import { formatWhole } from "@/shared/format";
 import { CategoryIcon } from "./category-icon";
 import { PressableScale } from "./ui/pressable-scale";
 import { Text } from "./ui/text";
 
 type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
-/** A category as a tile of its color. */
+/** A category as a tile of its color. With an amount, it fills up from the
+ * bottom, so the grid reads as a chart. */
 export function CategoryTile({
+  amount,
   category,
   onPress,
+  share = 0,
 }: {
+  amount?: number;
   category: Category;
   onPress: () => void;
+  /** How full it is, from 0 to 1. */
+  share?: number;
 }) {
   const colorOf = useCategoryColor();
   return (
     <View style={tileGrid.cell}>
       <PressableScale
-        accessibilityLabel={category.name}
+        accessibilityLabel={
+          amount === undefined
+            ? category.name
+            : `${category.name}, ${formatWhole(amount)}`
+        }
         accessibilityRole="button"
         onPress={onPress}
         style={[
@@ -28,10 +39,31 @@ export function CategoryTile({
           { backgroundColor: colorOf(category.color, 0.18) },
         ]}
       >
+        <View
+          style={[
+            styles.fill,
+            {
+              backgroundColor: colorOf(category.color, 0.26),
+              height: `${share * 100}%`,
+            },
+          ]}
+        />
         <CategoryIcon name={category.icon} />
-        <Text numberOfLines={1} style={styles.name} variant="caption">
-          {category.name}
-        </Text>
+        <View style={styles.words}>
+          <Text numberOfLines={1} style={styles.name} variant="caption">
+            {category.name}
+          </Text>
+          {amount === undefined ? null : (
+            <Text
+              numberOfLines={1}
+              numeric
+              tone={amount === 0 ? "muted" : "default"}
+              variant="caption"
+            >
+              {formatWhole(amount)}
+            </Text>
+          )}
+        </View>
       </PressableScale>
     </View>
   );
@@ -73,6 +105,7 @@ export const tileGrid = StyleSheet.create({
 
 const styles = StyleSheet.create((theme) => ({
   badge: { alignItems: "center", justifyContent: "center" },
+  fill: { bottom: 0, left: 0, position: "absolute", right: 0 },
   name: { fontFamily: theme.typography.medium },
   tile: {
     alignItems: "center",
@@ -84,4 +117,5 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 4,
     paddingVertical: 12,
   },
+  words: { alignItems: "center", gap: 2, maxWidth: "100%" },
 }));

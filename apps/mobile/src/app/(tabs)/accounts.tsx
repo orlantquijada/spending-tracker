@@ -43,7 +43,7 @@ export default function AccountsScreen() {
           />
         </>
       }
-      title="Accounts"
+      title={<Heading>Accounts</Heading>}
     >
       {all && open.length === 0 ? (
         <View style={[styles.panel, styles.empty]}>

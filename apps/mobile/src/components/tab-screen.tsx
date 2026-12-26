@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
-import { Heading } from "./ui/text";
 
 /** A scrolling tab: its title and actions, then its content. */
 export function TabScreen({
@@ -12,20 +11,21 @@ export function TabScreen({
 }: {
   actions?: ReactNode;
   children: ReactNode;
-  title: string;
+  /** A `Heading`, or something that has one. */
+  title: ReactNode;
 }) {
   const { top } = useSafeAreaInsets();
   return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingTop: top + 8 }]}
-      style={styles.screen}
-    >
-      <View style={styles.header}>
-        <Heading>{title}</Heading>
-        <View style={styles.actions}>{actions}</View>
-      </View>
-      {children}
-    </ScrollView>
+    // Padded here, so content never scrolls under the clock.
+    <View style={[styles.screen, { paddingTop: top }]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          {title}
+          <View style={styles.actions}>{actions}</View>
+        </View>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -35,6 +35,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.medium,
     paddingBottom: theme.spacing.large,
     paddingHorizontal: theme.spacing.medium,
+    paddingTop: 8,
   },
   header: {
     alignItems: "center",

@@ -2,31 +2,79 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { Settings } from "lucide-react";
-import { useState } from "react";
+import { Breakdown } from "@/components/breakdown";
 import { CategoryTile, tileGrid } from "@/components/category-tile";
+import { MonthTitle } from "@/components/month-title";
 import { IconLink } from "@/components/ui/icon-button";
 import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
+import { useAccounts } from "@/lib/use-accounts";
+import { useToday } from "@/lib/use-today";
 import { topLevel } from "@/shared/categories";
+import { isDate } from "@/shared/dates";
+import { formatPeso } from "@/shared/format";
+import type { By } from "@/shared/summary";
+import { groupSums } from "@/shared/summary";
+import { layout } from "@/styles/tokens.stylex";
 
-export const Route = createFileRoute("/_tabs/")({ component: Home });
+interface Search {
+  by?: By;
+  kind?: "income";
+  month?: string;
+}
+
+// In the address, so Back returns to the same view.
+export const Route = createFileRoute("/_tabs/")({
+  component: Home,
+  validateSearch: (search: Record<string, unknown>): Search => ({
+    by: search.by === "category" ? "category" : undefined,
+    kind: search.kind === "income" ? "income" : undefined,
+    month: isDate(`${search.month}-01`) ? String(search.month) : undefined,
+  }),
+});
 
 function Home() {
   const navigate = useNavigate();
-  const [kind, setKind] = useState<"income" | "spending">("spending");
+  const thisMonth = useToday().slice(0, 7);
+  const search = Route.useSearch();
+  const { by = "account", month = thisMonth } = search;
+  const kind = search.kind ?? "spending";
+  const show = (patch: Search) =>
+    navigate({ replace: true, search: { ...search, ...patch }, to: "/" });
+
+  const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
+  const summary = useQuery(api.transactions.summary, { month });
+  const sums = summary?.filter((sum) => sum.kind === kind);
+  const byCategory = groupSums(sums ?? [], "category");
+  const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
+  const most = byCategory.at(0)?.amount ?? 0;
+  const spending = kind === "spending";
   return (
     <>
       <header {...stylex.props(styles.header)}>
-        <Text as="h1" variant="heading">
-          Home
-        </Text>
+        <MonthTitle
+          month={month}
+          onChange={(next) =>
+            show({ month: next === thisMonth ? undefined : next })
+          }
+        />
         <IconLink icon={Settings} label="Settings" size="lg" to="/settings" />
       </header>
+      <section {...stylex.props(styles.total)}>
+        <Text as="h2" tone="muted" variant="label">
+          {spending ? "Spent" : "Earned"}
+        </Text>
+        <Text as="p" numeric variant="title">
+          {sums ? formatPeso(total) : "\u00A0"}
+        </Text>
+      </section>
       <Segmented
         label="Kind"
-        onChange={setKind}
+        onChange={(next) =>
+          show({ kind: next === "income" ? "income" : undefined })
+        }
         options={[
           { label: "Spending", value: "spending" },
           { label: "Income", value: "income" },
@@ -34,24 +82,72 @@ function Home() {
         value={kind}
       />
       <div {...stylex.props(tileGrid.grid)}>
-        {topLevel(categories, kind).map((category) => (
-          <CategoryTile
-            category={category}
-            key={category._id}
-            onClick={() =>
-              navigate({ search: { category: category._id }, to: "/entry" })
-            }
-          />
-        ))}
+        {topLevel(categories, kind).map((category) => {
+          const amount =
+            byCategory.find(({ id }) => id === category._id)?.amount ?? 0;
+          return (
+            <CategoryTile
+              amount={amount}
+              category={category}
+              key={category._id}
+              onClick={() =>
+                navigate({ search: { category: category._id }, to: "/entry" })
+              }
+              share={most > 0 ? amount / most : 0}
+            />
+          );
+        })}
       </div>
+      {sums && sums.length === 0 ? (
+        <div {...stylex.props(styles.empty)}>
+          <Text as="p" tone="muted" variant="small">
+            {spending
+              ? "Nothing spent this month. Tap a category to log something."
+              : "Nothing earned this month. Tap a category to log something."}
+          </Text>
+        </div>
+      ) : null}
+      {sums && sums.length > 0 ? (
+        <section {...stylex.props(styles.breakdown)}>
+          <Text as="h2" variant="dialogTitle">
+            {spending ? "Where it went" : "Where it came from"}
+          </Text>
+          <Segmented
+            label="Group"
+            onChange={(next) =>
+              show({ by: next === "category" ? "category" : undefined })
+            }
+            options={[
+              { label: "By account", value: "account" },
+              { label: "By category", value: "category" },
+            ]}
+            value={by}
+          />
+          <Breakdown
+            accounts={accounts}
+            by={by}
+            categories={categories}
+            groups={groupSums(sums, by)}
+            key={`${month} ${kind} ${by}`}
+          />
+        </section>
+      ) : null}
     </>
   );
 }
 
 const styles = stylex.create({
+  breakdown: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    marginTop: layout.spaceSmall,
+  },
+  empty: { paddingBlock: layout.spaceSmall, textAlign: "center" },
   header: {
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
   },
+  total: { display: "flex", flexDirection: "column", overflowWrap: "anywhere" },
 });

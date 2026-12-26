@@ -10,6 +10,10 @@ export function formatPeso(centavos: number) {
   return `${centavos < 0 ? "−" : ""}₱${digits}`;
 }
 
+/** To the nearest peso, where centavos don't fit. */
+export const formatWhole = (centavos: number) =>
+  formatPeso(Math.round(centavos / 100) * 100);
+
 // Commas only between thousands: "10,50" from another country's keyboard would
 // otherwise read as 1,050.
 const MONEY =
@@ -40,6 +44,8 @@ const intl = (options: Intl.DateTimeFormatOptions) =>
 const day = intl({ day: "numeric", month: "short" });
 const dayYear = intl({ day: "numeric", month: "short", year: "numeric" });
 const weekday = intl({ weekday: "short" });
+const monthName = intl({ month: "long" });
+const monthYear = intl({ month: "long", year: "numeric" });
 
 export const dayBefore = (date: string) =>
   new Date(Date.parse(date) - DAY_MS).toISOString().slice(0, 10);
@@ -48,6 +54,12 @@ export const dayBefore = (date: string) =>
 export const formatDate = (date: string, today: string) =>
   (date.slice(0, 4) === today.slice(0, 4) ? day : dayYear).format(
     Date.parse(date)
+  );
+
+/** "December", with the year when it isn't this one. */
+export const formatMonth = (month: string, today: string) =>
+  (month.slice(0, 4) === today.slice(0, 4) ? monthName : monthYear).format(
+    Date.parse(`${month}-01`)
   );
 
 /** "Today", "Yesterday", or "Mon, Dec 21". */

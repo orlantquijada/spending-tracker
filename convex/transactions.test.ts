@@ -2,10 +2,12 @@ import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
+import type { Entry } from "./ledger";
 import { record } from "./ledger";
 import schema from "./schema";
 import {
   addBank,
+  addCard,
   addCategory,
   balanceOf,
   checkSums,
@@ -62,6 +64,43 @@ test("nobody can see, change, or delete another person's transaction", async () 
     expect(result).toMatchObject({ reason: { data: "Not found" } });
   }
   expect(await run((ctx) => balanceOf(ctx, bank))).toBe(-25_000);
+});
+
+test("a month adds up its own spending and income, but not transfers", async () => {
+  const { bank, food, lunch, me, run } = await setup();
+  const [card, theirs, pay] = await run(async (ctx) => [
+    await addCard(ctx),
+    await addBank(ctx, "ben"),
+    await addCategory(ctx, { kind: "income" }),
+  ]);
+  const entries: Entry[] = [
+    { ...lunch, date: "2026-11-30" },
+    { ...lunch, amount: 100, date: "2026-12-01" },
+    { ...lunch, amount: 20, date: "2026-12-31" },
+    { ...lunch, accountId: card, amount: 3, date: "2026-12-31" },
+    { ...lunch, categoryId: pay, date: "2026-12-15", kind: "income" },
+    { ...lunch, date: "2027-01-01" },
+    { amount: 5, date: "2026-12-15", from: bank, kind: "transfer", to: card },
+  ];
+  await run(async (ctx) => {
+    for (const [i, entry] of entries.entries()) {
+      // biome-ignore lint/performance/noAwaitInLoops: one ledger write at a time.
+      await record(ctx, "me", `${i}`, entry);
+    }
+    await record(ctx, "ben", "ben", {
+      ...lunch,
+      accountId: theirs,
+      categoryId: await addCategory(ctx, { userId: "ben" }),
+      date: "2026-12-15",
+    });
+  });
+  expect(
+    await me.query(api.transactions.summary, { month: "2026-12" })
+  ).toEqual([
+    { accountId: bank, amount: 120, categoryId: food, kind: "spending" },
+    { accountId: bank, amount: 25_000, categoryId: pay, kind: "income" },
+    { accountId: card, amount: 3, categoryId: food, kind: "spending" },
+  ]);
 });
 
 test("editing interest keeps its loan", async () => {

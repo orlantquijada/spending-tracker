@@ -29,6 +29,12 @@ export function dayInMonth(year: number, month: number, day: number) {
   return toDate(Date.UTC(year, month - 1, Math.min(day, last)));
 }
 
+/** The month `count` after "YYYY-MM". */
+export function addMonths(month: string, count: number) {
+  const [year, start] = parts(month);
+  return dayInMonth(year, start + count, 1).slice(0, 7);
+}
+
 /** The first repeat of `start` after a date. Counting from `start` each time
  * means one that began on the 31st returns to it after a short month. */
 export function nextRepeat(
