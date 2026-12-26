@@ -35,6 +35,8 @@ export function AccountForm({
     <form
       onSubmit={(event) => {
         event.preventDefault();
+        // The picker's sheet can sit inside another form.
+        event.stopPropagation();
         if (account) {
           onSave(account);
         }
