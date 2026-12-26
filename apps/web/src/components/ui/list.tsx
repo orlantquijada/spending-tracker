@@ -38,10 +38,13 @@ export function PlainRow({ children }: { children: ReactNode }) {
 /** The middle of a row: a title over a detail, cut off when too long. */
 export function RowText({
   detail,
+  late = false,
   title,
   wrap = false,
 }: {
   detail?: ReactNode;
+  /** Turns the detail red. */
+  late?: boolean;
   title: ReactNode;
   /** Gives the detail a second line, for notes. */
   wrap?: boolean;
@@ -51,7 +54,12 @@ export function RowText({
       <span {...stylex.props(styles.line)}>{title}</span>
       {detail ? (
         <span
-          {...stylex.props(styles.line, styles.detail, wrap && styles.wrap)}
+          {...stylex.props(
+            styles.line,
+            styles.detail,
+            wrap && styles.wrap,
+            late && styles.late
+          )}
         >
           {detail}
         </span>
@@ -80,6 +88,7 @@ const styles = stylex.create({
     fontSize: text.smallSize,
     lineHeight: text.smallLine,
   },
+  late: { color: colors.destructive },
   line: {
     overflow: "hidden",
     textOverflow: "ellipsis",

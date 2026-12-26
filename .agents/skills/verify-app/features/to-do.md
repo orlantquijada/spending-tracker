@@ -1,0 +1,27 @@
+# To do
+
+Lists what waits for the person, soonest first. The tab shows how many.
+
+## Sub-features
+
+- See each card with a statement left to pay, from the day it closes. Late ones are red.
+- Pay the full statement, the minimum, or another amount.
+- Enter a new card's first statement.
+
+## How to get to it
+
+- Choose the `To do` tab: `/to-do`.
+
+## Driving it
+
+- **New person.** `Nothing to do.` shows, and the tab has no number.
+- **A new card.** Add a card that owes ₱12,500.50, with statement day 25 and due day 15. To do shows it with `Enter your last statement`. Choose it, and enter a `Statement balance` of 8000 and a `Minimum due` of 500. To do shows `Due Jan 15. Minimum ₱500`, and ₱8,000.
+- **Pay the minimum.** Choose the card, then `Minimum ₱500`, then `Save`. The card stays, with ₱7,500 and no minimum.
+- **Pay the rest.** Choose it again. The amount starts at ₱7,500. After `Save`, the row leaves and the tab's number goes down.
+- **A late card.** For a due day that just passed, the row says `Was due` in red.
+- **Saved data.** `query todo:list '{"today":"2026-12-27"}'` returns the rows, in centavos.
+
+## Gotchas
+
+- On web, the tab's link reads `2 waiting To do` when two things wait.
+- A new card needs its statement entered first. The app can't know what was owed before it was added.

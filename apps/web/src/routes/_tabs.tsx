@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { House, ReceiptText, WalletCards } from "lucide-react";
+import { House, ListTodo, ReceiptText, WalletCards } from "lucide-react";
+import { useTodos } from "@/lib/use-todos";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/_tabs")({ component: TabsLayout });
@@ -8,10 +9,12 @@ export const Route = createFileRoute("/_tabs")({ component: TabsLayout });
 const tabs = [
   { icon: House, label: "Home", to: "/" },
   { icon: WalletCards, label: "Accounts", to: "/accounts" },
+  { icon: ListTodo, label: "To do", to: "/to-do" },
   { icon: ReceiptText, label: "Transactions", to: "/transactions" },
 ] as const;
 
 function TabsLayout() {
+  const waiting = useTodos()?.length ?? 0;
   return (
     <>
       <main {...stylex.props(styles.main)}>
@@ -22,6 +25,15 @@ function TabsLayout() {
           <Link key={to} to={to} {...stylex.props(styles.tab)}>
             <span {...stylex.props(styles.icon)}>
               <Icon aria-hidden size={22} />
+              {to === "/to-do" && waiting > 0 ? (
+                <span
+                  aria-label={`${waiting} waiting`}
+                  role="img"
+                  {...stylex.props(styles.badge)}
+                >
+                  {String(waiting)}
+                </span>
+              ) : null}
             </span>
             {label}
           </Link>
@@ -32,6 +44,18 @@ function TabsLayout() {
 }
 
 const styles = stylex.create({
+  badge: {
+    backgroundColor: colors.destructive,
+    borderRadius: 999,
+    color: colors.destructiveForeground,
+    insetInlineStart: "50%",
+    marginInlineStart: 4,
+    minWidth: 16,
+    paddingInline: 4,
+    position: "absolute",
+    textAlign: "center",
+    top: -2,
+  },
   bar: {
     backgroundColor: colors.card,
     borderTopColor: colors.border,
@@ -52,6 +76,7 @@ const styles = stylex.create({
     display: "flex",
     height: 28,
     justifyContent: "center",
+    position: "relative",
     width: 56,
   },
   main: {
