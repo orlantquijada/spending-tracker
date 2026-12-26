@@ -44,7 +44,7 @@ Two agents can work side by side, one on each list. Each list goes in order.
 
 **On a new machine:** run `bun run dev:backend` to pick the existing Convex project. Then create `apps/web/.env.local` and `apps/mobile/.env.local` from [.env.example](../.env.example). The Clerk publishable key is public, and neither app uses its secret key.
 
-**Deploys:** every push to `main` runs `bun run deploy` on Cloudflare. It updates Convex production, then builds the web app against it. Preview deploys stay off, because they would push unmerged code to production.
+**Deploys:** every push to `main` runs `bun run deploy` on Cloudflare. It runs `check`, `typecheck`, and `test`, updates Convex production, then builds the web app against it. If a step fails, the rest don't run, and the live app stays as it was. Preview deploys stay off, because they would push unmerged code to production.
 
 **Cloudflare settings:** `CONVEX_DEPLOY_KEY` (secret), `VITE_CLERK_PUBLISHABLE_KEY`, `BUN_VERSION`, and `NODE_VERSION`. The output folder is `apps/web/dist`.
 
