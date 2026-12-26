@@ -13,8 +13,9 @@ What `app.ts sample` saves, and what the app must show for it. The totals are wo
 | Wallet | ₱1,125 | Opened at ₱1,200, then ₱75 spent today |
 | Visa | −₱6,480.25 | ₱31,519.75 available: 50,000 − 6,480.25 − 12,000 unbilled |
 | Japan trip | ₱3,000 | A goal of ₱20,000 with no end date: ₱17,000 to go |
+| Ana | ₱3,000 | A loan of ₱4,000 with no due date, ₱1,000 paid back |
 
-Have ₱46,625.50, owe ₱6,480.25, net worth ₱40,145.25.
+Have ₱49,625.50, owe ₱6,480.25, net worth ₱43,145.25.
 
 ## Last month
 
@@ -22,6 +23,7 @@ Have ₱46,625.50, owe ₱6,480.25, net worth ₱40,145.25.
 |---|---|---|---|
 | 1 | Salary | BPI Savings | +30,000 |
 | 2 | Home: Rent | BPI Savings | −12,000 |
+| 3 | Loan | BPI Savings to Ana | 4,000 |
 | 5 | Groceries | Visa | −3,250.75 |
 | 8 | Transfer | BPI Savings to GCash | 2,000 |
 | 10 | Food: Lunch | GCash | −185.50 |
@@ -31,12 +33,13 @@ Have ₱46,625.50, owe ₱6,480.25, net worth ₱40,145.25.
 | 20 | Card payment | BPI Savings to Visa | 5,000 |
 | 22 | Bills: Electricity | GCash | −2,145.25 |
 | 25 | Transfer | BPI Savings to Japan trip | 3,000 |
+| 26 | Loan payment | Ana to BPI Savings | 1,000 |
 | 28 | Food: Coffee | Wallet | −165 |
 
 - **Spent ₱19,226.50, earned ₱34,500.** Home and Stats both show it.
 - **By category:** Home ₱12,000, Groceries ₱3,250.75, Bills ₱2,145.25, Food ₱1,770.50, Transport ₱60.
 - **By account:** BPI Savings ₱12,000, Visa ₱4,670.75, GCash ₱2,330.75, Wallet ₱225.
-- **Transactions:** 12 rows.
+- **Transactions:** 14 rows.
 
 ## This month
 
@@ -58,11 +61,11 @@ Both are monthly.
 
 ## CSV
 
-20 rows under the heading. Each account's amounts add up to its balance above, and all of them to ₱40,145.25.
+24 rows under the heading. Each account's amounts add up to its balance above, and all of them to ₱43,145.25.
 
 | Type | Rows | Sum |
 |---|---|---|
 | Income | 2 | 34,500.00 |
 | Spending | 8 | −19,301.50 |
-| Transfer | 6 | 0.00 |
-| Adjustment | 4 | 24,946.75 |
+| Transfer | 10 | 0.00 |
+| Adjustment | 4 | 27,946.75 |

@@ -62,6 +62,10 @@ export async function loadSample(convex: ConvexHttpClient) {
 
   await earn(last("01"), "Salary", bank, 30_000_00, "Monthly pay");
   await spend(last("02"), "Home: Rent", bank, 12_000_00, "Apartment");
+  const loan = await convex.mutation(api.loans.create, {
+    ...{ accountId: bank, amount: 4000_00, date: last("03"), direction: "lent" },
+    ...{ note: "Emergency", person: "Ana", requestId: requestId(), schedule: [] },
+  });
   await spend(last("05"), "Groceries", visa, 3250_75, "Weekly shop");
   await move(last("08"), bank, gcash, 2000_00, "Top up");
   await spend(last("10"), "Food: Lunch", gcash, 185_50, "Jollibee");
@@ -71,6 +75,10 @@ export async function loadSample(convex: ConvexHttpClient) {
   await move(last("20"), bank, visa, 5000_00, "Card payment");
   await spend(last("22"), "Bills: Electricity", gcash, 2145_25, "Meralco");
   await move(last("25"), bank, trip, 3000_00, "First savings");
+  await convex.mutation(api.loans.pay, {
+    ...{ accountId: bank, amount: 1000_00, date: last("26"), id: loan, interest: 0 },
+    ...{ note: "First part", requestId: requestId() },
+  });
   await spend(last("28"), "Food: Coffee", cash, 165_00, "Coffee with Ana");
   await spend(day, "Food: Snacks", cash, 75_00, "Banana cue");
 
