@@ -1,13 +1,15 @@
 import { ConvexError, v } from "convex/values";
+import { budgetState } from "../shared/budgets";
 import { isDate } from "../shared/dates";
 import type { Todo } from "../shared/todo";
 import type { Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { listAccounts, listRecurring } from "./accounts";
 import { requireUserId } from "./auth";
+import { listBudgets } from "./budgets";
 
 type Accounts = Awaited<ReturnType<typeof listAccounts>>;
-type Row = Todo<Id<"accounts">>;
+type Row = Todo<Id<"accounts">, Id<"budgets">>;
 
 /** Everything that waits for the person, soonest first. Worked out each time,
  * so a row leaves when its cause does. The client sends today, so it turns over
@@ -22,7 +24,10 @@ export const list = query({
     const recurring = await listRecurring(ctx, userId);
     const accounts = await listAccounts(ctx, userId, recurring, day);
     // Each kind of row is one function here.
-    const rows = [...cards(accounts)];
+    const rows = [
+      ...cards(accounts),
+      ...budgets(await listBudgets(ctx, userId, day)),
+    ];
     return rows.sort((a, b) => a.date.localeCompare(b.date));
   },
 });
@@ -45,3 +50,25 @@ const cards = (accounts: Accounts): Row[] =>
         ]
       : []
   );
+
+/** Budgets that are over or almost used up, until their period ends. */
+const budgets = (all: Awaited<ReturnType<typeof listBudgets>>): Row[] =>
+  all.flatMap((budget) => {
+    const { near, over } = budgetState(budget);
+    const { _id: budgetId, amount, color, icon, name, spent, to } = budget;
+    return near || over
+      ? [
+          {
+            amount,
+            budgetId,
+            color,
+            date: to,
+            icon,
+            key: budgetId,
+            name,
+            spent,
+            type: "budget",
+          },
+        ]
+      : [];
+  });

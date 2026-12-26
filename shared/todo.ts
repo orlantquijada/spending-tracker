@@ -1,3 +1,4 @@
+import { budgetState } from "./budgets";
 import { formatDate, formatPeso } from "./format";
 
 // What waits in To do. To add a kind of row: add its type here and what it says
@@ -20,7 +21,18 @@ export interface CardTodo<Id = string> extends Shared {
   type: "card";
 }
 
-export type Todo<Id = string> = CardTodo<Id>;
+export interface BudgetTodo<Id = string> extends Shared {
+  amount: number;
+  budgetId: Id;
+  color: number;
+  icon?: string;
+  name: string;
+  spent: number;
+  type: "budget";
+}
+
+export type Todo<AccountId = string, BudgetId = string> =
+  BudgetTodo<BudgetId> | CardTodo<AccountId>;
 
 interface Words {
   amount?: number;
@@ -52,6 +64,14 @@ function describe(row: Todo, today: string): Words | undefined {
             late: row.date < today,
             title: row.name,
           };
+    case "budget": {
+      const { over, text } = budgetState(row);
+      return {
+        detail: `${text}${over ? "" : " of"} ${formatPeso(row.amount)}. Ends ${formatDate(row.date, today)}`,
+        late: over,
+        title: row.name,
+      };
+    }
     default:
       return;
   }

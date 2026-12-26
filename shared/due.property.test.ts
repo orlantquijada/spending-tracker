@@ -7,7 +7,7 @@ import {
   property,
   record,
 } from "fast-check";
-import { isDate, nextRepeat } from "./dates";
+import { isDate, nextRepeat, periodOf } from "./dates";
 import { lastStatement, statementDue } from "./due";
 
 // Each property compares the code with a slower, simpler way to get the answer.
@@ -35,17 +35,14 @@ const anyDate = integer({ max: 3000, min: 0 }).map((days) =>
 );
 const anyDay = integer({ max: 31, min: 1 });
 
-test("a repeat is the next real day that fits its rule", () => {
+test("repeats and periods start on real days that fit their rule", () => {
   const every = record({
     count: integer({ max: 14, min: 1 }),
     unit: constantFrom("day", "week", "month"),
   });
   assert(
     property(anyDate, every, anyDate, (start, { count, unit }, after) => {
-      const isRepeat = (date: string) => {
-        if (date < start) {
-          return false;
-        }
+      const fits = (date: string) => {
         if (unit === "month") {
           const [[y1, m1], [y2, m2]] = [start, date].map((d) =>
             d.split("-").map(Number)
@@ -58,7 +55,13 @@ test("a repeat is the next real day that fits its rule", () => {
       };
       const next = nextRepeat(start, { count, unit }, after);
       expect(isDate(next)).toBe(true);
-      expect(next).toBe(walk(after, 1, isRepeat));
+      expect(next).toBe(walk(after, 1, (date) => date >= start && fits(date)));
+      // A budget's period runs from one of those days to the eve of the next,
+      // even before the first one.
+      expect(periodOf(start, { count, unit }, after)).toEqual({
+        from: walk(addDays(after, 1), -1, fits),
+        to: addDays(walk(after, 1, fits), -1),
+      });
     })
   );
 });
