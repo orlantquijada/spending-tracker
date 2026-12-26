@@ -8,9 +8,13 @@ import { useToday } from "@/lib/use-today";
 import { MAX_NAME, subsOf } from "@/shared/categories";
 import type { RecurringDraft } from "@/shared/recurring";
 import {
+  amountLabel,
   autoText,
   EMPTY_RECURRING,
+  ENDS,
   LOGS,
+  planText,
+  readPlan,
   readRecurring,
   UNITS,
 } from "@/shared/recurring";
@@ -30,7 +34,7 @@ import { Segmented } from "./ui/segmented";
 import { Text } from "./ui/text";
 
 type Draft = RecurringDraft<Id<"accounts">, Id<"categories">>;
-type Item = NonNullable<
+type Saved = NonNullable<
   ReturnType<typeof readRecurring<Id<"accounts">, Id<"categories">>>
 >;
 
@@ -39,6 +43,7 @@ export function RecurringForm({
   accounts,
   categories,
   initial = EMPTY_RECURRING,
+  installment = false,
   nextDate,
   onSave,
   pending,
@@ -46,17 +51,21 @@ export function RecurringForm({
   accounts: Account[];
   categories: Doc<"categories">[];
   initial?: Draft;
+  /** A saved installment, whose price can't change. */
+  installment?: boolean;
   /** A saved item's next date. */
   nextDate?: string;
   /** `date` is missing when the next date didn't change. */
-  onSave: (item: Item, date: string | undefined) => void;
+  onSave: (saved: Saved, date: string | undefined) => void;
   pending: boolean;
 }) {
   const today = useToday();
   const [draft, setDraft] = useState<Draft>(initial);
   const [picking, setPicking] = useState<"account" | "category" | null>(null);
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
-  const item = readRecurring(draft);
+  const saved = readRecurring(draft);
+  const plan = readPlan(draft);
+  const splits = draft.payments !== undefined;
   const account = accounts.find(({ _id }) => _id === draft.accountId);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   const subs = subsOf(categories, draft.categoryId);
@@ -65,7 +74,12 @@ export function RecurringForm({
     <>
       <Segmented
         onChange={(kind) =>
-          set({ categoryId: undefined, kind, subcategoryId: undefined })
+          set({
+            categoryId: undefined,
+            kind,
+            payments: undefined,
+            subcategoryId: undefined,
+          })
         }
         options={[
           { label: "Spending", value: "spending" },
@@ -82,13 +96,15 @@ export function RecurringForm({
           value={draft.name}
         />
       </Field>
-      <Field label={draft.auto ? "Amount" : "Amount, if it's always the same"}>
-        <FieldLabel />
-        <AmountInput
-          onChangeText={(amount) => set({ amount })}
-          value={draft.amount}
-        />
-      </Field>
+      {installment ? null : (
+        <Field label={amountLabel(draft)}>
+          <FieldLabel />
+          <AmountInput
+            onChangeText={(amount) => set({ amount })}
+            value={draft.amount}
+          />
+        </Field>
+      )}
       <List>
         <Row onPress={() => setPicking("category")}>
           <CategoryBadge category={category} />
@@ -149,6 +165,33 @@ export function RecurringForm({
           </View>
         </View>
       </View>
+      {installment || draft.kind === "income" ? null : (
+        <View style={styles.group}>
+          <Text variant="label">Ends</Text>
+          <Segmented
+            onChange={(ends) =>
+              set({ payments: ends === "never" ? undefined : "12" })
+            }
+            options={[...ENDS]}
+            value={splits ? "payments" : "never"}
+          />
+          {splits ? (
+            <View style={styles.every}>
+              <Input
+                accessibilityLabel="How many payments"
+                inputMode="numeric"
+                maxLength={3}
+                onChangeText={(payments) => set({ payments })}
+                style={styles.count}
+                value={draft.payments}
+              />
+              <Text style={styles.unit} tone="muted" variant="small">
+                {plan ? planText(plan) : "payments"}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      )}
       <View style={styles.group}>
         <Text variant="label">{dateLabel}</Text>
         <DateField
@@ -170,12 +213,12 @@ export function RecurringForm({
         </Text>
       </View>
       <Button
-        disabled={!item}
+        disabled={!saved}
         fullWidth
         loading={pending}
         onPress={() => {
-          if (item) {
-            onSave(item, draft.date);
+          if (saved) {
+            onSave(saved, draft.date);
           }
         }}
         size="lg"

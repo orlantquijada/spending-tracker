@@ -15,7 +15,7 @@ import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatDay, formatPeso } from "@/shared/format";
-import { everyText, isActive } from "@/shared/recurring";
+import { everyText, isActive, leftText } from "@/shared/recurring";
 
 export default function RecurringItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -103,6 +103,9 @@ export default function RecurringItemScreen() {
             active && item.nextDate ? formatDay(item.nextDate, today) : "Ended"
           }
         />
+        {active && item.installment ? (
+          <Detail label="Left to pay" value={leftText(item.installment)} />
+        ) : null}
         <Detail
           label="Category"
           value={[nameOf(item.categoryId), nameOf(item.subcategoryId)]

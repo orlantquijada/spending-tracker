@@ -2,7 +2,13 @@ import { paginationOptsValidator } from "convex/server";
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { isDate, nextRepeat, today } from "../shared/dates";
-import { dueAmount, isActive, MAX_EVERY } from "../shared/recurring";
+import {
+  dueAmount,
+  isActive,
+  MAX_EVERY,
+  MAX_PAYMENTS,
+  perPayment,
+} from "../shared/recurring";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
@@ -45,15 +51,32 @@ export const posted = query({
   },
 });
 
-/** Adds an item. A retry finds its name taken, so it can't add two. */
+/** Adds an item. A retry finds its name taken, so it can't add two. An
+ * installment works out its own amount from the total. */
 export const create = mutation({
-  args: { item: itemFields, nextDate: v.string() },
-  handler: async (ctx, { item, nextDate }): Promise<Id<"recurring">> => {
+  args: {
+    installment: v.optional(v.object({ count: v.number(), total: v.number() })),
+    item: itemFields,
+    nextDate: v.string(),
+  },
+  handler: async (
+    ctx,
+    { installment: plan, item, nextDate }
+  ): Promise<Id<"recurring">> => {
     const userId = await requireUserId(ctx);
-    const fields = await checkItem(ctx, userId, item);
+    if (plan) {
+      await checkPlan(ctx, userId, plan, item.categoryId);
+    }
+    const amount = plan ? perPayment(plan) : item.amount;
+    const fields = await checkItem(ctx, userId, { ...item, amount });
     checkNext(nextDate);
     const id = await ctx.db.insert("recurring", {
       ...fields,
+      installment: plan && {
+        count: plan.count,
+        left: plan.count,
+        unbilled: plan.total,
+      },
       nextDate,
       startDate: nextDate,
       userId,
@@ -64,7 +87,8 @@ export const create = mutation({
 });
 
 /** Changes the rule, never what it already posted. Leaving out `nextDate`
- * keeps the one it has, even if it moved while the form was open. */
+ * keeps the one it has, even if it moved while the form was open. An
+ * installment's price is settled, so its amount stays. */
 export const update = mutation({
   args: {
     id: v.id("recurring"),
@@ -77,7 +101,8 @@ export const update = mutation({
     if (!(isActive(old) && old.nextDate)) {
       throw new ConvexError("This item has ended. Add a new one");
     }
-    const fields = await checkItem(ctx, userId, item, id);
+    const amount = old.installment ? old.amount : item.amount;
+    const fields = await checkItem(ctx, userId, { ...item, amount }, id);
     const next = nextDate ?? old.nextDate;
     if (next !== old.nextDate) {
       checkNext(next);
@@ -174,6 +199,24 @@ export const postItem = internalMutation({
 function checkNext(date: string) {
   if (!isDate(date) || date < today()) {
     throw new ConvexError("Choose today or a later date");
+  }
+}
+
+async function checkPlan(
+  ctx: MutationCtx,
+  userId: string,
+  { count, total }: { count: number; total: number },
+  categoryId: Id<"categories">
+) {
+  if (!(Number.isInteger(count) && count >= 1 && count <= MAX_PAYMENTS)) {
+    throw new ConvexError(`Enter 1 to ${MAX_PAYMENTS} payments`);
+  }
+  if (!(isAmount(total) && total >= count)) {
+    throw new ConvexError("Enter an amount greater than zero");
+  }
+  const { kind } = await getOwned(ctx, userId, "categories", categoryId);
+  if (kind !== "spending") {
+    throw new ConvexError("Only spending can be an installment");
   }
 }
 

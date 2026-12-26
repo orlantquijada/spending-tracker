@@ -12,6 +12,7 @@ import schema from "./schema";
 // convex-test finds functions by path; bun has no import.meta.glob.
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
+  "./accounts.ts": () => import("./accounts"),
   "./recurring.ts": () => import("./recurring"),
   "./todo.ts": () => import("./todo"),
 };

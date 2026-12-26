@@ -1,11 +1,14 @@
 import type { Every } from "./dates";
 import { nextRepeat } from "./dates";
-import { formatDate, parsePeso, toTyped } from "./format";
+import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
 // Recurring items: their form, and how they read. The same on both apps.
 
 /** The most days, weeks, or months between two dates. */
 export const MAX_EVERY = 365;
+
+/** The most payments an installment can have. */
+export const MAX_PAYMENTS = 360;
 
 export const UNITS = [
   { label: "Day", value: "day" },
@@ -26,13 +29,19 @@ const ONCE = { day: "Daily", month: "Monthly", week: "Weekly" };
 export const everyText = ({ count, unit }: Every) =>
   count === 1 ? ONCE[unit] : `Every ${count} ${unit}s`;
 
-/** "Monthly. Next Jan 5", or that it's over. */
+/** "Monthly. Next Jan 5. 9 left", or that it's over. */
 export const itemText = (
-  item: Parameters<typeof isActive>[0] & { every: Every },
+  item: { every: Every; installment?: Installment; nextDate?: string },
   today: string
 ) =>
   isActive(item) && item.nextDate
-    ? `${everyText(item.every)}. Next ${formatDate(item.nextDate, today)}`
+    ? [
+        everyText(item.every),
+        `Next ${formatDate(item.nextDate, today)}`,
+        item.installment && `${item.installment.left} left`,
+      ]
+        .filter(Boolean)
+        .join(". ")
     : everyText(item.every);
 
 interface Installment {
@@ -40,6 +49,31 @@ interface Installment {
   left: number;
   unbilled: number;
 }
+
+/** A new installment: its price, and how many payments it's split into. */
+interface Plan {
+  count: number;
+  total: number;
+}
+
+/** What each payment comes to. The last one also takes the rest. */
+export const perPayment = ({ count, total }: Plan) => Math.floor(total / count);
+
+/** "3 payments of ₱500", or "2 payments of ₱33.33, then ₱33.34". */
+export function planText({ count, total }: Plan) {
+  const each = perPayment({ count, total });
+  const last = total - each * (count - 1);
+  return last === each
+    ? `${paymentCount(count)} of ${formatPeso(each)}`
+    : `${paymentCount(count - 1)} of ${formatPeso(each)}, then ${formatPeso(last)}`;
+}
+
+const paymentCount = (count: number) =>
+  `${count} payment${count === 1 ? "" : "s"}`;
+
+/** "₱9,000 in 9 payments". */
+export const leftText = ({ left, unbilled }: Installment) =>
+  `${formatPeso(unbilled)} in ${paymentCount(left)}`;
 
 /** What an item's next payment comes to. Undefined when it varies. The last of
  * an installment takes the centavos that didn't divide evenly. */
@@ -103,6 +137,26 @@ export const LOGS = [
   { label: "Ask me first", value: "ask" },
 ] as const;
 
+/** When an item stops, for the form's choice. */
+export const ENDS = [
+  { label: "Never", value: "never" },
+  { label: "After some payments", value: "payments" },
+] as const;
+
+/** What the form's amount means. */
+export function amountLabel({
+  auto,
+  payments,
+}: {
+  auto: boolean;
+  payments?: string;
+}) {
+  if (payments !== undefined) {
+    return "Total left to pay";
+  }
+  return auto ? "Amount" : "Amount, if it's always the same";
+}
+
 /** Says what happens on each date. */
 export const autoText = (auto: boolean) =>
   auto
@@ -121,6 +175,8 @@ export interface RecurringDraft<A, C> {
   date?: string;
   kind: "income" | "spending";
   name: string;
+  /** How many payments, for an installment. Its amount is then the total. */
+  payments?: string;
   subcategoryId?: C;
   unit: Every["unit"];
 }
@@ -178,6 +234,24 @@ export const toPayDraft = <A, C>(
   };
 };
 
+/** The draft's installment, or undefined while something is missing. */
+export function readPlan({
+  amount,
+  payments,
+}: {
+  amount: string;
+  payments?: string;
+}) {
+  const count = Number(payments);
+  const total = parsePeso(amount) ?? 0;
+  return Number.isInteger(count) &&
+    count >= 1 &&
+    count <= MAX_PAYMENTS &&
+    total >= count
+    ? { count, total }
+    : undefined;
+}
+
 /** What the draft would save, or undefined while something is missing. */
 export function readRecurring<A, C>(draft: RecurringDraft<A, C>) {
   const { accountId, auto, categoryId, subcategoryId, unit } = draft;
@@ -186,8 +260,10 @@ export function readRecurring<A, C>(draft: RecurringDraft<A, C>) {
   const varies = !(draft.auto || draft.amount.trim());
   const amount = varies ? undefined : parsePeso(draft.amount);
   const count = Number(draft.count);
+  const installment = readPlan(draft);
   if (
     !(
+      (installment || draft.payments === undefined) &&
       name &&
       accountId &&
       categoryId &&
@@ -200,12 +276,15 @@ export function readRecurring<A, C>(draft: RecurringDraft<A, C>) {
     return;
   }
   return {
-    accountId,
-    amount,
-    auto,
-    categoryId,
-    every: { count, unit },
-    name,
-    subcategoryId,
+    installment,
+    item: {
+      accountId,
+      amount: installment ? perPayment(installment) : amount,
+      auto,
+      categoryId,
+      every: { count, unit },
+      name,
+      subcategoryId,
+    },
   };
 }
