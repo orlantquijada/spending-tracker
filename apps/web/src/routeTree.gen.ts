@@ -15,6 +15,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as TransferRouteImport } from './routes/transfer'
 import { Route as TabsIndexRouteImport } from './routes/_tabs/index'
 import { Route as TabsAccountsRouteImport } from './routes/_tabs/accounts'
+import { Route as TabsStatsRouteImport } from './routes/_tabs/stats'
 import { Route as TabsToDoRouteImport } from './routes/_tabs/to-do'
 import { Route as TabsTransactionsRouteImport } from './routes/_tabs/transactions'
 import { Route as AccountsNewRouteImport } from './routes/accounts.new'
@@ -53,6 +54,11 @@ const TabsIndexRoute = TabsIndexRouteImport.update({
 const TabsAccountsRoute = TabsAccountsRouteImport.update({
   id: '/accounts',
   path: '/accounts',
+  getParentRoute: () => TabsRoute,
+} as any)
+const TabsStatsRoute = TabsStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => TabsRoute,
 } as any)
 const TabsToDoRoute = TabsToDoRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/transfer': typeof TransferRoute
   '/accounts': typeof TabsAccountsRoute
+  '/stats': typeof TabsStatsRoute
   '/to-do': typeof TabsToDoRoute
   '/transactions': typeof TabsTransactionsRoute
   '/accounts/new': typeof AccountsNewRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/transfer': typeof TransferRoute
   '/accounts': typeof TabsAccountsRoute
+  '/stats': typeof TabsStatsRoute
   '/to-do': typeof TabsToDoRoute
   '/transactions': typeof TabsTransactionsRoute
   '/accounts/new': typeof AccountsNewRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/transfer': typeof TransferRoute
   '/_tabs/accounts': typeof TabsAccountsRoute
+  '/_tabs/stats': typeof TabsStatsRoute
   '/_tabs/to-do': typeof TabsToDoRoute
   '/_tabs/transactions': typeof TabsTransactionsRoute
   '/accounts/new': typeof AccountsNewRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/transfer'
     | '/accounts'
+    | '/stats'
     | '/to-do'
     | '/transactions'
     | '/accounts/new'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/transfer'
     | '/accounts'
+    | '/stats'
     | '/to-do'
     | '/transactions'
     | '/accounts/new'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/transfer'
     | '/_tabs/accounts'
+    | '/_tabs/stats'
     | '/_tabs/to-do'
     | '/_tabs/transactions'
     | '/accounts/new'
@@ -271,6 +283,13 @@ declare module '@tanstack/react-router' {
       path: '/accounts'
       fullPath: '/accounts'
       preLoaderRoute: typeof TabsAccountsRouteImport
+      parentRoute: typeof TabsRoute
+    }
+    '/_tabs/stats': {
+      id: '/_tabs/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof TabsStatsRouteImport
       parentRoute: typeof TabsRoute
     }
     '/_tabs/to-do': {
@@ -348,6 +367,7 @@ declare module '@tanstack/react-router' {
 
 interface TabsRouteChildren {
   TabsAccountsRoute: typeof TabsAccountsRoute
+  TabsStatsRoute: typeof TabsStatsRoute
   TabsToDoRoute: typeof TabsToDoRoute
   TabsTransactionsRoute: typeof TabsTransactionsRoute
   TabsIndexRoute: typeof TabsIndexRoute
@@ -355,6 +375,7 @@ interface TabsRouteChildren {
 
 const TabsRouteChildren: TabsRouteChildren = {
   TabsAccountsRoute: TabsAccountsRoute,
+  TabsStatsRoute: TabsStatsRoute,
   TabsToDoRoute: TabsToDoRoute,
   TabsTransactionsRoute: TabsTransactionsRoute,
   TabsIndexRoute: TabsIndexRoute,

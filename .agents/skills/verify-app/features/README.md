@@ -9,6 +9,7 @@ What people can do in the app, how they get there, and what proves it works. Rea
 - [Accounts](accounts.md)
 - [To do](to-do.md)
 - [Transactions](transactions.md)
+- [Stats](stats.md)
 - [Categories](categories.md)
 - [Settings](settings.md)
 

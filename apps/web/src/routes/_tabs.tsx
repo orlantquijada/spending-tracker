@@ -1,6 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { House, ListTodo, ReceiptText, WalletCards } from "lucide-react";
+import {
+  ChartColumn,
+  House,
+  ListTodo,
+  ReceiptText,
+  WalletCards,
+} from "lucide-react";
 import { useTodos } from "@/lib/use-todos";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
@@ -11,6 +17,7 @@ const tabs = [
   { icon: WalletCards, label: "Accounts", to: "/accounts" },
   { icon: ListTodo, label: "To do", to: "/to-do" },
   { icon: ReceiptText, label: "Transactions", to: "/transactions" },
+  { icon: ChartColumn, label: "Stats", to: "/stats" },
 ] as const;
 
 function TabsLayout() {

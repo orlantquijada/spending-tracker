@@ -10,6 +10,7 @@ import { categoryColor } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 import type { By, Group } from "@/shared/summary";
+import { formatShare } from "@/shared/summary";
 import { colors } from "@/styles/tokens.stylex";
 
 /** Where the money went, largest first. Each row opens to show the other way. */
@@ -19,6 +20,7 @@ export function Breakdown({
   categories,
   groups,
   onOpen,
+  shares = false,
 }: {
   accounts: Account[];
   by: By;
@@ -26,9 +28,12 @@ export function Breakdown({
   groups: Group[];
   /** Shows one category's transactions on one account. */
   onOpen: (filter: { account: string; category: string }) => void;
+  /** Shows each group's part of the total, instead of next to the largest. */
+  shares?: boolean;
 }) {
   const [open, setOpen] = useState<string>();
-  const most = groups.at(0)?.amount ?? 0;
+  const total = groups.reduce((sum, { amount }) => sum + amount, 0);
+  const full = shares ? total : (groups.at(0)?.amount ?? 0);
   const lookUp = (id: string, kind: By) => {
     const account = accounts.find(({ _id }) => _id === id);
     const category = categories.find(({ _id }) => _id === id);
@@ -65,12 +70,24 @@ export function Breakdown({
                 <RowText title={name} />
                 <Text numeric>{formatPeso(amount)}</Text>
               </span>
-              <span aria-hidden {...stylex.props(styles.track)}>
-                <span
-                  {...stylex.props(
-                    styles.bar(`${(Math.max(0, amount) / most) * 100}%`, color)
-                  )}
-                />
+              <span {...stylex.props(styles.line)}>
+                <span aria-hidden {...stylex.props(styles.track)}>
+                  <span
+                    {...stylex.props(
+                      styles.bar(
+                        `${(Math.max(0, amount) / full) * 100}%`,
+                        color
+                      )
+                    )}
+                  />
+                </span>
+                {shares ? (
+                  <span {...stylex.props(styles.share)}>
+                    <Text numeric tone="muted" variant="caption">
+                      {formatShare(amount, total)}
+                    </Text>
+                  </span>
+                ) : null}
               </span>
             </span>
             <ChevronDown
@@ -138,10 +155,12 @@ const styles = stylex.create({
     gap: 6,
     minWidth: 0,
   },
+  share: { minWidth: 32, textAlign: "end" },
   track: {
     backgroundColor: colors.muted,
     borderRadius: 999,
     display: "flex",
+    flexGrow: 1,
     height: 4,
     overflow: "hidden",
   },

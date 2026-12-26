@@ -14,6 +14,17 @@ export function formatPeso(centavos: number) {
 export const formatWhole = (centavos: number) =>
   formatPeso(Math.round(centavos / 100) * 100);
 
+/** Short enough for a small space, with no sign: 1250000 → "12.5K". */
+export function formatCompact(centavos: number) {
+  const pesos = Math.round(centavos / 100);
+  if (pesos < 10_000) {
+    return whole.format(pesos);
+  }
+  const [size, unit] = pesos < 999_500 ? [1000, "K"] : [1_000_000, "M"];
+  const short = pesos / size;
+  return `${Number(short.toFixed(short < 99.95 ? 1 : 0))}${unit}`;
+}
+
 // Commas only between thousands: "10,50" from another country's keyboard would
 // otherwise read as 1,050.
 const MONEY =
@@ -45,6 +56,7 @@ const day = intl({ day: "numeric", month: "short" });
 const dayYear = intl({ day: "numeric", month: "short", year: "numeric" });
 const weekday = intl({ weekday: "short" });
 const monthName = intl({ month: "long" });
+const monthShort = intl({ month: "short" });
 const monthYear = intl({ month: "long", year: "numeric" });
 
 export const dayBefore = (date: string) =>
@@ -61,6 +73,12 @@ export const formatMonth = (month: string, today: string) =>
   (month.slice(0, 4) === today.slice(0, 4) ? monthName : monthYear).format(
     Date.parse(`${month}-01`)
   );
+
+export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Dec". */
+export const formatMonthShort = (month: string) =>
+  monthShort.format(Date.parse(`${month}-01`));
 
 /** "Today", "Yesterday", or "Mon, Dec 21". */
 export function formatDay(date: string, today: string) {
