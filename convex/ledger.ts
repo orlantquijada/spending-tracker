@@ -345,16 +345,11 @@ async function inOrder<T>(
   }
 }
 
-// What changes together with a row: both sides of a transfer and any interest,
-// in the order toRows makes them.
+// What changes together with a row: both sides of a transfer, then any interest.
 async function savedWith(ctx: MutationCtx, row: Transaction) {
-  if (row.kind !== "transfer") {
-    return [row];
-  }
-  const place = ({ amount, kind }: Transaction) =>
-    kind === "transfer" ? Math.sign(amount) : 2;
-  const rows = await findSaved(ctx, row.userId, row.requestId);
-  return rows.sort((a, b) => place(a) - place(b));
+  return row.kind === "transfer"
+    ? await findSaved(ctx, row.userId, row.requestId)
+    : [row];
 }
 
 function findSaved(ctx: MutationCtx, userId: string, requestId: string) {

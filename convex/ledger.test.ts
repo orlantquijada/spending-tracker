@@ -432,10 +432,14 @@ ledgerTest(
       (ctx) => record(ctx, ME, "more", [lend(100_000, today)]),
       (ctx) => record(ctx, ME, "over", [repay(680_001, today)]),
       (ctx) => adjust(ctx, ME, "adjust", loan, 0),
-      async (ctx) => {
-        await ctx.db.patch("accounts", loan, { schedule: schedule.slice(1) });
-        await checkLoans(ctx, [{ accountId: loan }]);
-      },
+      // Interest that doesn't say which loan it's for.
+      (ctx) => record(ctx, ME, "r", [repay(1000, today), paidInterest(today)]),
+      ...[schedule.slice(1), [...schedule, { amount: 0, date: today }]].map(
+        (wrong) => async (ctx: MutationCtx) => {
+          await ctx.db.patch("accounts", loan, { schedule: wrong });
+          await checkLoans(ctx, [{ accountId: loan }]);
+        }
+      ),
     ];
     for (const step of refused) {
       // biome-ignore lint/performance/noAwaitInLoops: each is one transaction.
@@ -501,21 +505,25 @@ ledgerTest("a borrowed loan is never left without its transfer", async (on) => {
     ).rejects.toThrow("Choose a loan");
     await record(ctx, ME, "fee", [interest], { loanId: loan });
   });
-  const refused: ((ctx: MutationCtx) => Promise<unknown>)[] = [
-    (ctx) => record(ctx, ME, "over", [move(bank, loan, 10_001)]),
-    async (ctx) => remove(ctx, ME, await idOf(ctx, "borrow")),
-    async (ctx) => {
-      const other = await addBank(ctx);
-      await edit(ctx, ME, await idOf(ctx, "borrow"), move(other, bank, 10_000));
-    },
-  ];
-  for (const step of refused) {
-    // biome-ignore lint/performance/noAwaitInLoops: each is one transaction.
-    await expect(on(today, step)).rejects.toThrow();
-  }
-  // Once nothing else points at it, deleting the transfer deletes the loan.
+  await expect(
+    on(today, (ctx) => record(ctx, ME, "r", [move(bank, loan, 10_001)]))
+  ).rejects.toThrow("more than what's owed");
+  await expect(
+    on(today, async (ctx) => remove(ctx, ME, await idOf(ctx, "borrow")))
+  ).rejects.toThrow("starts with one transfer");
+  // Once its interest is gone, the transfer can be deleted, but not moved away.
+  await on(today, async (ctx) => remove(ctx, ME, await idOf(ctx, "fee")));
+  await expect(
+    on(today, async (ctx) =>
+      edit(
+        ctx,
+        ME,
+        await idOf(ctx, "borrow"),
+        move(await addBank(ctx), bank, 10_000)
+      )
+    )
+  ).rejects.toThrow("starts with one transfer");
   await on(today, async (ctx) => {
-    await remove(ctx, ME, await idOf(ctx, "fee"));
     await remove(ctx, ME, await idOf(ctx, "borrow"));
     expect(await ctx.db.get("accounts", loan)).toBeNull();
     expect(await balanceOf(ctx, bank)).toBe(0);
