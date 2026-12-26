@@ -7,7 +7,7 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 - [x] Repo, checks, and both apps with a sign-in screen
 - [x] Clerk, Convex, and Cloudflare (below)
 - [ ] Production sign-in (below)
-- [ ] Database schema, reviewed by the council, in `convex/schema.ts` and `docs/SCHEMA.md`
+- [x] Database schema, reviewed by the council, in `convex/schema.ts` and [SCHEMA.md](SCHEMA.md). Each feature adds its own queries and mutations, following the rules there
 
 ## 1. First version
 

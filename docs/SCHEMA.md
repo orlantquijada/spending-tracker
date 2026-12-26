@@ -1,0 +1,182 @@
+# Database schema
+
+The tables are in [convex/schema.ts](../convex/schema.ts). This page says why they look that way, and which rules the server must keep.
+
+## The idea
+
+Five tables cover every feature in [FEATURES.md](FEATURES.md).
+
+- **Anything that holds or owes money is an account:** cash, banks, cards, goals, and loans.
+- **Every change to an account is a transaction**, with a signed amount. Money out is negative.
+- **A balance is the sum of the account's transactions.** It's stored on the account, so lists are fast.
+- **A transfer is two transactions**, one per account. They share a `requestId` and always change together.
+
+Everything else is worked out when a screen asks: amounts due, To do, budgets, stats, and net worth.
+
+| Table | Why it exists |
+|---|---|
+| `accounts` | Where money sits or is owed. Each type has its own fields: a card has a limit, a goal has a target, a loan has a person and a schedule |
+| `categories` | What money was for. A sub-category has a `parentId` |
+| `transactions` | The log. One row per entry, or two for a transfer |
+| `recurring` | Rules that repeat: subscriptions, salaries, bills, and installments |
+| `budgets` | A spending limit for one category or sub-category |
+
+## Three examples
+
+[convex/ledger.test.ts](../convex/ledger.test.ts) runs these numbers.
+
+### A ₱2,400 electric bill, paid by card
+
+The bill is due Jan 20. The card closes on the 25th and is due on the 15th. The bank starts at ₱10,000.
+
+| Date | What happens | Rows added | Bank | Card |
+|---|---|---|---|---|
+| Jan 18 | Pay the bill by card | Spending: card −2,400, Utilities | 10,000 | −2,400 |
+| Jan 25 | The statement closes at ₱2,400, due Feb 15 | None | 10,000 | −2,400 |
+| Feb 1 | Pay ₱1,000. ₱1,400 is left to pay | Transfer: bank −1,000, card +1,000 | 9,000 | −1,400 |
+| Feb 10 | Pay ₱1,400. Nothing is left | Transfer: bank −1,400, card +1,400 | 7,600 | 0 |
+
+January's spending is ₱2,400 and February's is ₱0. Transfers never count.
+
+### A ₱12,000 purchase on a 12-month card installment
+
+The recurring item has `amount` 1,000 and `installment` `{ count: 12, left: 12, unbilled: 12,000 }`. The card's limit is ₱50,000.
+
+| After | Card | Unbilled | Available credit |
+|---|---|---|---|
+| Buying it | 0 | 12,000 | 50,000 − 0 − 12,000 = 38,000 |
+| Payment 3 posts | −3,000 | 9,000 | 38,000 |
+| Paying the card ₱3,000 | 0 | 9,000 | 41,000 |
+| Payment 12 posts | −9,000 | 0 | 41,000 |
+
+Each month counts ₱1,000 of spending. The last payment takes whatever is left, so ₱100 over 3 months posts 33.33, 33.33, and 33.34.
+
+### A ₱10,000 loan to Ana, ₱2,000 a month from Jan 15
+
+| Date | What happens | Rows added | Ana owes | Due by then |
+|---|---|---|---|---|
+| Dec 15 | Lend it from the bank | Transfer: bank −10,000, loan +10,000 | 10,000 | 0 |
+| Jan 15 | Ana pays in full | Transfer: loan −2,000, bank +2,000 | 8,000 | 0 |
+| Feb 15 | Ana pays only ₱1,200 | Transfer: loan −1,200, bank +1,200 | 6,800 | 800 |
+| Mar 15 | Nothing yet | None | 6,800 | 2,800 |
+
+**Due = what's owed − what's scheduled for later.** On Feb 15 that's 6,800 − 6,000 = 800. Late, early, partial, and extra payments all work with this one line, because money always covers the oldest date first. Moving a due date edits the schedule.
+
+## Rules the server keeps
+
+Rules marked ✓ are already in the shared helpers. Each screen's own mutations add the rest.
+
+### Money
+
+1. ✓ Only `convex/ledger.ts` writes transactions or balances. Each change updates both in one mutation, which Convex saves completely or not at all.
+2. ✓ Amounts are whole centavos. Spending is negative, income is positive, and a transfer's two rows add up to zero.
+3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late.
+4. ✓ Dates are real days, today or earlier. So a balance is always today's.
+5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
+6. Goals and loans don't get one. For an old loan, backdate its transfers.
+7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan.
+8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest. After saving a new schedule, call `checkLoans`. To change the amount too, save the schedule first, then edit the transfer in the same mutation.
+
+### Saving once
+
+9. ✓ The client makes a UUID `requestId` for each save. Saving it again changes nothing.
+10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`.
+11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two.
+12. ✓ Paying, skipping, or posting a recurring item moves its `nextDate` in the same mutation, and only if `nextDate` is still the date being handled. A retry, a late job, or a second phone finds it already moved.
+13. An hourly job posts automatic items, one date per mutation, oldest first, until it catches up.
+
+### Links
+
+14. ✓ Every record has a `userId` from the login. `getOwned` checks it before anything reads or links to that record.
+15. The account, category, loan, and recurring indexes on transactions don't include `userId`. Call `getOwned` on that record first.
+16. ✓ A transaction's `categoryId` is always top-level. Its `subcategoryId` must be inside it, and its kind must match.
+17. A category's kind and parent never change. An automatic item needs an amount. A new item's `nextDate` is today or later. Repeat counts are whole numbers from 1.
+
+### Archiving and deleting
+
+18. An account can be archived only at ₱0, with no active recurring items. Archiving stops its finished installments. Its balance then can't change until it's restored, so hidden money never affects net worth.
+19. An archived category disappears from entry. Old transactions and recurring items keep it.
+20. An account or category can be deleted only if nothing uses it. An account's own adjustments don't count, and go with it.
+21. Stopping a recurring item clears its `nextDate`. What it posted stays.
+
+## What each screen reads
+
+| Screen | Read |
+|---|---|
+| Home, both ways, and calendar | `transactions.by_user_date` for the month, then group the rows. Each has its category and account |
+| Accounts and net worth | `accounts.by_user`. Net worth is the sum of the balances |
+| Account, goal, and loan history | `transactions.by_account_date`, newest first, in pages. A loan adds its interest from `by_loan` |
+| Transactions | `by_user_date`, or `by_account_date` or `by_category_date` when filtered. Hide the money-in side of transfers unless filtered by account |
+| Search | `search_note`, plus categories and accounts whose name matches |
+| Card details | `by_account_date` after the last closing date, and `recurring.by_user` for unbilled installments |
+| Recurring item | `transactions.by_recurring` |
+| Hourly job | `recurring.by_auto_next`, with `nextDate` after `undefined` and up to today. Without that lower limit, it rereads every stopped item. It skips the few finished installments |
+| To do | `accounts`, `categories`, `recurring`, and `budgets` `by_user`, then the card and budget reads |
+| Budgets | `by_category_date` for the period. For a sub-category, read its parent and keep the matching `subcategoryId` |
+| Stats and CSV | `by_user_date`, one month or page at a time |
+
+**Balance after each entry:** start from the account's balance and subtract each row going down the list. Nothing is stored per row, so backdating rewrites nothing. Hide it on rows older than an opening adjustment, where the real balance isn't known. An adjustment's new amount is the balance after its row, and its old amount is `oldBalance`.
+
+## How the harder parts work
+
+**Cards.** Days 29 to 31 use the last day of a short month. A statement is due on the first due day after it closes. What's left to pay is **what you owed at closing, minus payments since**. It's never more than you owe now, and it's settled once you owe nothing. When the app can't tell, it asks for more, so you don't get charged interest. For example, a refund isn't a payment, and debt that an adjustment adds counts as owed at closing. If you entered only the minimum, at least that much was owed, even if the log shows less. Correcting the card's balance after closing overrides that. Entering the bank's figure replaces the estimate, and then only payments lower it. A card added after its last closing date has no estimate yet, so ask for the figure.
+
+**Available credit.** Limit minus owed, minus `unbilled` on the card's items that still have a `nextDate`.
+
+**Recurring items.** Dates count from `startDate`, so an item that starts Jan 31 posts Feb 28, then Mar 31. Edits change only the rule, because posted rows hold their own copy of the details. An installment ends when nothing is left to bill, so a short payment leaves the rest due. Skipping one moves it later. A finished installment keeps its `nextDate`, so an item is active while it has one and something left to bill. Changing the amount of a posted payment changes `unbilled` by the difference. So if a typo ended an installment early, fixing the typo brings it back.
+
+**Undoing a paid bill.** Deleting its transaction doesn't bring the bill back. If it was the last date handled, the screen can offer to set `nextDate` back to the row's `dueDate`, and an installment's `left` and `unbilled` with it.
+
+**Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`.
+
+**Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. An overall total skips a sub-category's budget when its parent has one.
+
+**To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough.
+
+## Convex limits
+
+From the [Convex docs](https://docs.convex.dev/production/state/limits), December 2026. A transaction is about 0.4 KB.
+
+| Limit per query or mutation | Our largest use |
+|---|---|
+| 32,000 documents and 16 MiB read | A month at 10 entries a day is 300 rows, 0.1 MB. A year is 3,650 rows, 1.5 MB |
+| 16,000 documents written | Under 10, for a transfer edit or a loan payment |
+| 4,096 index ranges read | A few dozen, for To do |
+| 8,192 items in an array | 360, for a 30-year loan schedule |
+
+Two mutations on one account can't mix up its balance. Convex reruns one if the other changed what it read.
+
+## Product choices
+
+- An installment counts as spending month by month, not all at once.
+- A custom budget period repeats every set number of days, weeks, or months. Changing a budget also changes how its past periods look.
+- Paying only the minimum keeps the card in To do, with the rest of the statement still to pay.
+- Money in a goal has left its bank account, as FEATURES.md says. So keep goals for money you really set aside.
+- FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
+- The app remembers the last account used on the device, so there's no settings table.
+
+## Known gaps
+
+Rare cases the shared helpers don't handle. Each one belongs to the screen that can cause it.
+
+| Screen | Gap | What to do |
+|---|---|---|
+| Account history | An entry added after a balance correction, but dated the same day, counts as after it | Show the new balance, so it can be corrected again |
+| Card details | A same-day purchase and return, logged in the wrong order, can clear the estimate too early | Let the person enter the bank's figure |
+| Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
+| Recurring item | Deleting a posted installment payment doesn't add it back to `unbilled` | Offer undo, as above |
+| Loan | Deleting a payment leaves its interest | Offer to delete both |
+| Transactions | An edit clears any field it leaves out, including the `loanId` on interest | Send every field |
+
+## Changing it later
+
+Convex checks existing rows against a new schema. New tables, indexes, optional fields, and account types are always safe. Making a field required, or removing one, needs a migration. So fields start strict here, and can loosen for free.
+
+## Rejected
+
+- **Separate tables for goals and loans:** both need balances, history, and transfers, which accounts already have.
+- **One row per transfer:** history, filters, and statements would each have to merge two indexes, page by page.
+- **Balances added up on every read:** the Accounts screen would read the whole log.
+- **A stored balance after each row, or monthly totals:** more copies to keep right when someone backdates.
+- **Tables for bill dates, statements, or loan payments due:** `nextDate`, the latest statement, and a short schedule are enough.
+- **A people table:** a loan's `person` is enough. Renaming one updates a few loans.
