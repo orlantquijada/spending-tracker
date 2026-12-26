@@ -37,7 +37,8 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>To do</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="checklist" />
         <NativeTabs.Trigger.Badge hidden={waiting === 0}>
-          {String(waiting)}
+          {/* `hidden` does nothing while there is text. */}
+          {waiting > 0 ? String(waiting) : ""}
         </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="transactions">
