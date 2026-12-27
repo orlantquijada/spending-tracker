@@ -72,7 +72,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 1. ✓ Only `convex/ledger.ts` writes transactions or balances. Each change updates both in one mutation, which Convex saves completely or not at all.
 2. ✓ Amounts are whole centavos. Spending is negative, income is positive, and a transfer's two rows add up to zero.
-3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late.
+3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late. For an entry dated the same day, the person says which accounts already include it, in `counted`. Then that day's last adjustment moves after the entry, and the balance stays as it was.
 4. ✓ Dates are real days, today or earlier. So a balance is always today's.
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
 6. Goals and loans don't get one. For an old loan, backdate its transfers. ✓ A goal takes only transfers, never entries or adjustments, and its balance can't go below ₱0.
@@ -188,7 +188,8 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 
 | Screen | Gap | What to do |
 |---|---|---|
-| Account history | An entry added after a balance correction, but dated the same day, counts as after it | Show the new balance, so it can be corrected again |
+| Account history | An entry marked as already included settles everything else logged that day. So editing another one from that day no longer changes the balance | Show the new balance, so it can be corrected again |
+| Loan and loan payment forms | They don't ask if a balance typed the same day already includes them, so they count as after it | Correct the balance again |
 | Card details | A same-day purchase and return, logged in the wrong order, can clear the estimate too early | Let the person enter the bank's figure |
 | Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
 | Card details | Two entries missing from the log can hide each other in one correction. For example, a purchase from before closing and a refund after it can make the estimate too low | Let the person enter the bank's figure |

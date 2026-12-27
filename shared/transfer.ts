@@ -1,6 +1,6 @@
 import { isEveryday } from "./accounts";
 import type { BaseDraft } from "./entry";
-import { useDraft } from "./entry";
+import { useCounted, useDraft } from "./entry";
 import { formatPeso, toTyped } from "./format";
 import { goalState } from "./goals";
 
@@ -12,8 +12,10 @@ interface Account {
   archived: boolean;
   balance: number;
   card?: { ask: boolean; full: number; minimum: number };
+  correctedOn?: string;
   /** On a goal, with `endDate` and `plan`. */
   endDate?: string;
+  name: string;
   plan?: { date: string; saved: number };
   target?: number;
   type: string;
@@ -123,8 +125,10 @@ export function useTransfer<A extends Account>({
     sources.find(({ _id }) => _id === lastAccountId) ??
     sources.at(0);
   const to = accounts.find(({ _id }) => _id === draft.to);
+  const { asked, counted } = useCounted(accounts, [from, to], initial, form);
   return {
     ...form,
+    asked,
     /** Only for a new one. A saved one already changed the balance. */
     choices: to && initial.date === undefined ? payChoices(to, today) : [],
     /** What to save, or undefined while something is missing. */
@@ -132,6 +136,7 @@ export function useTransfer<A extends Account>({
       from && to && from !== to && amount !== undefined && amount > 0
         ? {
             amount,
+            counted,
             date,
             from: from._id as A["_id"],
             kind: "transfer" as const,

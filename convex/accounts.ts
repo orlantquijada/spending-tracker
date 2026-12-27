@@ -66,18 +66,22 @@ export async function listAccounts(
               )
               .first()
           : undefined;
-      const opening = await ctx.db
-        .query("transactions")
-        .withIndex("by_account_kind_date", (q) =>
-          q.eq("accountId", account._id).eq("kind", "adjustment")
-        )
-        .first();
+      const corrections = () =>
+        ctx.db
+          .query("transactions")
+          .withIndex("by_account_kind_date", (q) =>
+            q.eq("accountId", account._id).eq("kind", "adjustment")
+          );
+      const opening = await corrections().first();
+      const latest = await corrections().order("desc").first();
       return {
         ...account,
         card:
           account.type === "credit"
             ? await cardDetails(ctx, account, recurring, opening, day)
             : undefined,
+        /** When someone last typed its balance. */
+        correctedOn: latest?.date,
         openingId: opening?._id,
         /** A loan's first transfer, and the account it used. */
         start:

@@ -16,6 +16,8 @@ const MAX_FOUND = 100;
 
 const shared = {
   amount: v.number(),
+  /** Only a new entry uses it. */
+  counted: v.optional(v.array(v.id("accounts"))),
   date: v.string(),
   note: v.optional(v.string()),
 };

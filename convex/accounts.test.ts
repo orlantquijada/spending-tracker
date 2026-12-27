@@ -124,7 +124,8 @@ test("history shows the balance after each entry, back to the opening one", asyn
     note: " Counted ",
     requestId: "c",
   });
-  const { balance, openingId } = await get(id);
+  const { balance, correctedOn, openingId } = await get(id);
+  expect(correctedOn).toBe("2027-01-12");
   const rows = withBalances(await history(id), balance, openingId);
   expect(rows).toMatchObject([
     { after: 900_000, note: "Counted", oldBalance: 980_000 },

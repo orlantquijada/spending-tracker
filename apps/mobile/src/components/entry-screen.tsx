@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -6,6 +6,7 @@ import { useGoBack } from "@/lib/use-go-back";
 import type { BaseDraft } from "@/shared/entry";
 import { MAX_NOTE } from "@/shared/entry";
 import { AmountDisplay } from "./amount-display";
+import { Counted } from "./counted";
 import { DateField } from "./date-field";
 import { Keypad } from "./keypad";
 import { IconButton } from "./ui/icon-button";
@@ -16,7 +17,7 @@ export function EntryScreen({
   account,
   actions,
   children,
-  form: { amount, date, draft, set },
+  form: { amount, asked, date, draft, set },
   onSave,
   saving,
   title,
@@ -27,6 +28,7 @@ export function EntryScreen({
   children: ReactNode;
   form: {
     amount: number | undefined;
+    asked: ComponentProps<typeof Counted>["asked"];
     date: string;
     draft: BaseDraft;
     set: (patch: Partial<BaseDraft>) => void;
@@ -56,6 +58,7 @@ export function EntryScreen({
       <AmountDisplay amount={amount} value={draft.amount} />
       {children}
       {account}
+      <Counted asked={asked} />
       <View style={styles.fields}>
         <TextInput
           accessibilityLabel="Note"

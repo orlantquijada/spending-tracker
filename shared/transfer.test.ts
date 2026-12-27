@@ -24,7 +24,12 @@ test("a transfer opens the same from either account", () => {
 });
 
 test("a card offers what's owed, once each, and no guess before the first statement", () => {
-  const card = { _id: "card", archived: false, type: "credit" };
+  const card = {
+    _id: "card",
+    archived: false,
+    name: "Visa",
+    type: "credit",
+  };
   const labels = (
     balance: number,
     full: number,

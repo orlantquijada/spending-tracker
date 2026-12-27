@@ -54,6 +54,8 @@ test("balances match a plain replay of everything saved", async () => {
     // Few amounts, so some edits change only the date or the account.
     amount: small(3, 1),
     category: constantFrom(ME, ME, ME, ME, THEM),
+    // The accounts whose balance that day already includes it.
+    counted: constantFrom("none", "none", "from", "to", "both"),
     from: small(4),
     kind: constantFrom("income", "spending", "transfer", "transfer"),
     to: small(4),
@@ -127,6 +129,16 @@ test("balances match a plain replay of everything saved", async () => {
               return mine.reduce((all, [, amount]) => all + amount, sum);
             }, 0);
 
+        const lastCorrection = (account: number, date: string) =>
+          log
+            .filter(
+              ({ balance, date: made, moves }) =>
+                balance !== undefined &&
+                made === date &&
+                moves[0][0] === account
+            )
+            .slice(-1);
+
         const checkAll = (date: string) =>
           on(date, async (ctx) => {
             await checkSums(ctx);
@@ -153,6 +165,10 @@ test("balances match a plain replay of everything saved", async () => {
         ]) {
           today += rest.wait;
           const { ago, amount, category, from, to } = rest.details;
+          const { counted: which } = rest.details;
+          const counted = [from, to].filter(
+            (_, side) => which === "both" || which === ["from", "to"][side]
+          );
           const old = log[pick % (log.length || 1)] as Saved | undefined;
           // An edit can't change the kind, so most try the one it has.
           const kind =
@@ -160,14 +176,18 @@ test("balances match a plain replay of everything saved", async () => {
               ? old.kind
               : rest.details.kind;
           const date = day(today - ago);
+          const shared = {
+            amount,
+            counted: counted.map((index) => accounts[index]),
+            date,
+          };
           const entry: Entry =
             kind === "transfer"
-              ? { amount, date, from: accounts[from], kind, to: accounts[to] }
+              ? { ...shared, from: accounts[from], kind, to: accounts[to] }
               : {
+                  ...shared,
                   accountId: accounts[from],
-                  amount,
                   categoryId: categories[kind][category as "me"],
-                  date,
                   kind,
                 };
           const moves: Saved["moves"] =
@@ -193,7 +213,23 @@ test("balances match a plain replay of everything saved", async () => {
               const id = await on(day(today), (ctx) =>
                 idOf(ctx, requestId, user)
               );
-              log.push({ date, id, kind, moves, requestId, retry, user });
+              // It's as if that day's last correction came after it, and found
+              // what the day ended with.
+              const corrections = moves.flatMap(([moved]) =>
+                counted.includes(moved) ? lastCorrection(moved, date) : []
+              );
+              const until = log.filter((saved) => saved.date <= date);
+              for (const found of corrections) {
+                found.balance = replay(found.moves[0][0], until);
+                found.id = await on(day(today), (ctx) =>
+                  idOf(ctx, found.requestId, user)
+                );
+              }
+              log = [
+                ...log.filter((saved) => !corrections.includes(saved)),
+                { date, id, kind, moves, requestId, retry, user },
+                ...corrections,
+              ];
             }
           } else if (type === "adjust") {
             const retry = (ctx: MutationCtx) =>
