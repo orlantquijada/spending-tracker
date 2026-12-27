@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useGoBack } from "@/lib/use-go-back";
@@ -42,46 +43,49 @@ export function EntryScreen({
   const insets = useSafeAreaInsets();
   const goBack = useGoBack();
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.page,
-        { paddingBottom: insets.bottom + 12, paddingTop: insets.top + 4 },
-      ]}
-      keyboardShouldPersistTaps="handled"
-      style={styles.screen}
-    >
-      <View style={styles.header}>
-        <IconButton icon="close" label="Close" onPress={goBack} />
-        {title}
-        <View style={styles.actions}>{actions}</View>
-      </View>
-      <AmountDisplay amount={amount} value={draft.amount} />
-      {children}
-      {account}
-      <Counted asked={asked} />
-      <View style={styles.fields}>
-        <TextInput
-          accessibilityLabel="Note"
-          maxLength={MAX_NOTE}
-          onChangeText={(note) => set({ note })}
-          placeholder="Add a note"
-          placeholderTextColor={theme.colors.mutedForeground}
-          returnKeyType="done"
-          selectionColor={theme.colors.accent}
-          style={styles.note}
-          underlineColorAndroid="transparent"
-          value={draft.note}
+    // Padded here, so content never scrolls under the clock.
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: insets.bottom + 12 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.header}>
+          <IconButton icon="close" label="Close" onPress={goBack} />
+          {title}
+          <View style={styles.actions}>{actions}</View>
+        </View>
+        <AmountDisplay amount={amount} value={draft.amount} />
+        {children}
+        {account}
+        <Counted asked={asked} />
+        <View style={styles.fields}>
+          <TextInput
+            accessibilityLabel="Note"
+            maxLength={MAX_NOTE}
+            onChangeText={(note) => set({ note })}
+            placeholder="Add a note"
+            placeholderTextColor={theme.colors.mutedForeground}
+            returnKeyType="done"
+            selectionColor={theme.colors.accent}
+            style={styles.note}
+            underlineColorAndroid="transparent"
+            value={draft.note}
+          />
+          <DateField onChange={(next) => set({ date: next })} value={date} />
+        </View>
+        <Keypad
+          canSave={onSave !== undefined}
+          onChange={(next) => set({ amount: next })}
+          onSave={() => onSave?.()}
+          saving={saving}
+          value={draft.amount}
         />
-        <DateField onChange={(next) => set({ date: next })} value={date} />
-      </View>
-      <Keypad
-        canSave={onSave !== undefined}
-        onChange={(next) => set({ amount: next })}
-        onSave={() => onSave?.()}
-        saving={saving}
-        value={draft.amount}
-      />
-    </ScrollView>
+      </KeyboardAwareScrollView>
+    </View>
   );
 }
 
@@ -124,6 +128,7 @@ const styles = StyleSheet.create((theme) => ({
     flexGrow: 1,
     gap: 12,
     paddingHorizontal: theme.spacing.medium,
+    paddingTop: 4,
   },
   screen: { backgroundColor: theme.colors.background, flex: 1 },
 }));

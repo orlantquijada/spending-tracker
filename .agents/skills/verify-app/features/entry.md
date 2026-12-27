@@ -25,7 +25,7 @@ Logs what someone spent or earned, and fixes it later.
 - **Log income.** Choose `Income` on Home, then a tile. The amount shows with a plus sign in the history.
 - **Edit.** Choose the entry in the history, press `Minus`, `2`, `2`, `Decimal point`, `5`, then `Save`. The entry shows −₱150, and the balance moves by the difference.
 - **Delete.** Choose the entry, then `Delete`, and `Delete` again to confirm. The entry leaves the history, and the balance goes back.
-- **Android.** Same steps. An account button is named `Account: GCash`. The confirmation button is `DELETE`.
+- **Android.** Same steps. An account button is named `Account: GCash`. To see the note field over the keyboard, first run `adb -s <serial> shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME`. `agent-device` puts its own invisible keyboard back, so run it again after the tap.
 - **Saved data.** `query accounts:history '{"id":"<account>","paginationOpts":{"numItems":5,"cursor":null}}'` returns the newest entries. Spending is negative centavos.
 
 ## Gotchas

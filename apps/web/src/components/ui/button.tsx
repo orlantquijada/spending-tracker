@@ -5,7 +5,7 @@ import { colors, layout, text } from "@/styles/tokens.stylex";
 import { Spinner } from "./spinner";
 
 export type ButtonVariant =
-  "default" | "secondary" | "outline" | "ghost" | "destructive" | "link";
+  "default" | "secondary" | "soft" | "ghost" | "destructive" | "link";
 export type ButtonSize = "default" | "sm" | "lg";
 
 export interface ButtonProps
@@ -29,6 +29,7 @@ export function Button({
   const filled =
     variant === "default" ||
     variant === "secondary" ||
+    variant === "soft" ||
     variant === "destructive";
   return (
     <BaseButton
@@ -130,14 +131,6 @@ const styles = stylex.create({
     },
     textUnderlineOffset: 4,
   },
-  outline: {
-    backgroundColor: {
-      ":hover": { default: null, [HOVER]: colors.muted },
-      default: colors.background,
-    },
-    borderColor: colors.input,
-    color: colors.foreground,
-  },
   secondary: {
     backgroundColor: {
       ":hover": {
@@ -147,6 +140,17 @@ const styles = stylex.create({
       default: colors.secondary,
     },
     color: colors.secondaryForeground,
+  },
+  // A wash of the text color around it, so it suits any card or sheet.
+  soft: {
+    backgroundColor: {
+      ":hover": {
+        default: null,
+        [HOVER]: "color-mix(in srgb, currentColor 18%, transparent)",
+      },
+      default: "color-mix(in srgb, currentColor 12%, transparent)",
+    },
+    color: "inherit",
   },
 });
 

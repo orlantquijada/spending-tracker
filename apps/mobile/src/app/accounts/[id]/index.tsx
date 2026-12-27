@@ -38,7 +38,8 @@ export default function AccountScreen() {
       </Screen>
     );
   }
-  const ink = { color: shadeOf("ink", account.color) };
+  const inkColor = shadeOf("ink", account.color);
+  const ink = { color: inkColor };
   const owed = account.type === "credit" && account.balance <= 0;
   return (
     <Screen>
@@ -74,17 +75,19 @@ export default function AccountScreen() {
           <View style={styles.actions}>
             {account.archived ? (
               <Button
+                ink={inkColor}
                 loading={pending}
                 onPress={() =>
                   run(() => setArchived({ archived: false, id: account._id }))
                 }
-                variant="outline"
+                variant="soft"
               >
                 Restore account
               </Button>
             ) : (
               <>
                 <Button
+                  ink={inkColor}
                   onPress={() =>
                     router.push({
                       params:
@@ -94,11 +97,15 @@ export default function AccountScreen() {
                       pathname: "/transfer",
                     })
                   }
-                  variant="outline"
+                  variant="soft"
                 >
                   {account.type === "credit" ? "Pay card" : "Transfer"}
                 </Button>
-                <Button onPress={() => setUpdating(true)} variant="outline">
+                <Button
+                  ink={inkColor}
+                  onPress={() => setUpdating(true)}
+                  variant="soft"
+                >
                   Update balance
                 </Button>
               </>

@@ -1,11 +1,13 @@
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Alert, View } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { ConfirmDelete } from "@/components/confirm-button";
 import { Screen } from "@/components/screen";
 import { TransactionRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { List, PlainRow, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
@@ -27,6 +29,7 @@ export default function RecurringItemScreen() {
   const categories = useQuery(api.categories.list);
   const stop = useMutation(api.recurring.stop);
   const { pending, run } = useSubmit();
+  const [stopping, setStopping] = useState(false);
   if (!(item && accounts && categories)) {
     return <Screen>{null}</Screen>;
   }
@@ -78,19 +81,7 @@ export default function RecurringItemScreen() {
             )}
             <Button
               loading={pending}
-              onPress={() =>
-                Alert.alert(
-                  `Stop ${item.name}?`,
-                  "Nothing more is logged. What it already logged stays.",
-                  [
-                    { style: "cancel", text: "Cancel" },
-                    {
-                      onPress: () => run(() => stop({ id: item._id })),
-                      text: "Stop",
-                    },
-                  ]
-                )
-              }
+              onPress={() => setStopping(true)}
               variant="secondary"
             >
               Stop
@@ -121,6 +112,14 @@ export default function RecurringItemScreen() {
         />
       </List>
       <Posted accounts={accounts} categories={categories} item={item} />
+      <Dialog
+        actionLabel="Stop"
+        description="Nothing more is logged. What it already logged stays."
+        onConfirm={() => run(() => stop({ id: item._id }))}
+        onOpenChange={setStopping}
+        open={stopping}
+        title={`Stop ${item.name}?`}
+      />
     </Screen>
   );
 }
@@ -166,7 +165,7 @@ function Posted({
           </Text>
           <ConfirmDelete
             name={item.name}
-            onDelete={() => remove({ id: item._id })}
+            onConfirm={() => remove({ id: item._id })}
             onDone={goBack}
           />
         </>

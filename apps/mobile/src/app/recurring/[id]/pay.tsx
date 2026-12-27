@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
 import { useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { useState } from "react";
 import { EntryForm } from "@/components/entry-form";
+import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -38,27 +39,26 @@ function SkipButton({ due, item }: { due: string; item: Doc<"recurring"> }) {
   const today = useToday();
   const skip = useMutation(api.recurring.skip);
   const { run } = useSubmit();
+  const [asking, setAsking] = useState(false);
   return (
-    <IconButton
-      icon="skip_next"
-      label="Skip"
-      onPress={() =>
-        Alert.alert(
-          `Skip ${item.name}?`,
-          `Nothing is logged for ${formatDate(due, today)}. You can't undo this.`,
-          [
-            { style: "cancel", text: "Cancel" },
-            {
-              onPress: async () => {
-                if (await run(() => skip({ dueDate: due, id: item._id }))) {
-                  goBack();
-                }
-              },
-              text: "Skip",
-            },
-          ]
-        )
-      }
-    />
+    <>
+      <IconButton
+        icon="skip_next"
+        label="Skip"
+        onPress={() => setAsking(true)}
+      />
+      <Dialog
+        actionLabel="Skip"
+        description={`Nothing is logged for ${formatDate(due, today)}. You can't undo this.`}
+        onConfirm={async () => {
+          if (await run(() => skip({ dueDate: due, id: item._id }))) {
+            goBack();
+          }
+        }}
+        onOpenChange={setAsking}
+        open={asking}
+        title={`Skip ${item.name}?`}
+      />
+    </>
   );
 }

@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { ConfirmDelete } from "@/components/confirm-button";
 import { Page, useGoBack } from "@/components/page";
 import { TransactionRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
@@ -168,7 +168,7 @@ function Posted({
           </Text>
           <ConfirmDelete
             name={item.name}
-            onDelete={() => remove({ id: item._id })}
+            onConfirm={() => remove({ id: item._id })}
             onDone={goBack}
           />
         </>

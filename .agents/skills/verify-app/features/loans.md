@@ -38,4 +38,3 @@ Keeps track of money lent or borrowed: who it's with, what's still owed, and whe
 
 - Lending on a date before the bank's last balance correction doesn't lower the bank. The correction takes the change instead.
 - Loans don't show when choosing an account for entries, transfers, or recurring items.
-- On Android, the confirmation button is `DELETE`.

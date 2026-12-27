@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import { ChevronRight, Plus } from "lucide-react";
 import { CategoryBadge } from "@/components/category-tile";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { ConfirmDelete } from "@/components/confirm-button";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { List, PlainRow, Row, RowText } from "@/components/ui/list";
@@ -105,9 +105,9 @@ function Categories() {
                   Restore
                 </Button>
                 <ConfirmDelete
-                  icon
+                  look="icon"
                   name={category.name}
-                  onDelete={() => remove({ id: category._id })}
+                  onConfirm={() => remove({ id: category._id })}
                 />
               </PlainRow>
             ))}

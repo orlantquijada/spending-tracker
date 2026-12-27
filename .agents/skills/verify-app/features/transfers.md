@@ -24,7 +24,7 @@ Moves money between two accounts. Paying a card is a transfer to it, so it never
 - **Swap.** Open the payment, choose `From:`, and pick the card. The two accounts trade places, and the title changes to `Transfer`.
 - **Edit.** Open the payment from either account, change the amount, then `Save`. Both balances move by the difference.
 - **Delete.** Open it, then `Delete`, and `Delete` again to confirm. Both balances go back.
-- **Android.** Same steps. The confirmation button is `DELETE`.
+- **Android.** Same steps.
 
 ## Gotchas
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { CategoryForm } from "@/components/category-form";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { ConfirmArchive, ConfirmDelete } from "@/components/confirm-button";
 import { RenameInput } from "@/components/rename-input";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
@@ -47,20 +47,11 @@ export default function EditCategoryScreen() {
         pending={pending}
       />
       <View style={styles.group}>
-        <Button
-          fullWidth
-          onPress={async () => {
-            if (
-              await run(() => setArchived({ archived: true, id: category._id }))
-            ) {
-              goBack();
-            }
-          }}
-          size="lg"
-          variant="outline"
-        >
-          Archive
-        </Button>
+        <ConfirmArchive
+          name={category.name}
+          onConfirm={() => setArchived({ archived: true, id: category._id })}
+          onDone={goBack}
+        />
         <Text tone="muted" variant="small">
           Archiving hides it from entry. Old transactions keep it.
         </Text>
@@ -73,7 +64,7 @@ export default function EditCategoryScreen() {
               : undefined
           }
           name={category.name}
-          onDelete={() => remove({ id: category._id })}
+          onConfirm={() => remove({ id: category._id })}
           onDone={goBack}
         />
         <Text tone="muted" variant="small">
@@ -124,17 +115,15 @@ function SubCategories({
                 )
               }
             />
-            <IconButton
-              icon="archive"
-              label={`Archive ${sub.name}`}
-              onPress={() =>
-                run(() => setArchived({ archived: true, id: sub._id }))
-              }
+            <ConfirmArchive
+              look="icon"
+              name={sub.name}
+              onConfirm={() => setArchived({ archived: true, id: sub._id })}
             />
             <ConfirmDelete
-              icon
+              look="icon"
               name={sub.name}
-              onDelete={() => remove({ id: sub._id })}
+              onConfirm={() => remove({ id: sub._id })}
             />
           </PlainRow>
         ))}
@@ -149,9 +138,9 @@ function SubCategories({
               }
             />
             <ConfirmDelete
-              icon
+              look="icon"
               name={sub.name}
-              onDelete={() => remove({ id: sub._id })}
+              onConfirm={() => remove({ id: sub._id })}
             />
           </PlainRow>
         ))}
