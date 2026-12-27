@@ -124,6 +124,14 @@ test("history shows the balance after each entry, back to the opening one", asyn
     note: " Counted ",
     requestId: "c",
   });
+  await expect(
+    me.mutation(api.accounts.adjust, {
+      balance: 0,
+      id,
+      note: "a".repeat(201),
+      requestId: "long",
+    })
+  ).rejects.toThrow("under 200 characters");
   const { balance, correctedOn, openingId } = await get(id);
   expect(correctedOn).toBe("2027-01-12");
   const rows = withBalances(await history(id), balance, openingId);

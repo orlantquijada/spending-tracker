@@ -82,9 +82,10 @@ export class OfflineClient extends ConvexReactClient {
     super(url, { unsavedChangesWarning: false });
     this.#options = options;
     this.#copy = this.#readCopy();
-    this.outbox = createOutbox(
-      options.storage,
-      async ({ entry, requestId, userId }) => {
+    this.outbox = createOutbox(options.storage, {
+      isReady: this.isReady,
+      patience: () => wait(PATIENCE_MS),
+      send: async ({ entry, requestId, userId }) => {
         try {
           await this.mutation(api.transactions.save, { entry, requestId });
         } catch (error) {
@@ -93,8 +94,8 @@ export class OfflineClient extends ConvexReactClient {
             ? error
             : new Interrupted();
         }
-      }
-    );
+      },
+    });
   }
 
   /** Whose entries this device shows. */
@@ -179,43 +180,13 @@ export class OfflineClient extends ConvexReactClient {
     return ask;
   }
 
-  /** Saves a new entry. Resolves once the server has it, or once it's safe on
-   * this device while there's no answer. */
+  /** Saves a new entry, now or once there's a connection. */
   readonly saveEntry = async (entry: NewEntry, requestId: string) => {
     const { userId } = this;
     if (!userId) {
       throw new ConvexError("Sign in to save this.");
     }
-    const item = { entry, requestId, userId };
-    const later = !this.isReady();
-    try {
-      this.outbox.add(item);
-    } catch (error) {
-      if (later) {
-        throw error;
-      }
-      // No room on the device, but the server can still take it.
-      await this.mutation(api.transactions.save, { entry, requestId });
-      return;
-    }
-    if (later) {
-      return;
-    }
-    const refused = await Promise.race([
-      this.outbox.post(item),
-      wait(PATIENCE_MS),
-    ]);
-    if (refused !== undefined) {
-      // The form is still open, so it can be fixed there.
-      this.outbox.drop(requestId);
-      throw new ConvexError(refused);
-    }
-  };
-
-  /** Sends a refused entry again. */
-  readonly retry = (requestId: string) => {
-    this.outbox.reopen(requestId);
-    this.#sync();
+    await this.outbox.save({ entry, requestId, userId });
   };
 
   override setAuth(...[fetchToken, onChange, onRefreshChange]: SetAuth) {
@@ -306,10 +277,8 @@ export class OfflineClient extends ConvexReactClient {
     }
   }
 
-  /** Sends what's waiting, once there's a connection to send it on. Convex
-   * would hold it in memory, and then nobody could delete it. */
   readonly #sync = () => {
-    if (this.userId && this.isReady()) {
+    if (this.userId) {
       this.outbox.flush(this.userId);
     }
   };

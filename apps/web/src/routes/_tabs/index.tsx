@@ -22,8 +22,7 @@ import { isDate } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
 import { goalsText, openGoals } from "@/shared/goals";
 import type { By } from "@/shared/summary";
-import { groupSums } from "@/shared/summary";
-import { useLatest } from "@/shared/use-latest";
+import { useMonthSummary } from "@/shared/summary";
 import { layout } from "@/styles/tokens.stylex";
 
 interface Search {
@@ -53,16 +52,11 @@ function Home() {
 
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
-  const loaded = useQuery(api.transactions.summary, { month });
   const offline = useOffline();
-  // The last month's numbers stay, dimmed, until the picked month's load.
-  // Without internet they never load, and those numbers would look like this
-  // month's.
-  const summary = useLatest(loaded, !offline);
-  const sums = summary?.filter((sum) => sum.kind === kind);
-  const byCategory = groupSums(sums ?? [], "category");
-  const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
-  const most = byCategory.at(0)?.amount ?? 0;
+  const { byAccount, byCategory, empty, loaded, most, ready, total } =
+    useMonthSummary(month, kind, offline);
+  const groups = by === "account" ? byAccount : byCategory;
+  const blank = offline ? undefined : null;
   const spending = kind === "spending";
   return (
     <>
@@ -81,7 +75,7 @@ function Home() {
             {spending ? "Spent" : "Earned"}
           </Text>
           <Text as="p" numeric variant="title">
-            {sums ? formatPeso(total) : "\u00A0"}
+            {ready ? formatPeso(total) : "\u00A0"}
           </Text>
         </section>
         <HideButton />
@@ -103,7 +97,7 @@ function Home() {
             byCategory.find(({ id }) => id === category._id)?.amount ?? 0;
           return (
             <CategoryTile
-              amount={sums || offline ? sums && amount : null}
+              amount={ready ? amount : blank}
               category={category}
               key={category._id}
               onClick={() =>
@@ -114,7 +108,7 @@ function Home() {
           );
         })}
       </div>
-      {loaded && sums?.length === 0 ? (
+      {empty ? (
         <div {...stylex.props(styles.empty)}>
           <Text as="p" tone="muted" variant="small">
             {spending
@@ -123,7 +117,7 @@ function Home() {
           </Text>
         </div>
       ) : null}
-      {sums && sums.length > 0 ? (
+      {groups.length > 0 ? (
         <section {...stylex.props(styles.breakdown)}>
           <Text as="h2" variant="dialogTitle">
             {spending ? "Where it went" : "Where it came from"}
@@ -143,7 +137,7 @@ function Home() {
             accounts={accounts}
             by={by}
             categories={categories}
-            groups={groupSums(sums, by)}
+            groups={groups}
             key={`${month} ${kind} ${by}`}
             onOpen={(filter) =>
               navigate({
@@ -155,7 +149,7 @@ function Home() {
         </section>
       ) : null}
       {/* Drawn sooner, it would jump down once the numbers load. */}
-      {summary || offline ? <Planning /> : null}
+      {ready || offline ? <Planning /> : null}
     </>
   );
 }

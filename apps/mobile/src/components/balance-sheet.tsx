@@ -4,6 +4,7 @@ import { api } from "@/convex/_generated/api";
 import type { Account } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { fromTyped } from "@/shared/accounts";
+import { MAX_NOTE } from "@/shared/entry";
 import { formatChange, formatPeso, parsePeso } from "@/shared/format";
 import { AmountInput } from "./amount-input";
 import { Button } from "./ui/button";
@@ -62,7 +63,7 @@ function BalanceForm({
       </Field>
       <Field label="Note (optional)">
         <FieldLabel />
-        <Input onChangeText={setNote} value={note} />
+        <Input maxLength={MAX_NOTE} onChangeText={setNote} value={note} />
       </Field>
       <Button
         disabled={balance === undefined}

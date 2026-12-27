@@ -1,7 +1,6 @@
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { isDate } from "../shared/dates";
-import { MAX_NOTE } from "../shared/entry";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -187,7 +186,7 @@ export const save = mutation({
   args: { entry: entryFields, requestId: v.string() },
   handler: async (ctx, { entry, requestId }) => {
     const userId = await requireUserId(ctx);
-    await record(ctx, userId, requestId, clean(entry));
+    await record(ctx, userId, requestId, entry);
   },
 });
 
@@ -207,15 +206,14 @@ export const update = mutation({
   handler: async (ctx, { entry, id }) => {
     const userId = await requireUserId(ctx);
     const row = await getEditable(ctx, userId, id);
-    const next = clean(entry);
     await edit(
       ctx,
       userId,
       id,
       // The form doesn't show which loan interest is for, so keep it.
-      next.kind !== "transfer" && "loanId" in row
-        ? { ...next, loanId: row.loanId }
-        : next
+      entry.kind !== "transfer" && "loanId" in row
+        ? { ...entry, loanId: row.loanId }
+        : entry
     );
   },
 });
@@ -263,12 +261,4 @@ async function getEditable(
     throw new ConvexError("Update the account's balance instead");
   }
   return row;
-}
-
-export function clean<E extends { note?: string }>(entry: E) {
-  const note = entry.note?.trim() || undefined;
-  if (note && note.length > MAX_NOTE) {
-    throw new ConvexError(`Keep the note under ${MAX_NOTE} characters`);
-  }
-  return { ...entry, note };
 }

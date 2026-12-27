@@ -1,4 +1,5 @@
 import type { FunctionArgs } from "convex/server";
+import { ConvexError } from "convex/values";
 import type { api } from "../convex/_generated/api";
 import { errorMessage } from "./errors";
 import type { ListRow } from "./transactions";
@@ -25,6 +26,15 @@ export interface Waiting extends Kept {
   sending: boolean;
 }
 
+/** How entries reach the server. */
+interface Server {
+  /** Whether it can take one now. */
+  isReady: () => boolean;
+  /** Resolves when Save has waited long enough for an answer. */
+  patience: () => Promise<undefined>;
+  send: (item: Kept) => Promise<unknown>;
+}
+
 /** Sending stopped for a reason that isn't about the entry. */
 export class Interrupted extends Error {}
 
@@ -42,7 +52,7 @@ function parse(text: string | null): Kept[] {
 
 export function createOutbox(
   storage: Storage,
-  send: (item: Kept) => Promise<unknown>
+  { isReady, patience, send }: Server
 ) {
   const listeners = new Set<() => void>();
   const sending = new Set<string>();
@@ -96,15 +106,19 @@ export function createOutbox(
   };
 
   return {
-    add: (item: Kept) => write([...without(item.requestId), item]),
     drop: (requestId: string) => {
       // Too late once it's on its way: it would save anyway.
       if (!sending.has(requestId)) {
         write(without(requestId));
       }
     },
-    /** Sends everything of this person's that isn't refused or on its way. */
+    /** Sends everything of this person's that isn't refused or on its way, once
+     * there's a connection to send it on. Convex would hold it in memory, and
+     * then nobody could delete it. */
     flush: (userId: string) => {
+      if (!isReady()) {
+        return;
+      }
       for (const item of read()) {
         if (
           item.userId === userId &&
@@ -117,16 +131,43 @@ export function createOutbox(
       }
     },
     list: () => shown,
-    post,
     /** Shows what another tab changed. */
     refresh: show,
-    /** Lets a refused one be sent again. */
-    reopen: (requestId: string) =>
-      write(
-        read().map((item) =>
-          item.requestId === requestId ? { ...item, refused: undefined } : item
-        )
-      ),
+    /** Sends a refused one again, now or once there's a connection. */
+    retry: (requestId: string) => {
+      const items = read().map((item) =>
+        item.requestId === requestId ? { ...item, refused: undefined } : item
+      );
+      write(items);
+      const again = items.find((item) => item.requestId === requestId);
+      if (again && isReady() && !sending.has(requestId)) {
+        void post(again);
+      }
+    },
+    /** Saves a new one. Resolves once the server has it, or once it's safe on
+     * this device while there's no answer. */
+    save: async (item: Kept) => {
+      const later = !isReady();
+      try {
+        write([...without(item.requestId), item]);
+      } catch (error) {
+        if (later) {
+          throw error;
+        }
+        // No room on the device, but the server can still take it.
+        await send(item);
+        return;
+      }
+      if (later) {
+        return;
+      }
+      const refused = await Promise.race([post(item), patience()]);
+      if (refused !== undefined) {
+        // The form is still open, so it can be fixed there.
+        write(without(item.requestId));
+        throw new ConvexError(refused);
+      }
+    },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {

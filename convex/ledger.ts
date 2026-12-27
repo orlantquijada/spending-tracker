@@ -1,6 +1,7 @@
 import type { WithoutSystemFields } from "convex/server";
 import { ConvexError } from "convex/values";
 import { isDate, nextRepeat, today } from "../shared/dates";
+import { MAX_NOTE } from "../shared/entry";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { getOwned } from "./auth";
@@ -91,7 +92,7 @@ export async function adjust(
     amount: balance - account.balance,
     date: today(),
     kind: "adjustment",
-    note,
+    note: cleanNote(note),
     oldBalance: account.balance,
     requestId,
     userId,
@@ -415,9 +416,18 @@ export function findSaved(ctx: QueryCtx, userId: string, requestId: string) {
     .collect();
 }
 
+function cleanNote(text?: string) {
+  const note = text?.trim() || undefined;
+  if (note && note.length > MAX_NOTE) {
+    throw new ConvexError(`Keep the note under ${MAX_NOTE} characters`);
+  }
+  return note;
+}
+
 // Names every optional field, so editing one to empty clears it.
 function toRows(entry: Entry): Row[] {
-  const { amount, date, note } = entry;
+  const { amount, date } = entry;
+  const note = cleanNote(entry.note);
   if (entry.kind === "transfer") {
     const { from, kind, to } = entry;
     const side = { date, kind, note };

@@ -19,7 +19,7 @@ import type { Entry } from "./ledger";
 import { bill, checkCategory, record } from "./ledger";
 import { cleanName } from "./names";
 import { every } from "./schema";
-import { clean, labeledFields } from "./transactions";
+import { labeledFields } from "./transactions";
 
 const itemFields = v.object({
   accountId: v.id("accounts"),
@@ -158,8 +158,9 @@ export const remove = mutation({
 export const pay = mutation({
   args: { dueDate: v.string(), entry: labeledFields, id: v.id("recurring") },
   handler: async (ctx, { dueDate, entry, id }) => {
-    const { subcategoryId } = entry;
-    const payment = { ...clean(entry), subcategoryId };
+    // One left out is empty here, not the item's.
+    const { note, subcategoryId } = entry;
+    const payment = { ...entry, note, subcategoryId };
     await handleOnce(ctx, await requireUserId(ctx), id, dueDate, payment);
   },
 });

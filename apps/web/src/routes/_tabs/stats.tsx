@@ -18,7 +18,7 @@ import { useToday } from "@/lib/use-today";
 import { isDate } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
 import { sumDays, useTrend } from "@/shared/stats";
-import { groupSums } from "@/shared/summary";
+import { useMonthSummary } from "@/shared/summary";
 import { filterRows } from "@/shared/transactions";
 import { useLatest } from "@/shared/use-latest";
 import { colors, layout } from "@/styles/tokens.stylex";
@@ -142,17 +142,18 @@ function KindStats({
   month: string;
   onOpen: (filter: { account: string; category: string }) => void;
 }) {
-  const loaded = useQuery(api.transactions.summary, { month });
   const offline = useOffline();
-  // As on Home, the last month's numbers stay until the picked month's load.
-  const summary = useLatest(loaded, !offline);
+  const { byAccount, byCategory, empty, ready } = useMonthSummary(
+    month,
+    kind,
+    offline
+  );
   const trend = useLatest(useTrend(month, kind), !offline);
   // Together, or the chart would push the lists down. Without internet, it may
   // never load.
-  if (!(offline || (summary && trend))) {
+  if (!(offline || (ready && trend))) {
     return null;
   }
-  const sums = summary?.filter((sum) => sum.kind === kind) ?? [];
   const spending = kind === "spending";
   return (
     <>
@@ -161,13 +162,13 @@ function KindStats({
           <Trend months={trend} />
         </Section>
       ) : null}
-      {sums.length > 0 ? (
+      {byCategory.length > 0 ? (
         <>
           <Section title="Top categories">
             <Breakdown
               {...breakdown}
               by="category"
-              groups={groupSums(sums, "category")}
+              groups={byCategory}
               key={`${month} ${kind} category`}
               shares
             />
@@ -176,14 +177,14 @@ function KindStats({
             <Breakdown
               {...breakdown}
               by="account"
-              groups={groupSums(sums, "account")}
+              groups={byAccount}
               key={`${month} ${kind} account`}
               shares
             />
           </Section>
         </>
       ) : null}
-      {loaded && sums.length === 0 ? (
+      {empty ? (
         <div {...stylex.props(styles.hint)}>
           <Text as="p" tone="muted" variant="small">
             {spending
