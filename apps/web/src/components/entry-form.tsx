@@ -102,7 +102,11 @@ export function EntryForm({
             type="button"
             {...stylex.props(styles.title)}
           >
-            <CategoryIcon name={category?.icon} size={20} />
+            <CategoryIcon
+              color={category?.color}
+              name={category?.icon}
+              size={20}
+            />
             <span {...stylex.props(styles.cut)}>
               {category?.name ?? "Choose a category"}
             </span>

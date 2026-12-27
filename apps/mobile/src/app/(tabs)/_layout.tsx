@@ -15,7 +15,7 @@ export default function TabsLayout() {
         default: colors.mutedForeground,
         selected: colors.accent,
       }}
-      indicatorColor={colors.muted}
+      indicatorColor={`${colors.accent}24`}
       labelStyle={{
         default: {
           color: colors.mutedForeground,

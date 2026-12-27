@@ -36,7 +36,13 @@ export default function NewBudgetScreen() {
             onPress={() => setPicking(true)}
             variant="secondary"
           >
-            {category ? <CategoryIcon name={category.icon} size={18} /> : null}
+            {category ? (
+              <CategoryIcon
+                color={category.color}
+                name={category.icon}
+                size={18}
+              />
+            ) : null}
             <Text numberOfLines={1} style={styles.cut} variant="label">
               {category?.name ?? "Choose a category"}
             </Text>

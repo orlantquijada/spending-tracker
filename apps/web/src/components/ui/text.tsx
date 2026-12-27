@@ -13,7 +13,7 @@ export interface TextProps
   htmlFor?: string;
   /** Number font with even-width digits, so amounts line up. */
   numeric?: boolean;
-  tone?: "accent" | "default" | "destructive" | "muted";
+  tone?: "accent" | "default" | "destructive" | "hero" | "muted";
   variant?: TextVariant;
 }
 
@@ -28,12 +28,18 @@ export function Text({
   return (
     <Element
       {...props}
-      {...stylex.props(styles[variant], numeric && styles.numeric, tones[tone])}
+      {...stylex.props(
+        styles[variant],
+        numeric && styles.numeric,
+        numeric && variant === "title" && styles.big,
+        tones[tone]
+      )}
     />
   );
 }
 
 const styles = stylex.create({
+  big: { fontWeight: 600 },
   body: { fontSize: text.bodySize, lineHeight: text.bodyLine },
   caption: { fontSize: text.captionSize, lineHeight: text.captionLine },
   dialogTitle: {
@@ -70,5 +76,6 @@ const tones = stylex.create({
   accent: { color: colors.accent },
   default: { color: colors.foreground },
   destructive: { color: colors.destructive },
+  hero: { color: colors.heroForeground },
   muted: { color: colors.mutedForeground },
 });

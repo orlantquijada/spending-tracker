@@ -38,7 +38,13 @@ function NewBudget() {
             onClick={() => setPicking(true)}
             variant="secondary"
           >
-            {category ? <CategoryIcon name={category.icon} size={18} /> : null}
+            {category ? (
+              <CategoryIcon
+                color={category.color}
+                name={category.icon}
+                size={18}
+              />
+            ) : null}
             <span {...stylex.props(styles.cut)}>
               {category?.name ?? "Choose a category"}
             </span>

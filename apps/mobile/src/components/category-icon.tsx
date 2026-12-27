@@ -1,3 +1,4 @@
+import { useUnistyles } from "react-native-unistyles";
 import type { IconName } from "@/shared/categories";
 import type { AndroidSymbol } from "./ui/icon";
 import { Icon } from "./ui/icon";
@@ -45,11 +46,25 @@ const icons: Record<IconName, AndroidSymbol> = {
 };
 
 export function CategoryIcon({
+  color,
   name = "other",
   size,
 }: {
+  /** The category's color. Without one, it matches the text. */
+  color?: number;
   name?: string;
   size?: number;
 }) {
-  return <Icon name={icons[name as IconName] ?? icons.other} size={size} />;
+  const { categoryIcons } = useUnistyles().theme.colors;
+  return (
+    <Icon
+      color={
+        color === undefined
+          ? undefined
+          : (categoryIcons[color] ?? categoryIcons[11])
+      }
+      name={icons[name as IconName] ?? icons.other}
+      size={size}
+    />
+  );
 }

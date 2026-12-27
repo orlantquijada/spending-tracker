@@ -13,7 +13,7 @@ export const typography = {
   regular: "Inter_400Regular",
   semibold: "Inter_600SemiBold",
   small: { fontSize: 14, lineHeight: 20 },
-  title: { fontSize: 30, lineHeight: 36 },
+  title: { fontSize: 36, lineHeight: 44 },
 };
 
 export const layout = {
@@ -28,7 +28,7 @@ export const layout = {
 export const themes = {
   dark: {
     colors: {
-      // Save, the open tab, and money coming in.
+      // Save, the open tab, this month's bar, and money coming in.
       accent: "#4ade80",
       accentForeground: "#0a0a0a",
       background: "#0a0a0a",
@@ -50,9 +50,27 @@ export const themes = {
         "#a0643a",
         "#a89c8e",
       ],
+      // Icons on a tint of their category: at least 3:1 on the fullest tile.
+      categoryIcons: [
+        "#fda4af",
+        "#fdba74",
+        "#fde047",
+        "#86efac",
+        "#67e8f9",
+        "#93c5fd",
+        "#c4b5fd",
+        "#f0abfc",
+        "#bef264",
+        "#5eead4",
+        "#d6a47c",
+        "#d6cdc2",
+      ],
       destructive: "#f87171",
       destructiveForeground: "#171717",
       foreground: "#fafafa",
+      // The net worth card. Deeper than accent, which would glare at that size.
+      hero: "#14532d",
+      heroForeground: "#ffffff",
       // Input and outline-control edges; a step stronger than dividers.
       input: "rgba(255, 255, 255, 0.15)",
       muted: "#262626",
@@ -93,9 +111,25 @@ export const themes = {
         "#6f4518",
         "#7a6e62",
       ],
+      categoryIcons: [
+        "#be123c",
+        "#c2410c",
+        "#854d0e",
+        "#15803d",
+        "#0e7490",
+        "#1d4ed8",
+        "#6d28d9",
+        "#a21caf",
+        "#4d7c0f",
+        "#0f766e",
+        "#5a3613",
+        "#57504a",
+      ],
       destructive: "#b91c1c",
       destructiveForeground: "#ffffff",
       foreground: "#0a0a0a",
+      hero: "#166534",
+      heroForeground: "#ffffff",
       input: "#d8dcd8",
       muted: "#eaedea",
       // Passes 4.5:1 on secondary too.

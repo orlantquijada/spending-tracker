@@ -87,7 +87,7 @@ export function CategoryForm({
                   selected && styles.selected
                 )}
               >
-                <CategoryIcon name={icon} />
+                <CategoryIcon color={look.color} name={icon} />
               </button>
             );
           })}

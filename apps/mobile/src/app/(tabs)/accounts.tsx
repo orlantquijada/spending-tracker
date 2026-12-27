@@ -59,20 +59,16 @@ export default function AccountsScreen() {
         </View>
       ) : null}
       {open.length > 0 ? (
-        <View style={styles.panel}>
-          <Text tone="muted" variant="label">
+        <View style={[styles.panel, styles.hero]}>
+          <Text tone="hero" variant="label">
             Net worth
           </Text>
-          <Text numeric variant="title">
+          <Text numeric tone="hero" variant="title">
             {formatPeso(total)}
           </Text>
           <View style={styles.sides}>
-            <Text tone="muted" variant="small">
-              Have {formatPeso(have)}
-            </Text>
-            <Text tone="muted" variant="small">
-              Owe {formatPeso(owe)}
-            </Text>
+            <Side amount={have} label="Have" />
+            <Side amount={owe} label="Owe" />
           </View>
         </View>
       ) : null}
@@ -117,6 +113,20 @@ export default function AccountsScreen() {
   );
 }
 
+/** One half of net worth. */
+function Side({ amount, label }: { amount: number; label: string }) {
+  return (
+    <View>
+      <Text tone="hero" variant="caption">
+        {label}
+      </Text>
+      <Text numeric tone="hero">
+        {formatPeso(amount)}
+      </Text>
+    </View>
+  );
+}
+
 function AccountRow({ account }: { account: Account }) {
   const { _id: id, balance, card, name, type } = account;
   const today = useToday();
@@ -143,6 +153,7 @@ function AccountRow({ account }: { account: Account }) {
 const styles = StyleSheet.create((theme) => ({
   empty: { alignItems: "flex-start", gap: theme.spacing.medium },
   end: { alignItems: "flex-end" },
+  hero: { backgroundColor: theme.colors.hero },
   panel: {
     backgroundColor: theme.colors.card,
     borderCurve: "continuous",
@@ -151,8 +162,9 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.medium,
   },
   sides: {
-    columnGap: theme.spacing.medium,
+    columnGap: theme.spacing.large,
     flexDirection: "row",
     flexWrap: "wrap",
+    marginTop: theme.spacing.small,
   },
 }));

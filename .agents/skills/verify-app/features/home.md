@@ -5,7 +5,7 @@ Shows where a month's money went, by category and by account, and starts an entr
 ## Sub-features
 
 - See the month's total, `Spending` or `Income`.
-- See each category's amount on its tile. The tile fills up by its share of the largest one.
+- See each category's amount on its tile. The tile fills up by its share of the largest one, and is paler at ₱0.
 - See the same money by account or by category, and open a row for the other way.
 - Go back to earlier months.
 - Log an entry from a category's tile.

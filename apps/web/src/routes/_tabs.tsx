@@ -29,7 +29,11 @@ function TabsLayout() {
       </main>
       <nav aria-label="Tabs" {...stylex.props(styles.bar)}>
         {tabs.map(({ icon: Icon, label, to }) => (
-          <Link key={to} to={to} {...stylex.props(styles.tab)}>
+          <Link
+            key={to}
+            to={to}
+            {...stylex.props(stylex.defaultMarker(), styles.tab)}
+          >
             <span {...stylex.props(styles.icon)}>
               <Icon aria-hidden size={22} />
               {to === "/to-do" && waiting > 0 ? (
@@ -49,6 +53,8 @@ function TabsLayout() {
     </>
   );
 }
+
+const OPEN_TAB = `color-mix(in srgb, ${colors.accent} 14%, transparent)`;
 
 const styles = stylex.create({
   badge: {
@@ -79,6 +85,10 @@ const styles = stylex.create({
   },
   icon: {
     alignItems: "center",
+    backgroundColor: {
+      default: "transparent",
+      [stylex.when.ancestor(":is([aria-current=page])")]: OPEN_TAB,
+    },
     borderRadius: 999,
     display: "flex",
     height: 28,

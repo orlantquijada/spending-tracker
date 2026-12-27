@@ -8,7 +8,7 @@ import { CategoryIcon } from "./category-icon";
 type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
 /** A category as a tile of its color. With an amount, it fills up from the
- * bottom, so the grid reads as a chart. */
+ * bottom, and fades at zero, so the grid reads as a chart. */
 export function CategoryTile({
   amount,
   category,
@@ -26,13 +26,16 @@ export function CategoryTile({
     <button
       onClick={onClick}
       type="button"
-      {...stylex.props(styles.tile, styles.tint(tint(color, 18)))}
+      {...stylex.props(
+        styles.tile,
+        styles.tint(tint(color, amount === 0 ? 10 : 18))
+      )}
     >
       <span
         aria-hidden
         {...stylex.props(styles.fill(`scaleY(${share})`, tint(color, 26)))}
       />
-      <CategoryIcon name={category.icon} />
+      <CategoryIcon color={category.color} name={category.icon} />
       <span {...stylex.props(styles.words)}>
         <span {...stylex.props(styles.name)}>{category.name}</span>
         {amount === undefined ? null : (
@@ -66,7 +69,11 @@ export function CategoryBadge({
         styles.tint(tint(categoryColor(category?.color ?? 11), 28))
       )}
     >
-      <CategoryIcon name={category?.icon} size={Math.round(size / 2)} />
+      <CategoryIcon
+        color={category?.color ?? 11}
+        name={category?.icon}
+        size={Math.round(size / 2)}
+      />
     </span>
   );
 }

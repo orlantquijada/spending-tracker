@@ -10,7 +10,7 @@ import { Text } from "./ui/text";
 type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
 /** A category as a tile of its color. With an amount, it fills up from the
- * bottom, so the grid reads as a chart. */
+ * bottom, and fades at zero, so the grid reads as a chart. */
 export function CategoryTile({
   amount,
   category,
@@ -36,7 +36,9 @@ export function CategoryTile({
         onPress={onPress}
         style={[
           styles.tile,
-          { backgroundColor: colorOf(category.color, 0.18) },
+          {
+            backgroundColor: colorOf(category.color, amount === 0 ? 0.1 : 0.18),
+          },
         ]}
       >
         <View
@@ -48,7 +50,7 @@ export function CategoryTile({
             },
           ]}
         />
-        <CategoryIcon name={category.icon} />
+        <CategoryIcon color={category.color} name={category.icon} />
         <View style={styles.words}>
           <Text numberOfLines={1} style={styles.name} variant="caption">
             {category.name}
@@ -90,7 +92,11 @@ export function CategoryBadge({
         },
       ]}
     >
-      <CategoryIcon name={category?.icon} size={Math.round(size / 2)} />
+      <CategoryIcon
+        color={category?.color ?? 11}
+        name={category?.icon}
+        size={Math.round(size / 2)}
+      />
     </View>
   );
 }
