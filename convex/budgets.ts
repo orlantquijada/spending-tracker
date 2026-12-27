@@ -1,18 +1,15 @@
 import { ConvexError, v } from "convex/values";
 import { isEvery } from "../shared/budgets";
-import type { Every } from "../shared/dates";
 import { isDate, periodOf } from "../shared/dates";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
+import { every } from "./schema";
 
 const fields = {
   amount: v.number(),
-  every: v.object({
-    count: v.number(),
-    unit: v.union(v.literal("day"), v.literal("week"), v.literal("month")),
-  }),
+  every,
   // Periods count from here, both ways.
   startDate: v.string(),
 };
@@ -31,20 +28,23 @@ export async function listBudgets(ctx: QueryCtx, userId: string, day: string) {
   const budgets = await Promise.all(
     (await all(ctx, userId)).map((budget) => inPeriod(ctx, userId, budget, day))
   );
-  const tops = [...new Set(budgets.map(({ topId }) => topId))];
-  const rows = await Promise.all(
-    tops.map(async (topId) => {
-      const starts = budgets.flatMap((budget) =>
-        budget.topId === topId ? [budget.from] : []
-      );
-      // The longest period starts first. None can end before today.
-      const [from] = starts.sort();
-      return await readRows(ctx, topId, from);
-    })
+  // The longest period starts first. None can end before today.
+  const starts = new Map<Id<"categories">, string>();
+  for (const { from, topId } of budgets) {
+    const first = starts.get(topId);
+    starts.set(topId, first && first < from ? first : from);
+  }
+  const rows = new Map(
+    await Promise.all(
+      [...starts].map(
+        async ([topId, from]) =>
+          [topId, await readRows(ctx, topId, from)] as const
+      )
+    )
   );
   return budgets.map((budget) => ({
     ...budget,
-    spent: spentOf(rowsOf(budget, rows[tops.indexOf(budget.topId)])),
+    spent: spentOf(rowsOf(budget, rows.get(budget.topId) ?? [])),
   }));
 }
 
@@ -185,19 +185,11 @@ const rowsOf = (
 const spentOf = (rows: Doc<"transactions">[]) =>
   rows.reduce((sum, { amount }) => sum - amount, 0);
 
-function check({
-  amount,
-  every,
-  startDate,
-}: {
-  amount: number;
-  every: Every;
-  startDate: string;
-}) {
+function check({ amount, every: period, startDate }: Rule) {
   if (!(Number.isSafeInteger(amount) && amount > 0)) {
     throw new ConvexError("Enter an amount above ₱0");
   }
-  if (!isEvery(every)) {
+  if (!isEvery(period)) {
     throw new ConvexError("Choose a period of up to a year");
   }
   if (!isDate(startDate)) {

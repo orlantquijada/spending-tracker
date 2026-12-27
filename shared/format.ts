@@ -1,3 +1,5 @@
+import { dayBefore } from "./dates";
+
 // How both apps write amounts and dates. Hermes and browsers share Intl.
 
 const whole = new Intl.NumberFormat("en-PH");
@@ -49,7 +51,6 @@ export function parsePeso(text: string) {
 export const toTyped = (centavos: number) =>
   (centavos / 100).toFixed(centavos % 100 === 0 ? 0 : 2);
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const intl = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
 const day = intl({ day: "numeric", month: "short" });
@@ -58,9 +59,6 @@ const weekday = intl({ weekday: "short" });
 const monthName = intl({ month: "long" });
 const monthShort = intl({ month: "short" });
 const monthYear = intl({ month: "long", year: "numeric" });
-
-export const dayBefore = (date: string) =>
-  new Date(Date.parse(date) - DAY_MS).toISOString().slice(0, 10);
 
 /** "Jan 15", with the year when it isn't this one. */
 export const formatDate = (date: string, today: string) =>

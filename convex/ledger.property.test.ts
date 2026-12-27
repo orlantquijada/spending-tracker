@@ -3,12 +3,12 @@ import { afterEach, expect, setSystemTime, test } from "bun:test";
 import {
   array,
   assert,
-  asyncProperty,
   boolean,
   constantFrom,
   record as fields,
   integer,
   oneof,
+  property,
 } from "fast-check";
 import { nextRepeat } from "../shared/dates";
 import { loanDue, nextLoanDue } from "../shared/due";
@@ -21,6 +21,7 @@ import {
   addBank,
   addCard,
   addCategory,
+  at,
   base,
   checkSums,
   idOf,
@@ -85,239 +86,243 @@ test("balances match a plain replay of everything saved", async () => {
   });
 
   await assert(
-    asyncProperty(
-      array(step, { maxLength: 25, size: "max" }),
-      async (steps) => {
-        const on = openLedger();
-        const GONE = "nobody";
-        const owners = [ME, ME, ME, THEM, ME];
-        // A goal only takes transfers, and never goes below zero.
-        const GOAL = 4;
-        const { accounts, categories } = await on(day(0), async (ctx) => ({
-          accounts: [
-            await addBank(ctx),
-            await addBank(ctx),
-            await addCard(ctx),
-            await addBank(ctx, THEM),
-            await ctx.db.insert("accounts", {
-              ...base,
-              target: 5,
-              type: "goal",
-            }),
-          ],
-          categories: {
-            income: {
-              [ME]: await addCategory(ctx, { kind: "income" }),
-              [THEM]: await addCategory(ctx, { kind: "income", userId: THEM }),
-            },
-            spending: {
-              [ME]: await addCategory(ctx),
-              [THEM]: await addCategory(ctx, { userId: THEM }),
-            },
+    property(array(step, { maxLength: 25, size: "max" }), async (steps) => {
+      const on = openLedger();
+      const GONE = "nobody";
+      const owners = [ME, ME, ME, THEM, ME];
+      // A goal only takes transfers, and never goes below zero.
+      const GOAL = 4;
+      const { accounts, categories } = await on(day(0), async (ctx) => ({
+        accounts: [
+          await addBank(ctx),
+          await addBank(ctx),
+          await addCard(ctx),
+          await addBank(ctx, THEM),
+          await ctx.db.insert("accounts", {
+            ...base,
+            target: 5,
+            type: "goal",
+          }),
+        ],
+        categories: {
+          income: {
+            [ME]: await addCategory(ctx, { kind: "income" }),
+            [THEM]: await addCategory(ctx, { kind: "income", userId: THEM }),
           },
-        }));
+          spending: {
+            [ME]: await addCategory(ctx),
+            [THEM]: await addCategory(ctx, { userId: THEM }),
+          },
+        },
+      }));
 
-        // The model: what was saved, in the order it was saved. A balance is a
-        // replay by date, where an adjustment sets it to what was counted.
-        interface Saved {
-          balance?: number;
-          date: string;
-          id: Id<"transactions">;
-          kind: Doc<"transactions">["kind"];
-          moves: [account: number, amount: number][];
-          requestId: string;
-          retry: (ctx: MutationCtx) => Promise<unknown>;
-          user: string;
-        }
-        let log: Saved[] = [];
-        const replay = (
-          account: number,
-          rows: Pick<Saved, "balance" | "date" | "moves">[] = log
-        ) =>
-          rows
-            .toSorted((a, b) => a.date.localeCompare(b.date))
-            .reduce((sum, { balance, moves }) => {
-              const mine = moves.filter(([moved]) => moved === account);
-              if (balance !== undefined && mine.length > 0) {
-                return balance;
-              }
-              return mine.reduce((all, [, amount]) => all + amount, sum);
-            }, 0);
-
-        const lastCorrection = (account: number, date: string) =>
-          log
-            .filter(
-              ({ balance, date: made, moves }) =>
-                balance !== undefined &&
-                made === date &&
-                moves[0][0] === account
-            )
-            .slice(-1);
-
-        const checkAll = (date: string) =>
-          on(date, async (ctx) => {
-            await checkSums(ctx);
-            const saved = await Promise.all(
-              accounts.map((id) => ctx.db.get("accounts", id))
-            );
-            expect(saved.map((row) => row?.balance)).toEqual(
-              accounts.map((_, index) =>
-                owners[index] === GONE ? undefined : replay(index)
-              )
-            );
-            const rows = await ctx.db.query("transactions").collect();
-            expect(rows).toHaveLength(log.flatMap((row) => row.moves).length);
-            for (const row of rows) {
-              expect(row.userId).toBe(owners[accounts.indexOf(row.accountId)]);
-              if (row.kind === "transfer") {
-                const sides = rows.filter((r) => r.requestId === row.requestId);
-                expect(sides[0].amount + sides[1].amount).toBe(0);
-              }
-            }
-          });
-
-        let today = 0;
-        for (const [i, { account, balance, pick, type, user, ...rest }] of [
-          ...steps.entries(),
-        ]) {
-          today += rest.wait;
-          const { ago, amount, category, from, to } = rest.details;
-          const { counted: which } = rest.details;
-          const counted = [from, to].filter(
-            (_, side) => which === "both" || which === ["from", "to"][side]
-          );
-          const old = log[pick % (log.length || 1)] as Saved | undefined;
-          // An edit can't change the kind, so most try the one it has.
-          const kind =
-            type === "edit" && old && old.kind !== "adjustment" && pick < 90
-              ? old.kind
-              : rest.details.kind;
-          const date = day(today - ago);
-          const shared = {
-            amount,
-            counted: counted.map((index) => accounts[index]),
-            date,
-          };
-          const entry: Entry =
-            kind === "transfer"
-              ? { ...shared, from: accounts[from], kind, to: accounts[to] }
-              : {
-                  ...shared,
-                  accountId: accounts[from],
-                  categoryId: categories[kind][category as "me"],
-                  kind,
-                };
-          const moves: Saved["moves"] =
-            kind === "transfer"
-              ? [
-                  [from, -amount],
-                  [to, amount],
-                ]
-              : [[from, kind === "income" ? amount : -amount]];
-          const valid =
-            kind === "transfer"
-              ? from !== to && owners[from] === user && owners[to] === user
-              : owners[from] === user && category === user && from !== GOAL;
-          const requestId = `r${i}`;
-
-          if (type === "add") {
-            const retry = (ctx: MutationCtx) =>
-              record(ctx, user, requestId, entry);
-            const allowed =
-              valid && replay(GOAL, [...log, { date, moves }]) >= 0;
-            expect(await refused(on(day(today), retry))).toBe(!allowed);
-            if (allowed) {
-              const id = await on(day(today), (ctx) =>
-                idOf(ctx, requestId, user)
-              );
-              // It's as if that day's last correction came after it, and found
-              // what the day ended with.
-              const corrections = moves.flatMap(([moved]) =>
-                counted.includes(moved) ? lastCorrection(moved, date) : []
-              );
-              const until = log.filter((saved) => saved.date <= date);
-              for (const found of corrections) {
-                found.balance = replay(found.moves[0][0], until);
-                found.id = await on(day(today), (ctx) =>
-                  idOf(ctx, found.requestId, user)
-                );
-              }
-              log = [
-                ...log.filter((saved) => !corrections.includes(saved)),
-                { date, id, kind, moves, requestId, retry, user },
-                ...corrections,
-              ];
-            }
-          } else if (type === "adjust") {
-            const retry = (ctx: MutationCtx) =>
-              adjust(ctx, user, requestId, accounts[account], balance);
-            const allowed = owners[account] === user && account !== GOAL;
-            expect(await refused(on(day(today), retry))).toBe(!allowed);
-            if (allowed) {
-              const id = await on(day(today), (ctx) =>
-                idOf(ctx, requestId, user)
-              );
-              log.push({
-                balance,
-                date: day(today),
-                id,
-                kind: "adjustment",
-                moves: [[account, 0]],
-                requestId,
-                retry,
-                user,
-              });
-            }
-          } else if (type === "delete") {
-            const mine = log.filter((saved) =>
-              saved.moves.some(([moved]) => moved === account)
-            );
-            const allowed =
-              owners[account] === user &&
-              mine.every((saved) => saved.kind === "adjustment");
-            expect(
-              await refused(
-                on(day(today), (ctx) =>
-                  removeAccount(ctx, user, accounts[account])
-                )
-              )
-            ).toBe(!allowed);
-            if (allowed) {
-              owners[account] = GONE;
-              log = log.filter((saved) => !mine.includes(saved));
-            }
-          } else if (old && type === "edit") {
-            const allowed =
-              valid &&
-              old.user === user &&
-              old.kind === kind &&
-              replay(
-                GOAL,
-                log.map((saved) => (saved === old ? { date, moves } : saved))
-              ) >= 0;
-            expect(
-              await refused(
-                on(day(today), (ctx) => edit(ctx, user, old.id, entry))
-              )
-            ).toBe(!allowed);
-            if (allowed) {
-              Object.assign(old, { date, moves });
-            }
-          } else if (old && type === "remove") {
-            const others = log.filter((saved) => saved !== old);
-            const allowed = old.user === user && replay(GOAL, others) >= 0;
-            expect(
-              await refused(on(day(today), (ctx) => remove(ctx, user, old.id)))
-            ).toBe(!allowed);
-            log = allowed ? others : log;
-          } else if (old) {
-            await on(day(today), old.retry);
-          }
-
-          await checkAll(day(today));
-        }
+      // The model: what was saved, in the order it was saved. A balance is a
+      // replay by date, where an adjustment sets it to what was counted.
+      interface Saved {
+        balance?: number;
+        date: string;
+        id: Id<"transactions">;
+        kind: Doc<"transactions">["kind"];
+        moves: [account: number, amount: number][];
+        requestId: string;
+        retry: (ctx: MutationCtx) => Promise<unknown>;
+        user: string;
       }
-    )
+      let log: Saved[] = [];
+      const replay = (
+        account: number,
+        rows: Pick<Saved, "balance" | "date" | "moves">[] = log
+      ) =>
+        rows
+          .toSorted((a, b) => a.date.localeCompare(b.date))
+          .reduce((sum, { balance, moves }) => {
+            const mine = moves.filter(([moved]) => moved === account);
+            if (balance !== undefined && mine.length > 0) {
+              return balance;
+            }
+            return mine.reduce((all, [, amount]) => all + amount, sum);
+          }, 0);
+
+      const lastCorrection = (account: number, date: string) =>
+        log
+          .filter(
+            ({ balance, date: made, moves }) =>
+              balance !== undefined &&
+              made === date &&
+              moves[0]?.[0] === account
+          )
+          .slice(-1);
+
+      const checkAll = (date: string) =>
+        on(date, async (ctx) => {
+          await checkSums(ctx);
+          const saved = await Promise.all(
+            accounts.map((id) => ctx.db.get("accounts", id))
+          );
+          expect(saved.map((row) => row?.balance)).toEqual(
+            accounts.map((_, index) =>
+              owners[index] === GONE ? undefined : replay(index)
+            )
+          );
+          const rows = await ctx.db.query("transactions").collect();
+          expect(rows).toHaveLength(log.flatMap((row) => row.moves).length);
+          for (const row of rows) {
+            expect(row.userId).toBe(
+              at(owners, accounts.indexOf(row.accountId))
+            );
+            if (row.kind === "transfer") {
+              const sides = rows.filter((r) => r.requestId === row.requestId);
+              expect(sides).toHaveLength(2);
+              expect(at(sides, 0).amount + at(sides, 1).amount).toBe(0);
+            }
+          }
+        });
+
+      let today = 0;
+      for (const [i, { account, balance, pick, type, user, ...rest }] of [
+        ...steps.entries(),
+      ]) {
+        today += rest.wait;
+        const { ago, amount, category, from, to } = rest.details;
+        const { counted: which } = rest.details;
+        const counted = [from, to].filter(
+          (_, side) => which === "both" || which === ["from", "to"][side]
+        );
+        const old = log[pick % (log.length || 1)];
+        // An edit can't change the kind, so most try the one it has.
+        const kind =
+          type === "edit" && old && old.kind !== "adjustment" && pick < 90
+            ? old.kind
+            : rest.details.kind;
+        const date = day(today - ago);
+        const shared = {
+          amount,
+          counted: counted.map((index) => at(accounts, index)),
+          date,
+        };
+        const entry: Entry =
+          kind === "transfer"
+            ? {
+                ...shared,
+                from: at(accounts, from),
+                kind,
+                to: at(accounts, to),
+              }
+            : {
+                ...shared,
+                accountId: at(accounts, from),
+                categoryId: categories[kind][category as "me"],
+                kind,
+              };
+        const moves: Saved["moves"] =
+          kind === "transfer"
+            ? [
+                [from, -amount],
+                [to, amount],
+              ]
+            : [[from, kind === "income" ? amount : -amount]];
+        const valid =
+          kind === "transfer"
+            ? from !== to && owners[from] === user && owners[to] === user
+            : owners[from] === user && category === user && from !== GOAL;
+        const requestId = `r${i}`;
+
+        if (type === "add") {
+          const retry = (ctx: MutationCtx) =>
+            record(ctx, user, requestId, entry);
+          const allowed = valid && replay(GOAL, [...log, { date, moves }]) >= 0;
+          expect(await refused(on(day(today), retry))).toBe(!allowed);
+          if (allowed) {
+            const id = await on(day(today), (ctx) =>
+              idOf(ctx, requestId, user)
+            );
+            // It's as if that day's last correction came after it, and found
+            // what the day ended with.
+            const corrections = moves.flatMap(([moved]) =>
+              counted.includes(moved) ? lastCorrection(moved, date) : []
+            );
+            const until = log.filter((saved) => saved.date <= date);
+            for (const found of corrections) {
+              found.balance = replay(at(found.moves, 0)[0], until);
+              found.id = await on(day(today), (ctx) =>
+                idOf(ctx, found.requestId, user)
+              );
+            }
+            log = [
+              ...log.filter((saved) => !corrections.includes(saved)),
+              { date, id, kind, moves, requestId, retry, user },
+              ...corrections,
+            ];
+          }
+        } else if (type === "adjust") {
+          const retry = (ctx: MutationCtx) =>
+            adjust(ctx, user, requestId, at(accounts, account), balance);
+          const allowed = owners[account] === user && account !== GOAL;
+          expect(await refused(on(day(today), retry))).toBe(!allowed);
+          if (allowed) {
+            const id = await on(day(today), (ctx) =>
+              idOf(ctx, requestId, user)
+            );
+            log.push({
+              balance,
+              date: day(today),
+              id,
+              kind: "adjustment",
+              moves: [[account, 0]],
+              requestId,
+              retry,
+              user,
+            });
+          }
+        } else if (type === "delete") {
+          const mine = log.filter((saved) =>
+            saved.moves.some(([moved]) => moved === account)
+          );
+          const allowed =
+            owners[account] === user &&
+            mine.every((saved) => saved.kind === "adjustment");
+          expect(
+            await refused(
+              on(day(today), (ctx) =>
+                removeAccount(ctx, user, at(accounts, account))
+              )
+            )
+          ).toBe(!allowed);
+          if (allowed) {
+            owners[account] = GONE;
+            log = log.filter((saved) => !mine.includes(saved));
+          }
+        } else if (old && type === "edit") {
+          const allowed =
+            valid &&
+            old.user === user &&
+            old.kind === kind &&
+            replay(
+              GOAL,
+              log.map((saved) => (saved === old ? { date, moves } : saved))
+            ) >= 0;
+          expect(
+            await refused(
+              on(day(today), (ctx) => edit(ctx, user, old.id, entry))
+            )
+          ).toBe(!allowed);
+          if (allowed) {
+            Object.assign(old, { date, moves });
+          }
+        } else if (old && type === "remove") {
+          const others = log.filter((saved) => saved !== old);
+          const allowed = old.user === user && replay(GOAL, others) >= 0;
+          expect(
+            await refused(on(day(today), (ctx) => remove(ctx, user, old.id)))
+          ).toBe(!allowed);
+          log = allowed ? others : log;
+        } else if (old) {
+          await on(day(today), old.retry);
+        }
+
+        await checkAll(day(today));
+      }
+    })
   );
 });
 
@@ -341,7 +346,7 @@ test("an installment bills its price once, on every date in turn", async () => {
   });
 
   await assert(
-    asyncProperty(
+    property(
       setup,
       array(step, { maxLength: 25, size: "max" }),
       boolean(),
@@ -391,11 +396,13 @@ test("an installment bills its price once, on every date in turn", async () => {
         const checkItem = (date: string) =>
           on(date, async (ctx) => {
             const rows = await ctx.db.query("transactions").collect();
-            const posted = rows.map((row) => [
-              "recurring" in row && row.recurring?.dueDate,
-              -row.amount,
-            ]);
-            expect(posted.toSorted()).toEqual([...paid].toSorted());
+            const posted = rows.flatMap((row): [string, number][] =>
+              "recurring" in row && row.recurring
+                ? [[row.recurring.dueDate, -row.amount]]
+                : []
+            );
+            expect(posted).toHaveLength(rows.length);
+            expect(new Map(posted)).toEqual(paid);
             const saved = await ctx.db.get("recurring", item);
             expect(saved?.nextDate).toBe(next);
             expect(saved?.installment?.unbilled).toBe(unbilled());
@@ -442,7 +449,7 @@ test("an installment bills its price once, on every date in turn", async () => {
             handle();
           } else if (type === "retry" && handled.length > 0) {
             // A retry, or a second phone showing a date that's gone.
-            await tap(handled[pick % handled.length], pick % 2 === 0);
+            await tap(at(handled, pick % handled.length), pick % 2 === 0);
           } else if (old && type === "edit") {
             const allowed = amount - old[1] <= unbilled();
             const fix = on(date, async (ctx) =>
@@ -486,8 +493,9 @@ test("an installment bills its price once, on every date in turn", async () => {
         expect(unbilled()).toBe(0);
 
         // Fixing a payment on a stopped item doesn't restart it.
-        if (stops && paid.size > 0) {
-          const [[dueDate, was]] = paid;
+        const [first] = paid;
+        if (stops && first) {
+          const [dueDate, was] = first;
           await on(end, async (ctx) => {
             await ctx.db.patch("recurring", item, { nextDate: undefined });
             await edit(ctx, ME, await idOf(ctx, `${item}:${dueDate}`), {
@@ -523,7 +531,7 @@ test("a loan asks for what its schedule says isn't paid yet", async () => {
   });
 
   await assert(
-    asyncProperty(
+    property(
       setup,
       array(step, { maxLength: 12, size: "max" }),
       async ({ direction, schedule: parts }, steps) => {
@@ -586,7 +594,8 @@ test("a loan asks for what its schedule says isn't paid yet", async () => {
           if (changes && !picked) {
             continue;
           }
-          const [requestId, old] = changes ? picked : [`p${i}`, undefined];
+          const [requestId, old] =
+            changes && picked ? picked : [`p${i}`, undefined];
           const writeOff = old?.writeOff ?? type === "write off";
           const entry: Entry = writeOff
             ? {
@@ -627,17 +636,19 @@ test("a loan asks for what its schedule says isn't paid yet", async () => {
             const account = await ctx.db.get("accounts", loan);
             const owed = Math.abs(account?.balance ?? Number.NaN);
             expect(owed).toBe(total - paid());
-            for (const at of [-1, 0, 15, 30, 60]) {
-              expect(loanDue(owed, schedule, day(at))).toBe(unpaidBy(day(at)));
+            for (const late of [-1, 0, 15, 30, 60]) {
+              expect(loanDue(owed, schedule, day(late))).toBe(
+                unpaidBy(day(late))
+              );
               // The oldest date with something unpaid, with all that's late.
               const next = schedule
                 .map(({ date }) => date)
                 .filter((date) => unpaidBy(date) > 0)
                 .reduce((a, b) => (a && a < b ? a : b), "");
-              expect(nextLoanDue(owed, schedule, day(at))).toEqual(
+              expect(nextLoanDue(owed, schedule, day(late))).toEqual(
                 next
                   ? {
-                      amount: Math.max(unpaidBy(next), unpaidBy(day(at))),
+                      amount: Math.max(unpaidBy(next), unpaidBy(day(late))),
                       date: next,
                     }
                   : undefined

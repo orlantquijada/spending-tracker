@@ -3,8 +3,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
+import { EmptyList } from "@/components/empty-list";
 import { Screen } from "@/components/screen";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
@@ -81,25 +81,16 @@ export default function LoansScreen() {
         </List>
       ) : null}
       {accounts && loans.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.center} tone="muted" variant="small">
-            Keep track of money you lend or borrow, who it's with, and when it's
-            due.
-          </Text>
-          <Button onPress={add}>Add a loan</Button>
-        </View>
+        <EmptyList action="Add a loan" onPress={add}>
+          Keep track of money you lend or borrow, who it's with, and when it's
+          due.
+        </EmptyList>
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  center: { textAlign: "center" },
-  empty: {
-    alignItems: "center",
-    gap: theme.spacing.medium,
-    paddingVertical: theme.spacing.large,
-  },
   end: { alignItems: "flex-end" },
   totals: {
     columnGap: theme.spacing.large,

@@ -1,0 +1,13 @@
+{
+  // The rules every part follows. Each tsconfig.json adds where it runs.
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitReturns": true,
+    // An item read by its index may be missing, so check it first.
+    "noUncheckedIndexedAccess": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}

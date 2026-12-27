@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  // Skills run on their own, outside the apps.
+  "ignore": [".agents/**"],
+  // Expo loads the preset by name, and index.css imports the fonts.
+  "ignoreDependencies": ["babel-preset-expo", "@fontsource/*"],
+  // A type a file exports and also uses itself is fine.
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  "workspaces": {
+    ".": {},
+    "apps/mobile": {},
+    // Loading vite.config.ts needs addresses that a deploy sets later.
+    "apps/web": { "vite": false }
+  }
+}

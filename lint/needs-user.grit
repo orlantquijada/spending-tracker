@@ -1,0 +1,11 @@
+language js(typescript, jsx)
+
+// Every public function checks who's asking. internalQuery and internalMutation
+// don't match, because no client can call them.
+or {
+  `query($options)`,
+  `mutation($options)`
+} as $function where {
+  not $options <: contains `requireUserId`,
+  register_diagnostic(span=$function, message="Call requireUserId in this handler, so nobody reads or changes someone else's records.")
+}

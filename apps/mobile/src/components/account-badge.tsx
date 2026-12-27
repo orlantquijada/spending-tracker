@@ -1,15 +1,20 @@
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { useShadeOf } from "@/lib/category-color";
+import type { AccountType } from "@/shared/accounts";
+import type { AndroidSymbol } from "./ui/icon";
 import { Icon } from "./ui/icon";
 
-const icons = {
+type Type = AccountType | "budgets";
+
+/** An account from a newer server can have a type this version lacks. */
+const icons: Partial<Record<Type, AndroidSymbol>> = {
   budgets: "pie_chart",
   credit: "credit_card",
   debit: "account_balance",
   goal: "savings",
   loan: "handshake",
-} as const;
+};
 
 /** The icon for a type of account. */
 export function AccountIcon({
@@ -19,9 +24,9 @@ export function AccountIcon({
 }: {
   color?: string;
   size: number;
-  type: string;
+  type: Type | undefined;
 }) {
-  const name = icons[type as keyof typeof icons] ?? "payments";
+  const name = (type && icons[type]) ?? "payments";
   return <Icon color={color} name={name} size={size} />;
 }
 
@@ -34,7 +39,7 @@ export function AccountBadge({
 }: {
   color?: number;
   size?: number;
-  type: string;
+  type: Type | undefined;
 }) {
   const shadeOf = useShadeOf();
   const colored = color !== undefined;

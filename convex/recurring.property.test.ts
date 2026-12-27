@@ -3,10 +3,10 @@ import { afterEach, expect, setSystemTime, test } from "bun:test";
 import {
   array,
   assert,
-  asyncProperty,
   constantFrom,
   integer,
   oneof,
+  property,
   record,
 } from "fast-check";
 import type { Every } from "../shared/dates";
@@ -34,7 +34,7 @@ test("an item posts every date of its rule once, however it's edited", async () 
     wait: oneof(constantFrom(0, 1), integer({ max: 40, min: 2 })),
   });
   await assert(
-    asyncProperty(
+    property(
       every,
       array(step, { maxLength: 8, size: "max" }),
       async (first, steps) => {

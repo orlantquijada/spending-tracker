@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import { ArchiveRestore } from "lucide-react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { useState } from "react";
 import { CategoryForm } from "@/components/category-form";
 import { ConfirmArchive, ConfirmDelete } from "@/components/confirm-button";
@@ -97,7 +97,7 @@ function SubCategories({
   const { pending, run } = useSubmit();
   const [name, setName] = useState("");
   const archived = all.filter((c) => c.parentId === parent._id && c.archived);
-  const add = async (event: FormEvent) => {
+  const add = async (event: SubmitEvent) => {
     event.preventDefault();
     const { _id: parentId, color, icon, kind } = parent;
     if (await run(() => create({ color, icon, kind, name, parentId }))) {

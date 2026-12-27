@@ -50,14 +50,16 @@ export function budgetsText(budgets: Pick<Budget, "amount" | "spent">[]) {
  * total leaves out a sub-category's budget when its parent has one there, so
  * nothing counts twice. */
 export function groupBudgets<T extends Budget>(budgets: T[]) {
-  const groups = new Map<string, T[]>();
+  const groups = new Map<string, { from: string; group: T[]; to: string }>();
   for (const budget of budgets) {
-    const key = `${budget.to} ${budget.from}`;
-    groups.set(key, [...(groups.get(key) ?? []), budget]);
+    const { from, to } = budget;
+    const key = `${to} ${from}`;
+    const group = [...(groups.get(key)?.group ?? []), budget];
+    groups.set(key, { from, group, to });
   }
   return [...groups]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, group]) => {
+    .map(([key, { from, group, to }]) => {
       const covered = new Set(group.map(({ categoryId }) => categoryId));
       const counted = group.filter(
         ({ parentId }) => !(parentId && covered.has(parentId))
@@ -65,10 +67,10 @@ export function groupBudgets<T extends Budget>(budgets: T[]) {
       return {
         amount: counted.reduce((sum, { amount }) => sum + amount, 0),
         budgets: group,
-        from: group[0].from,
+        from,
         key,
         spent: counted.reduce((sum, { spent }) => sum + spent, 0),
-        to: group[0].to,
+        to,
       };
     });
 }

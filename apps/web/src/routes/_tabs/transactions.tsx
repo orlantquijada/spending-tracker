@@ -98,9 +98,9 @@ function Transactions() {
       </header>
       <SearchInput
         aria-label="Search"
-        onValueChange={(next) => {
+        onValueChange={async (next) => {
           setText(next);
-          show({ text: next || undefined });
+          await show({ text: next || undefined });
         }}
         placeholder="Search notes, categories, accounts"
         value={text}

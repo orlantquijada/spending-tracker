@@ -4,10 +4,8 @@ import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { BudgetForm } from "@/components/budget-form";
 import { CategoryPicker } from "@/components/category-picker";
-import { CategoryBadge } from "@/components/category-tile";
+import { ChooseCategory } from "@/components/choose-row";
 import { Screen } from "@/components/screen";
-import { Icon } from "@/components/ui/icon";
-import { List, Row, RowText } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
@@ -30,16 +28,7 @@ export default function NewBudgetScreen() {
   return (
     <Screen>
       <View style={styles.group}>
-        <List>
-          <Row onPress={() => setPicking(true)}>
-            <CategoryBadge category={category} />
-            <RowText
-              detail="Category"
-              title={category?.name ?? "Choose a category"}
-            />
-            <Icon name="chevron_right" />
-          </Row>
-        </List>
+        <ChooseCategory category={category} onPress={() => setPicking(true)} />
         {subs.length > 0 ? (
           <>
             <Text tone="muted" variant="small">

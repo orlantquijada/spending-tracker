@@ -1,6 +1,8 @@
+import type { Doc } from "../convex/_generated/dataModel";
+import type { AccountType } from "./accounts";
 import { netWorth } from "./accounts";
 import type { Every } from "./dates";
-import { nextRepeat } from "./dates";
+import { DAY_MS, monthsSince, nextRepeat } from "./dates";
 import { nextLoanDue } from "./due";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 import { MAX_EVERY, MAX_PAYMENTS, perPayment } from "./recurring";
@@ -18,7 +20,7 @@ interface Loan {
 }
 
 /** The loans among someone's accounts. */
-export const loansIn = <T extends { type: string }>(accounts: T[]) =>
+export const loansIn = <T extends { type: AccountType }>(accounts: T[]) =>
   accounts.filter(
     (account): account is Extract<T, { type: "loan" }> =>
       account.type === "loan"
@@ -80,7 +82,6 @@ function wayText(total: number) {
   return total > 0 ? "Owes you" : "You owe";
 }
 
-/** One line about all the loans. */
 /** What the open loans come to, each way. One way shows even at ₱0. */
 export function loanTotals(loans: Loan[]) {
   const { have, owe } = netWorth(loans);
@@ -90,6 +91,7 @@ export function loanTotals(loans: Loan[]) {
   ].filter(({ amount }, i) => amount > 0 || (i === 0 && owe === 0));
 }
 
+/** One line about all the loans. */
 export function loansText(loans: Loan[]) {
   if (loans.length === 0) {
     return "Money you lend or borrow";
@@ -163,21 +165,21 @@ export function scheduleRows(
     .reverse();
 }
 
-interface LogRow {
-  _id: string;
+interface LogRow<Id> {
+  _id: Id;
   accountId: string;
   amount: number;
   categoryId?: string;
   date: string;
-  kind: string;
+  kind: Doc<"transactions">["kind"];
   note?: string;
   otherAccountId?: string;
 }
 
 /** A loan's log as it reads, newest first, with what was still owed after each
  * row. Interest never changes that. */
-export function toLog<T extends LogRow>(
-  rows: T[],
+export function toLog<Id>(
+  rows: LogRow<Id>[],
   loan: { _id: string; balance: number; direction: Direction },
   names: { _id: string; name: string }[],
   today: string
@@ -208,7 +210,7 @@ export function toLog<T extends LogRow>(
       ]
         .filter(Boolean)
         .join(". "),
-      id: row._id as T["_id"],
+      id: row._id,
       title: own ? title : "Interest",
     };
   });
@@ -263,7 +265,7 @@ export const firstDue = (
 };
 
 /** An amount split evenly over dates. The last one also takes the rest. */
-export function splitLoan(
+function splitLoan(
   total: number,
   count: number,
   first: string,
@@ -310,22 +312,18 @@ export function readLoan<A>(draft: LoanDraft<A>, today: string) {
     : undefined;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** How often a saved schedule repeats. The form only makes even ones, so its
  * first two dates tell. */
-export function everyOf(schedule: Schedule): Every {
+function everyOf(schedule: Schedule): Every {
   const [first, second] = schedule.map(({ date }) => date);
-  if (!second) {
+  if (!(first && second)) {
     return { count: 1, unit: "month" };
   }
-  const [year, month] = first.split("-").map(Number);
-  const [toYear, toMonth] = second.split("-").map(Number);
-  const months = (toYear - year) * 12 + toMonth - month;
+  const months = monthsSince(first, second);
   const days = (Date.parse(second) - Date.parse(first)) / DAY_MS;
   const fits = (every: Every) => {
     const dates = splitLoan(schedule.length, schedule.length, first, every);
-    return dates.every(({ date }, i) => date === schedule[i].date);
+    return dates.every(({ date }, i) => date === schedule[i]?.date);
   };
   const monthly = { count: months, unit: "month" } as const;
   if (months > 0 && fits(monthly)) {
@@ -380,7 +378,12 @@ export interface LoanPayDraft<A, C> {
 /** The payment form for a loan. A write-off starts at everything owed. */
 export function toLoanPayDraft<A, C>(
   loan: Omit<Loan, "person"> & { start?: { accountId: A } },
-  categories: { _id: C; archived: boolean; kind: string; name: string }[],
+  categories: {
+    _id: C;
+    archived: boolean;
+    kind: Doc<"categories">["kind"];
+    name: string;
+  }[],
   writeOff: boolean,
   today: string
 ) {

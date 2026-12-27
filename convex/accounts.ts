@@ -9,7 +9,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import { checkGoalName } from "./goals";
-import { adjust as adjustBalance, removeAccount } from "./ledger";
+import { adjust as adjustBalance, findSaved, removeAccount } from "./ledger";
 import { checkColor, cleanName } from "./names";
 
 type Card = Extract<Doc<"accounts">, { type: "credit" }>;
@@ -131,12 +131,7 @@ export const create = mutation({
   },
   handler: async (ctx, { account, requestId }): Promise<Id<"accounts">> => {
     const userId = await requireUserId(ctx);
-    const saved = await ctx.db
-      .query("transactions")
-      .withIndex("by_user_request", (q) =>
-        q.eq("userId", userId).eq("requestId", requestId)
-      )
-      .first();
+    const [saved] = await findSaved(ctx, userId, requestId);
     if (saved) {
       return saved.accountId;
     }

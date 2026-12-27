@@ -3,8 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
+import { EmptyList } from "@/components/empty-list";
 import { Page } from "@/components/page";
-import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
@@ -82,29 +82,19 @@ function Loans() {
         </List>
       ) : null}
       {accounts && loans.length === 0 ? (
-        <div {...stylex.props(styles.empty)}>
-          <Text as="p" tone="muted" variant="small">
-            Keep track of money you lend or borrow, who it's with, and when it's
-            due.
-          </Text>
-          <Button onClick={() => navigate({ to: "/loans/new" })}>
-            Add a loan
-          </Button>
-        </div>
+        <EmptyList
+          action="Add a loan"
+          onClick={() => navigate({ to: "/loans/new" })}
+        >
+          Keep track of money you lend or borrow, who it's with, and when it's
+          due.
+        </EmptyList>
       ) : null}
     </Page>
   );
 }
 
 const styles = stylex.create({
-  empty: {
-    alignItems: "center",
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceMedium,
-    paddingBlock: layout.spaceLarge,
-    textAlign: "center",
-  },
   end: {
     alignItems: "flex-end",
     display: "flex",

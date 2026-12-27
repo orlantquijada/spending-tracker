@@ -8,6 +8,7 @@ import {
   record,
 } from "fast-check";
 import { isDate, nextRepeat, periodOf } from "./dates";
+import type { Change } from "./due";
 import { lastStatement, statementDue } from "./due";
 
 // Each property compares the code with a slower, simpler way to get the answer.
@@ -35,19 +36,18 @@ const anyDate = integer({ max: 3000, min: 0 }).map((days) =>
 );
 const anyDay = integer({ max: 31, min: 1 });
 
-test("repeats and periods start on real days that fit their rule", () => {
+test("repeats and periods start on real days that fit their rule", async () => {
   const every = record({
     count: integer({ max: 14, min: 1 }),
     unit: constantFrom("day", "week", "month"),
   });
-  assert(
+  await assert(
     property(anyDate, every, anyDate, (start, { count, unit }, after) => {
       const fits = (date: string) => {
         if (unit === "month") {
-          const [[y1, m1], [y2, m2]] = [start, date].map((d) =>
-            d.split("-").map(Number)
-          );
-          const months = (y2 - y1) * 12 + m2 - m1;
+          const monthOf = (d: string) =>
+            Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+          const months = monthOf(date) - monthOf(start);
           return months % count === 0 && isDay(date, dayOf(start));
         }
         const days = (Date.parse(date) - Date.parse(start)) / DAY_MS;
@@ -66,8 +66,8 @@ test("repeats and periods start on real days that fit their rule", () => {
   );
 });
 
-test("a statement closes on the last closing day, and is due after it", () => {
-  assert(
+test("a statement closes on the last closing day, and is due after it", async () => {
+  await assert(
     property(anyDay, anyDay, anyDate, (dueDay, statementDay, today) => {
       const closedOn = walk(today, -1, (date) => isDay(date, statementDay));
       const dueOn = walk(closedOn, 1, (date) => isDay(date, dueDay));
@@ -80,26 +80,24 @@ test("a statement closes on the last closing day, and is due after it", () => {
 });
 
 const amount = integer({ max: 9, min: 1 });
+const KINDS = {
+  "cash advance": "transfer",
+  payment: "transfer",
+  purchase: "spending",
+  refund: "income",
+} as const;
 const change = record({
   amount,
   type: constantFrom("purchase", "cash advance", "refund", "payment"),
-}).map((event) => ({
-  amount:
-    event.type === "refund" || event.type === "payment"
-      ? event.amount
-      : -event.amount,
-  kind: {
-    "cash advance": "transfer",
-    payment: "transfer",
-    purchase: "spending",
-    refund: "income",
-  }[event.type],
-}));
-interface Change {
-  amount: number;
-  kind: string;
-}
-
+}).map(
+  (event): Change => ({
+    amount:
+      event.type === "refund" || event.type === "payment"
+        ? event.amount
+        : -event.amount,
+    kind: KINDS[event.type],
+  })
+);
 const total = (changes: Change[]) =>
   changes.reduce((sum, row) => sum + row.amount, 0);
 
@@ -119,8 +117,8 @@ function reallyDue(closed: number, since: Change[]) {
   return Math.min(due, Math.max(0, owed));
 }
 
-test("with a complete log, a statement asks for exactly what's owed", () => {
-  assert(
+test("with a complete log, a statement asks for exactly what's owed", async () => {
+  await assert(
     property(
       integer({ max: 20, min: -5 }),
       array(change, { maxLength: 8 }),
@@ -137,8 +135,8 @@ test("with a complete log, a statement asks for exactly what's owed", () => {
   );
 });
 
-test("one entry missing from the log never makes a statement too low", () => {
-  assert(
+test("one entry missing from the log never makes a statement too low", async () => {
+  await assert(
     property(
       integer({ max: 20, min: 0 }),
       array(change, { maxLength: 8 }),

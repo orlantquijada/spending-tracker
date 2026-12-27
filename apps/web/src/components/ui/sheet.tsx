@@ -64,21 +64,9 @@ export function SheetTitle({
   );
 }
 
-export function SheetDescription(
-  props: Omit<ComponentProps<typeof Drawer.Description>, "className" | "style">
-) {
-  return (
-    <Drawer.Description {...props} {...stylex.props(overlay.description)} />
-  );
-}
-
 /** Scrolls on its own, so the header and footer stay put. */
 export function SheetBody(props: { children: ReactNode }) {
   return <Drawer.Content {...props} {...stylex.props(styles.body)} />;
-}
-
-export function SheetFooter(props: { children: ReactNode }) {
-  return <div {...props} {...stylex.props(styles.footer)} />;
 }
 
 // Base UI marks states with data attributes; StyleX reads them through :is().
@@ -181,16 +169,6 @@ const styles = stylex.create({
     overscrollBehavior: "contain",
     paddingBottom: layout.spaceLarge,
     paddingInline: layout.spaceMedium,
-  },
-  footer: {
-    borderTopColor: colors.border,
-    borderTopStyle: "solid",
-    borderTopWidth: 1,
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-    paddingInline: layout.spaceMedium,
-    paddingTop: layout.spaceMedium,
   },
   handle: {
     alignSelf: "center",

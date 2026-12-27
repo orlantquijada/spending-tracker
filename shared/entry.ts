@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { Id } from "../convex/_generated/dataModel";
+import type { AccountType } from "./accounts";
 import { isEveryday } from "./accounts";
 import { subsOf } from "./categories";
 import { formatPeso, toTyped } from "./format";
@@ -13,10 +15,10 @@ interface Account extends Counted {
 }
 
 interface Category {
-  _id: string;
+  _id: Id<"categories">;
   archived: boolean;
   kind: "income" | "spending";
-  parentId?: string;
+  parentId?: Id<"categories">;
 }
 
 /** What an entry was for, and the account it used. */
@@ -107,11 +109,11 @@ export function useDraft<D extends BaseDraft>(initial: D, today: string) {
 }
 
 interface Counted {
-  _id: string;
+  _id: Id<"accounts">;
   balance: number;
   correctedOn?: string;
   name: string;
-  type: string;
+  type: AccountType;
 }
 
 /** Asks if a balance typed the same day already includes a new entry, because
@@ -136,7 +138,7 @@ export function useCounted<A extends Counted>(
       {
         // Someone who adds an account to log a purchase has usually paid.
         checked: draft.counted?.[id] ?? !before.some(({ _id }) => _id === id),
-        id: id as A["_id"],
+        id,
         label:
           type === "credit"
             ? `${formatPeso(0 - balance)} owed on ${name} already includes this`
@@ -179,11 +181,11 @@ export function useEntry<A extends Account, C extends Category>({
 }: {
   accounts: A[];
   categories: C[];
-  initial: Draft<A["_id"], C["_id"]>;
+  initial: Draft<Id<"accounts">, Id<"categories">>;
   /** The account this device used last. */
   lastAccountId: string | null;
   /** Newest first. */
-  recent: Used<A["_id"], C["_id"]>[];
+  recent: Used<Id<"accounts">, Id<"categories">>[];
   today: string;
 }) {
   const form = useDraft(initial, today);
@@ -223,16 +225,16 @@ export function useEntry<A extends Account, C extends Category>({
     entry:
       account && category && amount !== undefined && amount > 0
         ? {
-            accountId: account._id as A["_id"],
+            accountId: account._id,
             amount,
-            categoryId: category._id as C["_id"],
+            categoryId: category._id,
             counted,
             date,
             kind: category.kind,
             note: draft.note,
             // Missing when it was deleted while the form was open.
             subcategoryId: subs.find(({ _id }) => _id === draft.subcategoryId)
-              ?._id as C["_id"] | undefined,
+              ?._id,
           }
         : undefined,
     openAccounts: open,

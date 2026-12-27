@@ -29,7 +29,7 @@ test("a card offers what's owed, once each, and no guess before the first statem
     archived: false,
     name: "Visa",
     type: "credit",
-  };
+  } as const;
   const labels = (
     balance: number,
     full: number,

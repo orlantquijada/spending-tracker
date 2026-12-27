@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import { EntryForm } from "@/components/entry-form";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import { toId } from "@/lib/to-id";
 import { useAccounts } from "@/lib/use-accounts";
 
 export const Route = createFileRoute("/entry")({
   component: NewEntry,
   validateSearch: (search) => ({
-    category: String(search.category ?? "") as Id<"categories">,
+    category: toId("categories", search.category),
   }),
 });
 

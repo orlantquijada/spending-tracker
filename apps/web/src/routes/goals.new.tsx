@@ -18,7 +18,11 @@ function NewGoal() {
           run(async () => {
             const id = await create(goal);
             // Opens it, to add the first money.
-            navigate({ params: { id }, replace: true, to: "/accounts/$id" });
+            await navigate({
+              params: { id },
+              replace: true,
+              to: "/accounts/$id",
+            });
           })
         }
         pending={pending}

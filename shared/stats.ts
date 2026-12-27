@@ -1,7 +1,8 @@
 import { useQueries } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useMemo } from "react";
 import { api } from "@/convex/_generated/api";
-import { addMonths, dayInMonth } from "./dates";
+import { addMonths, dayInMonth, parts } from "./dates";
 import type { ListRow } from "./transactions";
 
 // What the Stats tab works out. It reads what Home and Transactions read, so
@@ -10,8 +11,8 @@ import type { ListRow } from "./transactions";
 /** The month in weeks from Sunday to Saturday. Days outside it are missing. */
 export function weeksOf(month: string) {
   const blanks = new Date(`${month}-01`).getUTCDay();
-  const [year, number] = month.split("-").map(Number);
-  const count = Number(dayInMonth(year, number, 31).slice(8));
+  const { month: number, year } = parts(month);
+  const count = parts(dayInMonth(year, number, 31)).day;
   return Array.from({ length: Math.ceil((blanks + count) / 7) }, (_, week) =>
     Array.from({ length: 7 }, (__, weekday) => {
       const day = week * 7 + weekday - blanks + 1;
@@ -68,13 +69,20 @@ export function useTrend(month: string, kind: keyof DaySums) {
       [months]
     )
   );
-  const loaded = months.every((each) => Array.isArray(results[each]));
-  return loaded
-    ? months.map((each) => ({
-        amount: (results[each] as { amount: number; kind: string }[])
-          .filter((sum) => sum.kind === kind)
-          .reduce((all, { amount }) => all + amount, 0),
-        month: each,
-      }))
-    : undefined;
+  const trend: { amount: number; month: string }[] = [];
+  for (const each of months) {
+    // Convex can't tell what each of these returns.
+    const sums:
+      | Error
+      | FunctionReturnType<typeof api.transactions.summary>
+      | undefined = results[each];
+    if (!Array.isArray(sums)) {
+      return;
+    }
+    const amount = sums
+      .filter((sum) => sum.kind === kind)
+      .reduce((all, sum) => all + sum.amount, 0);
+    trend.push({ amount, month: each });
+  }
+  return trend;
 }

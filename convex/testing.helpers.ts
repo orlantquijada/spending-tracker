@@ -19,6 +19,15 @@ const modules = {
   "./transactions.ts": () => import("./transactions"),
 };
 
+/** An item that has to be there. */
+export function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) {
+    throw new Error(`Nothing at ${index}`);
+  }
+  return item;
+}
+
 export const ME = "me";
 export const every = { count: 1, unit: "month" } as const;
 

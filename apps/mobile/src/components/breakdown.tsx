@@ -50,7 +50,7 @@ export function Breakdown({
             <AccountBadge
               color={account?.color}
               size={size}
-              type={account?.type ?? ""}
+              type={account?.type}
             />
           ),
           color: shadeOf("bar", account?.color),

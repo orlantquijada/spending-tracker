@@ -6,6 +6,7 @@ import {
   addBank,
   addCard,
   addCategory,
+  at,
   balanceOf,
   idOf,
   openApp,
@@ -151,7 +152,8 @@ test("a date paid early doesn't come up again when the bill moves back", async (
     item,
     nextDate: "2027-01-17",
   });
-  const next = async () => (await app.me.query(api.recurring.list))[0].nextDate;
+  const next = async () =>
+    at(await app.me.query(api.recurring.list), 0).nextDate;
   const pay = (dueDate: string) =>
     app.me.mutation(api.recurring.pay, {
       dueDate,

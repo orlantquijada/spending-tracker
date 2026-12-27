@@ -66,22 +66,25 @@ function ToDo() {
 /** Goes to the screen that handles a row. */
 function useOpen() {
   const navigate = useNavigate();
-  return (row: TodoRow) => {
+  return async (row: TodoRow) => {
     if (row.type === "budget") {
-      navigate({ params: { id: row.budgetId }, to: "/budgets/$id" });
+      await navigate({ params: { id: row.budgetId }, to: "/budgets/$id" });
     } else if (row.type === "bill") {
-      navigate({
+      await navigate({
         params: { id: row.recurringId },
         search: { due: row.date },
         to: "/recurring/$id/pay",
       });
     } else if (row.type === "loan") {
-      navigate({ params: { id: row.accountId }, to: "/loans/$id/pay" });
+      await navigate({ params: { id: row.accountId }, to: "/loans/$id/pay" });
     } else if (row.type === "card" && row.ask) {
-      navigate({ params: { id: row.accountId }, to: "/accounts/$id" });
+      await navigate({ params: { id: row.accountId }, to: "/accounts/$id" });
     } else {
       const amount = "short" in row ? row.short : undefined;
-      navigate({ search: { amount, to: row.accountId }, to: "/transfer" });
+      await navigate({
+        search: { amount, to: row.accountId },
+        to: "/transfer",
+      });
     }
   };
 }
@@ -92,7 +95,7 @@ function Badge({ row }: { row: TodoRow }) {
     return <CategoryBadge category={row} />;
   }
   const account = accounts?.find(({ _id }) => _id === row.accountId);
-  return <AccountBadge color={account?.color} type={account?.type ?? ""} />;
+  return <AccountBadge color={account?.color} type={account?.type} />;
 }
 
 const styles = stylex.create({

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ListRow } from "./transactions";
+import type { ListRow, Side } from "./transactions";
 import { dayTotal, describe, filterRows } from "./transactions";
 
 test("a transfer shows once, or on the account you picked, and never counts", () => {
@@ -46,7 +46,7 @@ test("a transfer shows once, or on the account you picked, and never counts", ()
       oldBalance: 0,
     },
   ];
-  const accounts = [
+  const accounts: Side[] = [
     { _id: "bank", name: "BPI", type: "debit" },
     { _id: "cash", name: "Wallet", type: "cash" },
     { _id: "ana", direction: "lent", name: "Ana", type: "loan" },
@@ -60,7 +60,7 @@ test("a transfer shows once, or on the account you picked, and never counts", ()
 });
 
 test("a loan's transfers show what they did to the bank", () => {
-  const accounts = [
+  const accounts: Side[] = [
     { _id: "bank", name: "BPI", type: "debit" },
     { _id: "ana", direction: "lent", name: "Ana", type: "loan" },
     { _id: "ben", direction: "borrowed", name: "Ben", type: "loan" },

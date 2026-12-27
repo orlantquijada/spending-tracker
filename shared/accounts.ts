@@ -1,3 +1,4 @@
+import type { Doc } from "../convex/_generated/dataModel";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
 // What the Accounts screens work out from their accounts and rows.
@@ -10,7 +11,9 @@ export const ACCOUNT_TYPES = [
 ] as const;
 
 /** Whether everyday spending and income can use it. */
-export const isEveryday = ({ type }: { type: string }) =>
+export type AccountType = Doc<"accounts">["type"];
+
+export const isEveryday = ({ type }: { type: AccountType }) =>
   ACCOUNT_TYPES.some(({ value }) => value === type);
 
 // Neighbors look different.
@@ -20,9 +23,9 @@ const DEFAULT_COLORS = [5, 1, 9, 6, 0, 2, 4, 7, 10, 8, 3, 11];
 export const defaultColor = (n: number) =>
   DEFAULT_COLORS[n % DEFAULT_COLORS.length];
 
-export type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
+type EverydayType = (typeof ACCOUNT_TYPES)[number]["value"];
 
-const GROUPS = [
+const GROUPS: { title: string; types: AccountType[] }[] = [
   { title: "Cash and debit", types: ["cash", "debit"] },
   { title: "Credit cards", types: ["credit"] },
   { title: "Saving goals", types: ["goal"] },
@@ -30,7 +33,7 @@ const GROUPS = [
 ];
 
 /** Accounts under a heading for each kind, without empty headings. */
-export const groupAccounts = <T extends { type: string }>(accounts: T[]) =>
+export const groupAccounts = <T extends { type: AccountType }>(accounts: T[]) =>
   GROUPS.map(({ title, types }) => ({
     accounts: accounts.filter(({ type }) => types.includes(type)),
     title,
@@ -103,7 +106,7 @@ export interface AccountDraft {
   limit: string;
   name: string;
   statementDay: string;
-  type: AccountType;
+  type: EverydayType;
 }
 
 export const EMPTY_ACCOUNT: AccountDraft = {
@@ -117,7 +120,7 @@ export const EMPTY_ACCOUNT: AccountDraft = {
 
 /** People type what they owe on a card as a plain number. It's saved as a
  * negative balance. */
-export const fromTyped = (type: string, amount: number) =>
+export const fromTyped = (type: AccountType, amount: number) =>
   type === "credit" ? 0 - amount : amount;
 
 const readDay = (text: string) => {
@@ -156,7 +159,7 @@ export const toAccountDraft = (account: {
   limit?: number;
   name: string;
   statementDay?: number;
-  type: string;
+  type: AccountType;
 }): AccountDraft => ({
   ...EMPTY_ACCOUNT,
   color: account.color,

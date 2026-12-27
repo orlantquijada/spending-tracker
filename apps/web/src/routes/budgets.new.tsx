@@ -1,13 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { BudgetForm } from "@/components/budget-form";
 import { CategoryPicker } from "@/components/category-picker";
-import { CategoryBadge } from "@/components/category-tile";
+import { ChooseCategory } from "@/components/choose-row";
 import { Page, useGoBack } from "@/components/page";
-import { List, Row, RowText } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
@@ -32,16 +30,7 @@ function NewBudget() {
   return (
     <Page title="New budget">
       <div {...stylex.props(styles.group)}>
-        <List>
-          <Row onClick={() => setPicking(true)}>
-            <CategoryBadge category={category} />
-            <RowText
-              detail="Category"
-              title={category?.name ?? "Choose a category"}
-            />
-            <ChevronRight aria-hidden size={18} />
-          </Row>
-        </List>
+        <ChooseCategory category={category} onClick={() => setPicking(true)} />
         {subs.length > 0 ? (
           <>
             <Text as="p" tone="muted" variant="small">

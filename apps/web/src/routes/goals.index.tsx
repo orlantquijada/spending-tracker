@@ -1,18 +1,16 @@
-import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
+import { EmptyList } from "@/components/empty-list";
 import { Page } from "@/components/page";
 import { ProgressRow } from "@/components/progress-row";
-import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
-import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
 import { goalState, openGoals, targetText } from "@/shared/goals";
-import { colors, layout } from "@/styles/tokens.stylex";
+import { colors } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/goals/")({ component: Goals });
 
@@ -51,26 +49,13 @@ function Goals() {
         </List>
       ) : null}
       {accounts && goals.length === 0 ? (
-        <div {...stylex.props(styles.empty)}>
-          <Text as="p" tone="muted" variant="small">
-            Set aside money for something, and see how close you are.
-          </Text>
-          <Button onClick={() => navigate({ to: "/goals/new" })}>
-            Add goal
-          </Button>
-        </div>
+        <EmptyList
+          action="Add goal"
+          onClick={() => navigate({ to: "/goals/new" })}
+        >
+          Set aside money for something, and see how close you are.
+        </EmptyList>
       ) : null}
     </Page>
   );
 }
-
-const styles = stylex.create({
-  empty: {
-    alignItems: "center",
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceMedium,
-    paddingBlock: layout.spaceLarge,
-    textAlign: "center",
-  },
-});

@@ -10,6 +10,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { toId } from "@/lib/to-id";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { toDraft } from "@/shared/entry";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/transactions/$id")({
 });
 
 function EditTransaction() {
-  const id = Route.useParams().id as Id<"transactions">;
+  const id = toId("transactions", Route.useParams().id);
   const accounts = useAccounts();
   const categories = useQuery(api.categories.list);
   const row = useQuery(api.transactions.get, { id });
@@ -93,9 +94,9 @@ function DeleteButton({
         description={deleteText(kind, bill)}
         destructive
         // Leaves first: the entry disappears before the delete finishes.
-        onConfirm={() => {
+        onConfirm={async () => {
           goBack();
-          run(() => remove({ id }));
+          await run(() => remove({ id }));
         }}
         onOpenChange={setAsking}
         open={asking}

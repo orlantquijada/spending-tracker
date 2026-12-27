@@ -24,7 +24,8 @@ export const KEY_LABELS: Partial<Record<Key, string>> = {
 
 const isOperator = (key: string) => OPERATORS.some((op) => op === key);
 /** A part without the operator before it. */
-const digitsOf = (part: string) => (isOperator(part[0]) ? part.slice(1) : part);
+const digitsOf = (part: string) =>
+  isOperator(part.slice(0, 1)) ? part.slice(1) : part;
 
 const NUMBER = /^\d{1,9}(?:\.\d{0,2})?$/u;
 const LEADING_ZEROS = /^0+(?=\d)/u;

@@ -62,17 +62,6 @@ export function FieldDescription(props: TextProps) {
   return <Text tone="muted" variant="small" {...props} />;
 }
 
-export function FieldError(props: TextProps) {
-  return (
-    <Text
-      accessibilityLiveRegion="polite"
-      tone="destructive"
-      variant="small"
-      {...props}
-    />
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   field: { gap: theme.spacing.small },
 }));

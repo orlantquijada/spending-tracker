@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import type { LucideIcon } from "lucide-react";
 import {
   Banknote,
   ChartPie,
@@ -8,19 +9,29 @@ import {
   PiggyBank,
 } from "lucide-react";
 import { shadeOf } from "@/lib/category-color";
+import type { AccountType } from "@/shared/accounts";
 import { colors } from "@/styles/tokens.stylex";
 
-const icons = {
+type Type = AccountType | "budgets";
+
+/** An account from a newer server can have a type this version lacks. */
+const icons: Partial<Record<Type, LucideIcon>> = {
   budgets: ChartPie,
   credit: CreditCard,
   debit: Landmark,
   goal: PiggyBank,
   loan: Handshake,
-} as const;
+};
 
 /** The icon for a type of account, in the color of the text around it. */
-export function AccountIcon({ size, type }: { size: number; type: string }) {
-  const Icon = icons[type as keyof typeof icons] ?? Banknote;
+export function AccountIcon({
+  size,
+  type,
+}: {
+  size: number;
+  type: Type | undefined;
+}) {
+  const Icon = (type && icons[type]) ?? Banknote;
   return <Icon aria-hidden size={size} />;
 }
 
@@ -33,7 +44,7 @@ export function AccountBadge({
 }: {
   color?: number;
   size?: number;
-  type: string;
+  type: Type | undefined;
 }) {
   return (
     <span

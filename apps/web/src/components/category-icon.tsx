@@ -85,6 +85,9 @@ const icons: Record<IconName, LucideIcon> = {
   work: Briefcase,
 };
 
+/** A category from a newer server can have an icon this version lacks. */
+const byName: Partial<Record<string, LucideIcon>> = icons;
+
 export function CategoryIcon({
   color,
   name = "other",
@@ -95,7 +98,7 @@ export function CategoryIcon({
   name?: string;
   size?: number;
 }) {
-  const Icon = icons[name as IconName] ?? Shapes;
+  const Icon = byName[name] ?? Shapes;
   return (
     <Icon
       aria-hidden

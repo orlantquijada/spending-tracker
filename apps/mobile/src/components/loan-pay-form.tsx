@@ -15,17 +15,14 @@ import {
   toLoanPayDraft,
   writeOffText,
 } from "@/shared/loans";
-import { AccountBadge } from "./account-badge";
 import { AccountPicker } from "./account-picker";
 import { AmountInput } from "./amount-input";
 import { CategoryPicker } from "./category-picker";
-import { CategoryBadge } from "./category-tile";
+import { ChooseAccount, ChooseCategory } from "./choose-row";
 import { DateField } from "./date-field";
 import { Button } from "./ui/button";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
-import { Icon } from "./ui/icon";
 import { Input } from "./ui/input";
-import { List, Row, RowText } from "./ui/list";
 import { Pill } from "./ui/pill";
 import { Text } from "./ui/text";
 
@@ -102,29 +99,19 @@ export function LoanPayForm({
               value={draft.interest}
             />
           </Field>
-          <List>
-            <Row onPress={() => setPicking("account")}>
-              <AccountBadge color={account?.color} type={account?.type ?? ""} />
-              <RowText
-                detail={lent ? "It went to" : "It came from"}
-                title={account?.name ?? "Choose an account"}
-              />
-              <Icon name="chevron_right" />
-            </Row>
-          </List>
+          <ChooseAccount
+            account={account}
+            detail={lent ? "It went to" : "It came from"}
+            onPress={() => setPicking("account")}
+          />
         </>
       )}
       {writeOff || draft.interest ? (
-        <List>
-          <Row onPress={() => setPicking("category")}>
-            <CategoryBadge category={category} />
-            <RowText
-              detail={writeOff ? "Category" : "Category for the interest"}
-              title={category?.name ?? "Choose a category"}
-            />
-            <Icon name="chevron_right" />
-          </Row>
-        </List>
+        <ChooseCategory
+          category={category}
+          detail={writeOff ? "Category" : "Category for the interest"}
+          onPress={() => setPicking("category")}
+        />
       ) : null}
       <View style={styles.group}>
         <Text variant="label">Date</Text>

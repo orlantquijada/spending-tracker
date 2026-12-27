@@ -1,11 +1,6 @@
-import { monthsSince, nextRepeat } from "./dates";
-import {
-  dayBefore,
-  formatDate,
-  formatPeso,
-  parsePeso,
-  toTyped,
-} from "./format";
+import type { AccountType } from "./accounts";
+import { dayBefore, monthsSince, nextRepeat } from "./dates";
+import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
 // How saving goals are doing, and the goal form's draft. A goal is an account,
 // so its balance is what's saved.
@@ -107,7 +102,7 @@ export function goalsText(goals: Goal[], today: string) {
 }
 
 /** The goals among someone's open accounts. */
-export const openGoals = <T extends { archived: boolean; type: string }>(
+export const openGoals = <T extends { archived: boolean; type: AccountType }>(
   accounts: T[]
 ) =>
   accounts.filter(

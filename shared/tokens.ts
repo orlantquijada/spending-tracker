@@ -30,6 +30,10 @@ export const layout = {
 // numbers: ruby, orange, amber, grass, cyan, blue, violet,
 // plum, lime, teal, bronze, sand. By step: tile 3, card 4 (5 in dark), fill 5,
 // bar 9, icon 11, and ink, for text on a color, 12.
+type C = string;
+/** One for each saved color number. */
+type Palette = [C, C, C, C, C, C, C, C, C, C, C, C];
+
 export const themes = {
   dark: {
     colors: {
@@ -145,7 +149,7 @@ export const themes = {
           "#262220",
           "#222221",
         ],
-      },
+      } satisfies Record<string, Palette>,
     },
     typography,
     ...layout,
@@ -257,7 +261,7 @@ export const themes = {
           "#f6edea",
           "#f1f0ef",
         ],
-      },
+      } satisfies Record<string, Palette>,
     },
     typography,
     ...layout,
@@ -285,7 +289,7 @@ export const accents = [
   { color: 6, name: "Violet" },
   { color: 7, name: "Plum" },
   { color: 1, name: "Orange" },
-];
+] as const;
 
 export const webFonts = {
   numeric: "Nunito, ui-rounded, system-ui, sans-serif",

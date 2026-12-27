@@ -1,3 +1,4 @@
+import type { ObjectType } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { MAX_PAYMENTS } from "../shared/recurring";
 import type { Id } from "./_generated/dataModel";
@@ -5,7 +6,7 @@ import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import type { Entry } from "./ledger";
-import { edit, record } from "./ledger";
+import { edit, findSaved, record } from "./ledger";
 import { cleanName } from "./names";
 import { clean } from "./transactions";
 
@@ -23,14 +24,7 @@ const fields = {
 };
 const direction = v.union(v.literal("lent"), v.literal("borrowed"));
 
-interface Fields {
-  accountId: Id<"accounts">;
-  amount: number;
-  date: string;
-  note?: string;
-  person: string;
-  schedule: { amount: number; date: string }[];
-}
+type Fields = ObjectType<typeof fields>;
 
 /** Lends or borrows money. A retry finds the first loan. */
 export const create = mutation({
@@ -198,14 +192,6 @@ async function getLoan(ctx: QueryCtx, userId: string, id: Id<"accounts">) {
   }
   return loan;
 }
-
-const findSaved = (ctx: QueryCtx, userId: string, requestId: string) =>
-  ctx.db
-    .query("transactions")
-    .withIndex("by_user_request", (q) =>
-      q.eq("userId", userId).eq("requestId", requestId)
-    )
-    .collect();
 
 /** What a loan stores besides its money. It goes by the person's name. */
 function details({ date, note, person, schedule }: Fields) {

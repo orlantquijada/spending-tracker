@@ -45,6 +45,9 @@ const icons: Record<IconName, AndroidSymbol> = {
   work: "work",
 };
 
+/** A category from a newer server can have an icon this version lacks. */
+const byName: Partial<Record<string, AndroidSymbol>> = icons;
+
 export function CategoryIcon({
   color,
   name = "other",
@@ -59,7 +62,7 @@ export function CategoryIcon({
   return (
     <Icon
       color={color === undefined ? undefined : shadeOf("icon", color)}
-      name={icons[name as IconName] ?? icons.other}
+      name={byName[name] ?? icons.other}
       size={size}
     />
   );

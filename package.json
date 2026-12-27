@@ -18,7 +18,7 @@
   },
   "scripts": {
     "build:apk": "scripts/build-apk.sh",
-    "check": "ultracite check && bun scripts/check-feature-map.ts && ! git grep --untracked -nE 'biome-ignore.*(noRestricted|noJsRestricted)' -- apps convex shared",
+    "check": "ultracite check && knip && bun scripts/check-feature-map.ts && ! git grep --untracked -nE 'biome-ignore.*(noRestricted|noJsRestricted)' -- apps convex shared",
     "deploy": "bun run check && bun run typecheck && bun run test && convex deploy --cmd 'bun run --cwd apps/web build' --cmd-url-env-var-name VITE_CONVEX_URL",
     "dev": "bun run --cwd apps/mobile start",
     "dev:backend": "convex dev",
@@ -43,6 +43,7 @@
     "@types/react": "catalog:",
     "convex-test": "^0.0.76",
     "fast-check": "^5.0.1",
+    "knip": "^6.58.0",
     "typescript": "catalog:",
     "ultracite": "8.4.2"
   },

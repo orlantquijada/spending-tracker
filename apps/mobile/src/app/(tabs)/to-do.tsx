@@ -77,7 +77,7 @@ function Badge({ row }: { row: TodoRow }) {
     return <CategoryBadge category={row} />;
   }
   const account = accounts?.find(({ _id }) => _id === row.accountId);
-  return <AccountBadge color={account?.color} type={account?.type ?? ""} />;
+  return <AccountBadge color={account?.color} type={account?.type} />;
 }
 
 const styles = StyleSheet.create((theme) => ({

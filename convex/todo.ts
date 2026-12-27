@@ -112,7 +112,6 @@ const loans = (
           {
             ...due,
             accountId,
-            accountType: loan.type,
             key: accountId,
             lent: direction === "lent",
             name,
@@ -141,7 +140,6 @@ const low = (
           {
             ...found,
             accountId,
-            accountType: type,
             key: accountId,
             name,
             type: "low",
@@ -222,7 +220,6 @@ const goals = (accounts: Accounts, day: string): Row[] =>
       ? [
           {
             accountId,
-            accountType: "goal",
             date: behind.since,
             key: accountId,
             name,

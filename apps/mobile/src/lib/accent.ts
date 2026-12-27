@@ -5,12 +5,14 @@ import { accents, themes } from "@/shared/tokens";
 const KEY = "accent";
 
 function savedColor() {
+  let saved: string | null = null;
   try {
-    const saved = getItem(KEY);
-    return accents.find(({ color }) => String(color) === saved)?.color;
+    saved = getItem(KEY);
   } catch {
     // This runs before the first screen, so a failed read must not stop the app.
   }
+  const known = accents.find(({ color }) => String(color) === saved);
+  return (known ?? accents[0]).color;
 }
 
 const withAccent = (theme: typeof themes.light, color: number) => ({
@@ -23,7 +25,7 @@ const withAccent = (theme: typeof themes.light, color: number) => ({
 
 /** Both themes, in the accent color this device uses. */
 export function savedThemes() {
-  const color = savedColor() ?? accents[0].color;
+  const color = savedColor();
   return {
     dark: withAccent(themes.dark, color),
     light: withAccent(themes.light, color),

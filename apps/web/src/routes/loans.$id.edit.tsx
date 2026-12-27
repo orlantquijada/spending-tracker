@@ -71,7 +71,7 @@ function DeleteLoan({ id }: { id: Id<"accounts"> }) {
         destructive
         onConfirm={async () => {
           if (start && (await run(() => remove({ id: start._id })))) {
-            navigate({ replace: true, to: "/loans" });
+            await navigate({ replace: true, to: "/loans" });
           }
         }}
         onOpenChange={setAsking}
