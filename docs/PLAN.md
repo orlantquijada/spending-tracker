@@ -52,7 +52,7 @@ Two agents can work side by side, one on each list. Each list goes in order.
 
 **Android app for phones:** `bun run build:apk` builds it on the live database and saves it as `~/Downloads/spending-tracker.apk`. It signs with `~/.android/spending-tracker.jks` and its `.pass` file, which aren't in Git. Back up both, because phones only accept updates signed with that key.
 
-**Android updates:** installed apps download new versions of our own code by themselves, from the `spending-tracker` project on Expo's free plan. They download one when the app opens, and show it the next time the app starts.
+**Android updates:** installed apps download new versions of our own code by themselves, from the `spending-tracker` project on Expo's free plan. They download one when the app opens, and show it the next time the app starts. **Check for updates** in Settings does both right away.
 
 - **After merging a change that affects Android:** wait for Cloudflare to finish, then run `bun run publish:update` on an up-to-date `main`. It stops if the live server doesn't have that commit yet, because the new app may need it.
 - **When it says native code changed:** run `bun run build:apk`, and send people the new file. This happens after adding or upgrading a native package, or changing `app.json` or the icon. Installed apps ignore updates that need different native code.
