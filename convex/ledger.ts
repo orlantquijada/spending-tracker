@@ -2,7 +2,7 @@ import type { WithoutSystemFields } from "convex/server";
 import { ConvexError } from "convex/values";
 import { isDate, nextRepeat, today } from "../shared/dates";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { getOwned } from "./auth";
 
 // The only module that writes transactions or an account's balance, so one
@@ -115,6 +115,9 @@ export async function edit(
   const rows = toRows(entry);
   await inOrder(rows, async (next, i) => {
     const old = saved[i];
+    if (!old) {
+      throw new ConvexError("Not found");
+    }
     if (old.accountId !== next.accountId) {
       const from = await ctx.db.get("accounts", old.accountId);
       // Interest saved with a payment would stay behind.
@@ -402,7 +405,8 @@ async function inOrder<T>(
   }
 }
 
-function findSaved(ctx: MutationCtx, userId: string, requestId: string) {
+/** What one save wrote: both sides of a transfer, or one row. */
+export function findSaved(ctx: QueryCtx, userId: string, requestId: string) {
   return ctx.db
     .query("transactions")
     .withIndex("by_user_request", (q) =>

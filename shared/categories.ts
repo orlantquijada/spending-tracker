@@ -143,9 +143,10 @@ export function nextColor(
   all: (Category & { color: number })[],
   kind: Category["kind"]
 ) {
-  const counts = new Array<number>(COLOR_COUNT).fill(0);
-  for (const { color } of topLevel(all, kind)) {
-    counts[color] += 1;
-  }
+  const used = topLevel(all, kind);
+  const counts = Array.from(
+    { length: COLOR_COUNT },
+    (_, i) => used.filter(({ color }) => color === i).length
+  );
   return counts.indexOf(Math.min(...counts));
 }

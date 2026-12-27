@@ -44,30 +44,9 @@ export function FieldDescription({
   );
 }
 
-/**
- * Shows while the Field is `invalid`. When it isn't, Base UI's own validity
- * checks decide (`match={true}` would always show it).
- */
-export function FieldError(
-  props: Omit<BaseField.Error.Props, "className" | "style">
-) {
-  return (
-    <BaseField.Error
-      match={useFieldInvalid()}
-      {...props}
-      {...stylex.props(styles.error)}
-    />
-  );
-}
-
 const styles = stylex.create({
   description: {
     color: colors.mutedForeground,
-    fontSize: text.smallSize,
-    lineHeight: text.smallLine,
-  },
-  error: {
-    color: colors.destructive,
     fontSize: text.smallSize,
     lineHeight: text.smallLine,
   },

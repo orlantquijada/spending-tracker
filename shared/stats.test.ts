@@ -6,14 +6,14 @@ test("a month's calendar starts on the right weekday", () => {
   // February 2026 starts on a Sunday, and August 2026 on a Saturday.
   const february = weeksOf("2026-02");
   expect(february).toHaveLength(4);
-  expect([february[0][0], february[3][6]]).toEqual([
+  expect([february[0]?.[0], february[3]?.[6]]).toEqual([
     "2026-02-01",
     "2026-02-28",
   ]);
   const august = weeksOf("2026-08");
   expect(august).toHaveLength(6);
-  expect(august[0].slice(5)).toEqual([undefined, "2026-08-01"]);
-  expect(august[5].slice(0, 3)).toEqual([
+  expect(august[0]?.slice(5)).toEqual([undefined, "2026-08-01"]);
+  expect(august[5]?.slice(0, 3)).toEqual([
     "2026-08-30",
     "2026-08-31",
     undefined,

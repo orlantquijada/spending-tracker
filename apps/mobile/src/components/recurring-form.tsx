@@ -19,17 +19,14 @@ import {
   readRecurring,
   UNITS,
 } from "@/shared/recurring";
-import { AccountBadge } from "./account-badge";
 import { AccountPicker } from "./account-picker";
 import { AmountInput } from "./amount-input";
 import { CategoryPicker } from "./category-picker";
-import { CategoryBadge } from "./category-tile";
+import { ChooseAccount, ChooseCategory } from "./choose-row";
 import { DateField } from "./date-field";
 import { Button } from "./ui/button";
 import { Field, FieldLabel } from "./ui/field";
-import { Icon } from "./ui/icon";
 import { Input } from "./ui/input";
-import { List, Row, RowText } from "./ui/list";
 import { Pill } from "./ui/pill";
 import { Segmented } from "./ui/segmented";
 import { Text } from "./ui/text";
@@ -107,16 +104,10 @@ export function RecurringForm({
           />
         </Field>
       )}
-      <List>
-        <Row onPress={() => setPicking("category")}>
-          <CategoryBadge category={category} />
-          <RowText
-            detail="Category"
-            title={category?.name ?? "Choose a category"}
-          />
-          <Icon name="chevron_right" />
-        </Row>
-      </List>
+      <ChooseCategory
+        category={category}
+        onPress={() => setPicking("category")}
+      />
       {subs.length > 0 ? (
         <View style={styles.wrap}>
           {subs.map(({ _id: id, name }) => {
@@ -137,16 +128,7 @@ export function RecurringForm({
           })}
         </View>
       ) : null}
-      <List>
-        <Row onPress={() => setPicking("account")}>
-          <AccountBadge color={account?.color} type={account?.type ?? ""} />
-          <RowText
-            detail="Account"
-            title={account?.name ?? "Choose an account"}
-          />
-          <Icon name="chevron_right" />
-        </Row>
-      </List>
+      <ChooseAccount account={account} onPress={() => setPicking("account")} />
       <View style={styles.group}>
         <Text variant="label">Repeats every</Text>
         <View style={styles.every}>

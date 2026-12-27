@@ -1,14 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { AccountBadge } from "@/components/account-badge";
 import { AccountPicker } from "@/components/account-picker";
 import { AmountInput } from "@/components/amount-input";
+import { ChooseAccount } from "@/components/choose-row";
 import { DateField } from "@/components/date-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { List, Row, RowText } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
 import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
@@ -106,16 +104,11 @@ export function LoanForm({
           value={draft.amount}
         />
       </Field>
-      <List>
-        <Row onClick={() => setPicking(true)}>
-          <AccountBadge color={account?.color} type={account?.type ?? ""} />
-          <RowText
-            detail={lent ? "It came from" : "It went to"}
-            title={account?.name ?? "Choose an account"}
-          />
-          <ChevronRight aria-hidden size={18} />
-        </Row>
-      </List>
+      <ChooseAccount
+        account={account}
+        detail={lent ? "It came from" : "It went to"}
+        onClick={() => setPicking(true)}
+      />
       <Field>
         <Text variant="label">{lent ? "Lent on" : "Borrowed on"}</Text>
         <DateField

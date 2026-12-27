@@ -1,4 +1,5 @@
-import { dayInMonth } from "./dates";
+import type { Doc } from "../convex/_generated/dataModel";
+import { dayInMonth, parts } from "./dates";
 
 // What a card or a loan asks for, and when. Amounts are whole centavos.
 
@@ -7,7 +8,7 @@ export function lastStatement(
   { dueDay, statementDay }: { dueDay: number; statementDay: number },
   today: string
 ) {
-  const [year, month] = today.split("-").map(Number);
+  const { month, year } = parts(today);
   // The closing day itself still counts toward the statement.
   const closed =
     dayInMonth(year, month, statementDay) < today ? month : month - 1;
@@ -32,9 +33,9 @@ export function availableCredit(
   return limit + balance - unbilled;
 }
 
-interface Change {
+export interface Change {
   amount: number;
-  kind: string;
+  kind: Doc<"transactions">["kind"];
 }
 
 /** What's left to pay on a card's last statement. `since` is the card's
@@ -111,7 +112,7 @@ export function nextLoanDue(
 ) {
   const next = schedule
     .map(({ date }) => date)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .find((date) => loanDue(owed, schedule, date) > 0);
   return next
     ? {

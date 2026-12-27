@@ -1,13 +1,11 @@
 import { router, Stack } from "expo-router";
-import { View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
+import { EmptyList } from "@/components/empty-list";
 import { ProgressRow } from "@/components/progress-row";
 import { Screen } from "@/components/screen";
-import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
-import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
@@ -55,22 +53,10 @@ export default function GoalsScreen() {
         </List>
       ) : null}
       {accounts && goals.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.center} tone="muted" variant="small">
-            Set aside money for something, and see how close you are.
-          </Text>
-          <Button onPress={add}>Add goal</Button>
-        </View>
+        <EmptyList action="Add goal" onPress={add}>
+          Set aside money for something, and see how close you are.
+        </EmptyList>
       ) : null}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  center: { textAlign: "center" },
-  empty: {
-    alignItems: "center",
-    gap: theme.spacing.medium,
-    paddingVertical: theme.spacing.large,
-  },
-}));

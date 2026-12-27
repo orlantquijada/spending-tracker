@@ -16,6 +16,7 @@ import {
   addCard,
   addCategory,
   addInstallment,
+  at,
   balanceOf,
   base,
   checkSums,
@@ -176,7 +177,7 @@ ledgerTest(
         0
       );
       // Deleting a payment never brings it back.
-      await remove(ctx, ME, (await history(ctx, card))[0]._id);
+      await remove(ctx, ME, at(await history(ctx, card), 0)._id);
       await runJob(ctx, laptop);
       expect(await balanceOf(ctx, card)).toBe(-800_000);
     });

@@ -8,7 +8,8 @@ export function useStarter() {
   const ensureStarter = useMutation(api.categories.ensureStarter);
   useEffect(() => {
     if (isNew) {
-      ensureStarter();
+      // Convex sends it again by itself until it gets through.
+      void ensureStarter();
     }
   }, [isNew, ensureStarter]);
 }

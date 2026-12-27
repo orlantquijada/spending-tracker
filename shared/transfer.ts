@@ -1,3 +1,5 @@
+import type { Id } from "../convex/_generated/dataModel";
+import type { AccountType } from "./accounts";
 import { isEveryday } from "./accounts";
 import type { BaseDraft } from "./entry";
 import { useCounted, useDraft } from "./entry";
@@ -8,7 +10,7 @@ import { goalState } from "./goals";
 // to it.
 
 interface Account {
-  _id: string;
+  _id: Id<"accounts">;
   archived: boolean;
   balance: number;
   card?: { ask: boolean; full: number; minimum: number };
@@ -18,7 +20,7 @@ interface Account {
   name: string;
   plan?: { date: string; saved: number };
   target?: number;
-  type: string;
+  type: AccountType;
 }
 
 interface Draft<A> extends BaseDraft {
@@ -48,7 +50,7 @@ export function toTransferDraft<A>(row: {
 }
 
 /** The amounts people usually pay on a card or add to a goal, largest first. */
-export function payChoices(account: Account, today: string) {
+export function payChoices(account: Omit<Account, "_id">, today: string) {
   return usualAmounts(account, today)
     .filter(
       ({ amount }, i, all) =>
@@ -60,7 +62,10 @@ export function payChoices(account: Account, today: string) {
     }));
 }
 
-function usualAmounts({ target, ...account }: Account, today: string) {
+function usualAmounts(
+  { target, ...account }: Omit<Account, "_id">,
+  today: string
+) {
   const { balance, card, type } = account;
   if (target !== undefined) {
     const { behind, next } = goalState({ ...account, target }, today);
@@ -87,7 +92,10 @@ export function firstTyped(account: Account | undefined, asked?: number) {
 }
 
 /** What the form calls itself. */
-export function transferTitle(from?: { type: string }, to?: { type: string }) {
+export function transferTitle(
+  from?: Pick<Account, "type">,
+  to?: Pick<Account, "type">
+) {
   if (from?.type === "loan" || to?.type === "loan") {
     return "Loan payment";
   }
@@ -101,7 +109,7 @@ export function useTransfer<A extends Account>({
   today,
 }: {
   accounts: A[];
-  initial: Draft<A["_id"]>;
+  initial: Draft<Id<"accounts">>;
   /** The account this device used last. */
   lastAccountId: string | null;
   today: string;
@@ -138,16 +146,16 @@ export function useTransfer<A extends Account>({
             amount,
             counted,
             date,
-            from: from._id as A["_id"],
+            from: from._id,
             kind: "transfer" as const,
             note: draft.note,
-            to: to._id as A["_id"],
+            to: to._id,
           }
         : undefined,
     from,
     openAccounts,
     /** Picking the account on the other side swaps the two. */
-    pick: (side: "from" | "to", id: A["_id"]) => {
+    pick: (side: "from" | "to", id: Id<"accounts">) => {
       const now = { from: from?._id, to: to?._id };
       const other = side === "from" ? "to" : "from";
       form.set({

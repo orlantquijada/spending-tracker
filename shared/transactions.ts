@@ -1,3 +1,4 @@
+import type { AccountType } from "./accounts";
 import { formatPeso } from "./format";
 
 // How a transaction reads in a list, on the Accounts and Transactions screens.
@@ -26,7 +27,10 @@ export type ListRow = {
 const nameOf = (all: Named[], id: string | undefined) =>
   all.find(({ _id }) => _id === id)?.name;
 
-type Side = Named & { direction?: string; type: string };
+export type Side = Named & {
+  direction?: "borrowed" | "lent";
+  type: AccountType;
+};
 
 /** The loan a transfer belongs to, and whether that transfer began it. */
 export function loanOf<A extends Side>(row: ListRow, accounts: A[]) {

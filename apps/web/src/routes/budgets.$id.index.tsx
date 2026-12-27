@@ -12,12 +12,13 @@ import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { shadeOf } from "@/lib/category-color";
+import { toId } from "@/lib/to-id";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod } from "@/shared/budgets";
-import { dayAfter, isDate } from "@/shared/dates";
-import { dayBefore, formatPeso } from "@/shared/format";
+import { dayAfter, dayBefore, isDate } from "@/shared/dates";
+import { formatPeso } from "@/shared/format";
 import { groupByDay } from "@/shared/transactions";
 import { colors, layout } from "@/styles/tokens.stylex";
 
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/budgets/$id/")({
 });
 
 function BudgetPage() {
-  const id = Route.useParams().id as Id<"budgets">;
+  const id = toId("budgets", Route.useParams().id);
   const today = useToday();
   const { day = today } = Route.useSearch();
   const navigate = useNavigate();
@@ -145,9 +146,9 @@ function DeleteButton({ id }: { id: Id<"budgets"> }) {
         description="Its transactions stay."
         destructive
         // Leaves first: the budget disappears before the delete finishes.
-        onConfirm={() => {
+        onConfirm={async () => {
           goBack();
-          run(() => remove({ id }));
+          await run(() => remove({ id }));
         }}
         onOpenChange={setAsking}
         open={asking}

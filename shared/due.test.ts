@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
+import type { Change } from "./due";
 import { availableCredit, statementDue } from "./due";
 
 test("a statement counts payments, not other changes after it closed", () => {
   // ₱5,000 at closing, then a ₱1,000 cash advance, ₱300 lunch, ₱2,000 paid.
-  const since = [
+  const since: Change[] = [
     { amount: -100_000, kind: "transfer" },
     { amount: -30_000, kind: "spending" },
     { amount: 200_000, kind: "transfer" },
@@ -20,13 +21,13 @@ test("a statement counts payments, not other changes after it closed", () => {
 
 test("a statement never asks for more than what's owed", () => {
   // ₱200 left of ₱5,000 after a refund, so the ₱500 minimum drops too.
-  const refund = [{ amount: 480_000, kind: "income" }];
+  const refund: Change[] = [{ amount: 480_000, kind: "income" }];
   expect(statementDue(-20_000, refund, { minimum: 50_000 })).toEqual({
     full: 20_000,
     minimum: 20_000,
   });
   // Counting the card since then beats the minimum. The log had ₱300 at closing.
-  const counted = [{ amount: 30_000, kind: "adjustment" }];
+  const counted: Change[] = [{ amount: 30_000, kind: "adjustment" }];
   expect(statementDue(0, counted, { minimum: 50_000 }).full).toBe(0);
 });
 

@@ -25,6 +25,8 @@ Orlan is hands-off here. A handful of people use the app.
 - Android only: no `.ios.tsx` files. iPhone users get the web app.
 - Web is one phone-width column. No desktop layout.
 - No effects or timers. Lint allows them only in the files listed in the last override in `biome.jsonc`. Add a file there only when nothing else works, never a `biome-ignore`.
+- `bun run check` also stops unused files, exports, and packages (`knip.jsonc`), Convex functions without `requireUserId`, and money writes outside `convex/ledger.ts` (`lint/*.grit`). Delete unused code instead of ignoring it. Knip can't see unused exports in `convex/`, so check those by hand.
+- Don't cast with `as`. Fix the type where it starts. On web, `toId` turns text from an address into an ID.
 - When Orlan corrects a repeated mistake, block it with a lint rule or check if one can catch it. Write a rule here only if none can.
 - Copy Spending Tracker's layout and flow, never its name, icons, or artwork.
 

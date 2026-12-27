@@ -34,7 +34,6 @@ export interface BudgetTodo<Id = string> extends Shared {
 /** A goal that's behind. Its date is when that money was due. */
 export interface GoalTodo<Id = string> extends Shared {
   accountId: Id;
-  accountType: "goal";
   name: string;
   /** What to add to catch up. */
   short: number;
@@ -55,7 +54,6 @@ export interface BillTodo extends Shared {
 /** A loan with a payment due. */
 export interface LoanTodo<Id = string> extends Shared {
   accountId: Id;
-  accountType: "loan";
   /** Everything that's late, or else the next payment. */
   amount: number;
   lent: boolean;
@@ -67,7 +65,6 @@ export interface LoanTodo<Id = string> extends Shared {
 /** An account that can't cover its next bills. */
 export interface LowTodo<Id = string> extends Shared {
   accountId: Id;
-  accountType: string;
   name: string;
   /** What to add so it can. */
   short: number;
@@ -89,7 +86,7 @@ interface Words {
   title: string;
 }
 
-export function dueText(date: string, today: string) {
+function dueText(date: string, today: string) {
   if (date === today) {
     return "Due today";
   }

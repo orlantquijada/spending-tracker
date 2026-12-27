@@ -21,10 +21,6 @@ export function toast({ description, title, variant = "info" }: ToastMessage) {
   return manager.add({ description, title, type: variant });
 }
 
-export function dismissToast() {
-  manager.close();
-}
-
 export function Toaster() {
   return (
     <Toast.Provider toastManager={manager}>

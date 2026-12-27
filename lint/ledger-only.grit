@@ -1,0 +1,15 @@
+language js(typescript, jsx)
+
+// Only convex/ledger.ts writes transactions and balances, so every balance stays
+// the sum of its transactions.
+or {
+  `$db.insert("transactions", $...)`,
+  `$db.patch("transactions", $...)`,
+  `$db.replace("transactions", $...)`,
+  `$db.delete("transactions", $...)`,
+  `$db.patch("accounts", $id, { $fields })` where {
+    $fields <: contains `balance: $value`
+  }
+} as $write where {
+  register_diagnostic(span=$write, message="Only convex/ledger.ts writes transactions and balances. Use its functions instead.")
+}

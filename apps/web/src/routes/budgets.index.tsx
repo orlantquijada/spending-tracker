@@ -2,9 +2,9 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { CategoryBadge } from "@/components/category-tile";
+import { EmptyList } from "@/components/empty-list";
 import { Page } from "@/components/page";
 import { ProgressRow } from "@/components/progress-row";
-import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
@@ -69,28 +69,18 @@ function Budgets() {
         </section>
       ))}
       {budgets?.length === 0 ? (
-        <div {...stylex.props(styles.empty)}>
-          <Text as="p" tone="muted" variant="small">
-            Set a limit for a category, and see what's left of it as you spend.
-          </Text>
-          <Button onClick={() => navigate({ to: "/budgets/new" })}>
-            Add budget
-          </Button>
-        </div>
+        <EmptyList
+          action="Add budget"
+          onClick={() => navigate({ to: "/budgets/new" })}
+        >
+          Set a limit for a category, and see what's left of it as you spend.
+        </EmptyList>
       ) : null}
     </Page>
   );
 }
 
 const styles = stylex.create({
-  empty: {
-    alignItems: "center",
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceMedium,
-    paddingBlock: layout.spaceLarge,
-    textAlign: "center",
-  },
   group: {
     display: "flex",
     flexDirection: "column",

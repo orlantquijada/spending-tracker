@@ -3,6 +3,7 @@ import { useMutation } from "convex/react";
 import { TransferForm } from "@/components/transfer-form";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { toId } from "@/lib/to-id";
 import { useAccounts } from "@/lib/use-accounts";
 import { firstTyped } from "@/shared/transfer";
 
@@ -17,8 +18,8 @@ export const Route = createFileRoute("/transfer")({
   component: NewTransfer,
   validateSearch: (search: Record<string, unknown>): Search => ({
     amount: Number(search.amount) || undefined,
-    from: search.from as Search["from"],
-    to: search.to as Search["to"],
+    from: search.from ? toId("accounts", search.from) : undefined,
+    to: search.to ? toId("accounts", search.to) : undefined,
   }),
 });
 

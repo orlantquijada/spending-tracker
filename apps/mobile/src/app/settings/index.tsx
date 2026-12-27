@@ -25,7 +25,7 @@ import { exportCsv } from "@/shared/csv";
 async function share({ name, text }: { name: string; text: string }) {
   const file = new File(Paths.cache, name);
   file.create({ overwrite: true });
-  file.write(text);
+  await file.write(text);
   await shareAsync(file.uri, { mimeType: "text/csv" });
 }
 

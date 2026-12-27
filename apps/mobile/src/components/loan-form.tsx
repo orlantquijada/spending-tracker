@@ -18,15 +18,13 @@ import {
   readSchedule,
 } from "@/shared/loans";
 import { planText, UNITS } from "@/shared/recurring";
-import { AccountBadge } from "./account-badge";
 import { AccountPicker } from "./account-picker";
 import { AmountInput } from "./amount-input";
+import { ChooseAccount } from "./choose-row";
 import { DateField } from "./date-field";
 import { Button } from "./ui/button";
 import { Field, FieldLabel } from "./ui/field";
-import { Icon } from "./ui/icon";
 import { Input } from "./ui/input";
-import { List, Row, RowText } from "./ui/list";
 import { Pill } from "./ui/pill";
 import { Segmented } from "./ui/segmented";
 import { Text } from "./ui/text";
@@ -100,16 +98,11 @@ export function LoanForm({
           value={draft.amount}
         />
       </Field>
-      <List>
-        <Row onPress={() => setPicking(true)}>
-          <AccountBadge color={account?.color} type={account?.type ?? ""} />
-          <RowText
-            detail={lent ? "It came from" : "It went to"}
-            title={account?.name ?? "Choose an account"}
-          />
-          <Icon name="chevron_right" />
-        </Row>
-      </List>
+      <ChooseAccount
+        account={account}
+        detail={lent ? "It came from" : "It went to"}
+        onPress={() => setPicking(true)}
+      />
       <View style={styles.group}>
         <Text variant="label">{lent ? "Lent on" : "Borrowed on"}</Text>
         <DateField

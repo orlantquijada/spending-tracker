@@ -6,7 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
-import { edit, record, remove as removeRows } from "./ledger";
+import { edit, findSaved, record, remove as removeRows } from "./ledger";
 
 /** How far back the entry form looks for the accounts someone uses. */
 const MAX_RECENT = 200;
@@ -228,12 +228,7 @@ export const remove = mutation({
     const userId = await requireUserId(ctx);
     const { requestId } = await getEditable(ctx, userId, id);
     await removeRows(ctx, userId, id);
-    const interest = await ctx.db
-      .query("transactions")
-      .withIndex("by_user_request", (q) =>
-        q.eq("userId", userId).eq("requestId", `${requestId}:interest`)
-      )
-      .first();
+    const [interest] = await findSaved(ctx, userId, `${requestId}:interest`);
     if (interest) {
       await removeRows(ctx, userId, interest._id);
     }

@@ -160,23 +160,24 @@ export const pay = mutation({
   handler: async (ctx, { dueDate, entry, id }) => {
     const { subcategoryId } = entry;
     const payment = { ...clean(entry), subcategoryId };
-    await handleOnce(ctx, id, dueDate, payment);
+    await handleOnce(ctx, await requireUserId(ctx), id, dueDate, payment);
   },
 });
 
 /** Passes over one date of a bill, and logs nothing. */
 export const skip = mutation({
   args: { dueDate: v.string(), id: v.id("recurring") },
-  handler: async (ctx, { dueDate, id }) => await handleOnce(ctx, id, dueDate),
+  handler: async (ctx, { dueDate, id }) =>
+    await handleOnce(ctx, await requireUserId(ctx), id, dueDate),
 });
 
 async function handleOnce(
   ctx: MutationCtx,
+  userId: string,
   id: Id<"recurring">,
   dueDate: string,
   payment?: Payment
 ) {
-  const userId = await requireUserId(ctx);
   if (!(await handleDate(ctx, userId, id, dueDate, payment))) {
     throw new ConvexError("This was already paid or skipped");
   }

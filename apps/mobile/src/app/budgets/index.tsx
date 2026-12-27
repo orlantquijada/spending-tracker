@@ -2,9 +2,9 @@ import { router, Stack } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { CategoryBadge } from "@/components/category-tile";
+import { EmptyList } from "@/components/empty-list";
 import { ProgressRow } from "@/components/progress-row";
 import { Screen } from "@/components/screen";
-import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
@@ -73,24 +73,15 @@ export default function BudgetsScreen() {
         </View>
       ))}
       {budgets?.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.center} tone="muted" variant="small">
-            Set a limit for a category, and see what's left of it as you spend.
-          </Text>
-          <Button onPress={add}>Add budget</Button>
-        </View>
+        <EmptyList action="Add budget" onPress={add}>
+          Set a limit for a category, and see what's left of it as you spend.
+        </EmptyList>
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  center: { textAlign: "center" },
-  empty: {
-    alignItems: "center",
-    gap: theme.spacing.medium,
-    paddingVertical: theme.spacing.large,
-  },
   group: { gap: theme.spacing.small },
   total: {
     alignItems: "baseline",

@@ -43,7 +43,7 @@ export function TransactionRow({
           category={categories.find(({ _id }) => _id === row.categoryId)}
         />
       ) : (
-        <AccountBadge color={from?.color} type={from?.type ?? ""} />
+        <AccountBadge color={from?.color} type={from?.type} />
       )}
       <RowText
         detail={

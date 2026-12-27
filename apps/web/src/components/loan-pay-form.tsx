@@ -1,16 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { AccountBadge } from "@/components/account-badge";
 import { AccountPicker } from "@/components/account-picker";
 import { AmountInput } from "@/components/amount-input";
 import { CategoryPicker } from "@/components/category-picker";
-import { CategoryBadge } from "@/components/category-tile";
+import { ChooseAccount, ChooseCategory } from "@/components/choose-row";
 import { DateField } from "@/components/date-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { List, Row, RowText } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
@@ -106,29 +103,19 @@ export function LoanPayForm({
               value={draft.interest}
             />
           </Field>
-          <List>
-            <Row onClick={() => setPicking("account")}>
-              <AccountBadge color={account?.color} type={account?.type ?? ""} />
-              <RowText
-                detail={lent ? "It went to" : "It came from"}
-                title={account?.name ?? "Choose an account"}
-              />
-              <ChevronRight aria-hidden size={18} />
-            </Row>
-          </List>
+          <ChooseAccount
+            account={account}
+            detail={lent ? "It went to" : "It came from"}
+            onClick={() => setPicking("account")}
+          />
         </>
       )}
       {writeOff || draft.interest ? (
-        <List>
-          <Row onClick={() => setPicking("category")}>
-            <CategoryBadge category={category} />
-            <RowText
-              detail={writeOff ? "Category" : "Category for the interest"}
-              title={category?.name ?? "Choose a category"}
-            />
-            <ChevronRight aria-hidden size={18} />
-          </Row>
-        </List>
+        <ChooseCategory
+          category={category}
+          detail={writeOff ? "Category" : "Category for the interest"}
+          onClick={() => setPicking("category")}
+        />
       ) : null}
       <Field>
         <Text variant="label">Date</Text>

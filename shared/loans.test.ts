@@ -41,7 +41,7 @@ test("the totals name each way there's money, and never go blank", () => {
   expect(totals(0)).toEqual([{ amount: 0, label: "Owed to you" }]);
 });
 
-test("saving a loan's form again without changes keeps its schedule", () => {
+test("saving a loan's form again without changes keeps its schedule", async () => {
   const drafts = fields({
     count: integer({ max: 60, min: 1 }),
     day: integer({ max: 1500, min: 0 }),
@@ -50,7 +50,7 @@ test("saving a loan's form again without changes keeps its schedule", () => {
     total: integer({ max: 1_000_000, min: 40 }),
     unit: constantFrom("day" as const, "week" as const, "month" as const),
   });
-  assert(
+  await assert(
     property(drafts, ({ count, day, due, payments, total, unit }) => {
       const dueDate = new Date(Date.UTC(2027, 0, 1 + day))
         .toISOString()
@@ -101,7 +101,11 @@ test("a payment can't take more than what's owed, or miss its category", () => {
 });
 
 test("the log shows what was still owed after each row", () => {
-  const row = { accountId: "ben", kind: "transfer", otherAccountId: "bank" };
+  const row = {
+    accountId: "ben",
+    kind: "transfer",
+    otherAccountId: "bank",
+  } as const;
   const rows = [
     { ...row, _id: "d", amount: 300, date: "2027-01-20" },
     {
@@ -110,7 +114,7 @@ test("the log shows what was still owed after each row", () => {
       amount: -50,
       categoryId: "fees",
       date: "2027-01-15",
-      kind: "spending",
+      kind: "spending" as const,
     },
     { ...row, _id: "b", amount: 200, date: "2027-01-10" },
     { ...row, _id: "a", amount: -900, date: "2027-01-01" },
