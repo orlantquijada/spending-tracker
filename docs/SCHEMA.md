@@ -70,7 +70,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 ### Money
 
-1. ✓ Only `convex/ledger.ts` writes transactions or balances. Each change updates both in one mutation, which Convex saves completely or not at all.
+1. ✓ Only `convex/ledger.ts` writes transactions or balances. Each change updates both in one mutation, which Convex saves completely or not at all. It also trims every note, and refuses one over 200 characters.
 2. ✓ Amounts are whole centavos. Spending is negative, income is positive, and a transfer's two rows add up to zero.
 3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late. For an entry dated the same day, the person says which accounts already include it, in `counted`. Then that day's last adjustment moves after the entry, and the balance stays as it was.
 4. ✓ Dates are real days, today or earlier. So a balance is always today's.

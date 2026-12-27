@@ -195,14 +195,7 @@ export const adjust = mutation({
   },
   handler: async (ctx, { balance, id, note, requestId }) => {
     const userId = await requireUserId(ctx);
-    await adjustBalance(
-      ctx,
-      userId,
-      requestId,
-      id,
-      balance,
-      note?.trim() || undefined
-    );
+    await adjustBalance(ctx, userId, requestId, id, balance, note);
   },
 });
 

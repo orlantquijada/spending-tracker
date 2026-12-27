@@ -8,7 +8,6 @@ import { getOwned, requireUserId } from "./auth";
 import type { Entry } from "./ledger";
 import { edit, findSaved, record } from "./ledger";
 import { cleanName } from "./names";
-import { clean } from "./transactions";
 
 // A loan is an account, so accounts.ts lists it. It starts with one transfer,
 // and each payment is another. The ledger checks they stay within the loan.
@@ -88,9 +87,8 @@ export const pay = mutation({
     note: v.optional(v.string()),
     requestId: v.string(),
   },
-  handler: async (ctx, { categoryId, id, interest, requestId, ...args }) => {
+  handler: async (ctx, { categoryId, id, interest, requestId, ...payment }) => {
     const userId = await requireUserId(ctx);
-    const payment = clean(args);
     const lent = (await getLoan(ctx, userId, id)).direction === "lent";
     const interestId = `${requestId}:interest`;
     // Either part means the whole payment was saved.
@@ -148,16 +146,11 @@ export const writeOff = mutation({
   handler: async (ctx, { id, requestId, ...entry }) => {
     const userId = await requireUserId(ctx);
     const loan = await getLoan(ctx, userId, id);
-    await record(
-      ctx,
-      userId,
-      requestId,
-      clean({
-        ...entry,
-        accountId: id,
-        kind: loan.direction === "lent" ? "spending" : "income",
-      })
-    );
+    await record(ctx, userId, requestId, {
+      ...entry,
+      accountId: id,
+      kind: loan.direction === "lent" ? "spending" : "income",
+    });
   },
 });
 
@@ -222,5 +215,5 @@ function toTransfer(
   }: Pick<Fields, "accountId" | "amount" | "date" | "note">
 ): Entry {
   const [from, to] = out ? [accountId, loanId] : [loanId, accountId];
-  return { ...clean({ amount, date, note }), from, kind: "transfer", to };
+  return { amount, date, from, kind: "transfer", note, to };
 }
