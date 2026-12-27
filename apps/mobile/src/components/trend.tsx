@@ -7,6 +7,7 @@ import {
   formatMonthShort,
   formatPeso,
 } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { Text } from "./ui/text";
 
 const TALLEST = 100;
@@ -18,6 +19,7 @@ export function Trend({
   months: { amount: number; month: string }[];
 }) {
   const today = useToday();
+  const hide = useHideMoney();
   const most = Math.max(...months.map(({ amount }) => amount));
   return (
     <View style={styles.chart}>
@@ -26,14 +28,16 @@ export function Trend({
         const tone = last ? "default" : "muted";
         return (
           <View
-            accessibilityLabel={`${formatMonth(month, today)}: ${formatPeso(amount)}`}
+            accessibilityLabel={hide(
+              `${formatMonth(month, today)}: ${formatPeso(amount)}`
+            )}
             accessible
             key={month}
             style={styles.month}
           >
             <View style={styles.plot}>
               <Text numberOfLines={1} numeric tone={tone} variant="caption">
-                ₱{formatCompact(amount)}
+                {`₱${formatCompact(amount)}`}
               </Text>
               <View
                 style={[

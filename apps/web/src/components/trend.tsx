@@ -7,6 +7,7 @@ import {
   formatMonthShort,
   formatPeso,
 } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { colors, layout } from "@/styles/tokens.stylex";
 
 /** A column for each month, with the last one standing out. */
@@ -16,12 +17,15 @@ export function Trend({
   months: { amount: number; month: string }[];
 }) {
   const today = useToday();
+  const hide = useHideMoney();
   const most = Math.max(...months.map(({ amount }) => amount));
   return (
     <ol {...stylex.props(styles.chart)}>
       {months.map(({ amount, month }, i) => {
         const last = i === months.length - 1;
-        const label = `${formatMonth(month, today)}: ${formatPeso(amount)}`;
+        const label = hide(
+          `${formatMonth(month, today)}: ${formatPeso(amount)}`
+        );
         return (
           <li
             aria-label={label}
@@ -31,7 +35,7 @@ export function Trend({
           >
             <span aria-hidden {...stylex.props(styles.plot)}>
               <Text numeric tone={last ? "default" : "muted"} variant="caption">
-                ₱{formatCompact(amount)}
+                {`₱${formatCompact(amount)}`}
               </Text>
               <span
                 {...stylex.props(

@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { formatChange } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { describe } from "@/shared/transactions";
 import { colors } from "@/styles/tokens.stylex";
 
@@ -33,6 +34,7 @@ export function TransactionRow({
   row: Doc<"transactions">;
 }) {
   const from = accounts.find(({ _id }) => _id === row.accountId);
+  const hide = useHideMoney();
   const { detail, title } = describe(row, accounts, categories, after);
   const content = (
     <>
@@ -48,7 +50,7 @@ export function TransactionRow({
           account ? (
             <>
               <span {...stylex.props(styles.account)}>{account}</span>
-              {detail ? ` · ${detail}` : null}
+              {detail ? hide(` · ${detail}`) : null}
             </>
           ) : (
             detail

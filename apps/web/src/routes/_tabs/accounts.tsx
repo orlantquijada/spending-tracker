@@ -4,6 +4,7 @@ import { ArrowRightLeft, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { AccountCard, accountGrid } from "@/components/account-card";
+import { HideButton } from "@/components/hide-button";
 import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List, ListGroup, Row, RowText } from "@/components/ui/list";
@@ -68,12 +69,17 @@ function Accounts() {
       ) : null}
       {open.length > 0 ? (
         <section {...stylex.props(styles.total)}>
-          <Text as="h2" tone="muted" variant="label">
-            Net worth
-          </Text>
-          <Text as="p" numeric variant="title">
-            {formatPeso(total)}
-          </Text>
+          <div {...stylex.props(styles.header)}>
+            <div {...stylex.props(styles.side)}>
+              <Text as="h2" tone="muted" variant="label">
+                Net worth
+              </Text>
+              <Text as="p" numeric variant="title">
+                {formatPeso(total)}
+              </Text>
+            </div>
+            <HideButton />
+          </div>
           <div {...stylex.props(styles.sides)}>
             <Side amount={have} label="Have" />
             <Side amount={owe} label="Owe" />

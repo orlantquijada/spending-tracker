@@ -86,7 +86,7 @@ function EditAccount() {
           <Text as="p" tone="muted" variant="small">
             {account.balance === 0
               ? "Archiving hides it from entry. Old transactions keep it."
-              : "To archive it, bring its balance to ₱0 first."}
+              : "To archive it, bring its balance to zero first."}
           </Text>
         </div>
       )}

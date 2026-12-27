@@ -132,6 +132,13 @@ Items leave once handled. The tab icon shows how many are left. Each row above a
 - Exports every transaction from Settings, with its category and account. Web downloads the file. Android opens the share sheet.
 - Adding up the amounts for one account gives its balance. So a transfer is two lines, one per account, and balance corrections are included.
 
+### Hide amounts
+
+- The eye beside the total on Home and Accounts hides every amount in the app. Tap it again to show them.
+- A hidden amount reads `₱•••`, so its size doesn't show either. Bars and colors stay.
+- An amount being typed or edited still shows.
+- Each device keeps its own choice, and it lasts after a restart. Exports always have the real amounts.
+
 ### Theme
 
 - Settings offers System, Light, and Dark. It starts as System, which follows the phone.

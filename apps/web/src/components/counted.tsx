@@ -1,11 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import type { useCounted } from "@/shared/entry";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
 /** Asks if a balance typed today already includes the entry. */
 export function Counted({
   asked,
 }: Pick<ReturnType<typeof useCounted>, "asked">) {
+  const hide = useHideMoney();
   return asked.map(({ checked, id, label, onChange }) => (
     <label key={id} {...stylex.props(styles.row)}>
       <input
@@ -14,7 +16,7 @@ export function Counted({
         type="checkbox"
         {...stylex.props(styles.box)}
       />
-      {label}
+      {hide(label)}
     </label>
   ));
 }

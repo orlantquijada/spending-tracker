@@ -7,6 +7,7 @@ import {
   formatPeso,
   WEEKDAYS,
 } from "@/shared/format";
+import { useHidden, useHideMoney } from "@/shared/hide-amounts";
 import type { DaySums } from "@/shared/stats";
 import { weeksOf } from "@/shared/stats";
 import { Text } from "./ui/text";
@@ -24,6 +25,10 @@ export function Calendar({
   picked: string | undefined;
 }) {
   const today = useToday();
+  const hidden = useHidden();
+  const hide = useHideMoney();
+  const short = (centavos: number) =>
+    hidden ? "•••" : formatCompact(centavos);
   return (
     <View style={styles.weeks}>
       <View
@@ -52,8 +57,8 @@ export function Calendar({
               <Pressable
                 accessibilityLabel={[
                   formatDate(date, today),
-                  income > 0 && `earned ${formatPeso(income)}`,
-                  spending > 0 && `spent ${formatPeso(spending)}`,
+                  income > 0 && hide(`earned ${formatPeso(income)}`),
+                  spending > 0 && hide(`spent ${formatPeso(spending)}`),
                 ]
                   .filter(Boolean)
                   .join(", ")}
@@ -87,12 +92,12 @@ export function Calendar({
                     tone="income"
                     variant="caption"
                   >
-                    +{formatCompact(income)}
+                    +{short(income)}
                   </Text>
                 ) : null}
                 {spending > 0 ? (
                   <Text numberOfLines={1} numeric variant="caption">
-                    −{formatCompact(spending)}
+                    −{short(spending)}
                   </Text>
                 ) : null}
               </Pressable>

@@ -5,6 +5,7 @@ import { ChevronRight, Settings } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
 import { Breakdown } from "@/components/breakdown";
 import { CategoryTile, tileGrid } from "@/components/category-tile";
+import { HideButton } from "@/components/hide-button";
 import { MonthTitle } from "@/components/month-title";
 import { IconLink } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
@@ -70,14 +71,17 @@ function Home() {
         />
         <IconLink icon={Settings} label="Settings" size="lg" to="/settings" />
       </header>
-      <section {...stylex.props(styles.total, !loaded && styles.stale)}>
-        <Text as="h2" tone="muted" variant="label">
-          {spending ? "Spent" : "Earned"}
-        </Text>
-        <Text as="p" numeric variant="title">
-          {sums ? formatPeso(total) : "\u00A0"}
-        </Text>
-      </section>
+      <div {...stylex.props(styles.header)}>
+        <section {...stylex.props(styles.total, !loaded && styles.stale)}>
+          <Text as="h2" tone="muted" variant="label">
+            {spending ? "Spent" : "Earned"}
+          </Text>
+          <Text as="p" numeric variant="title">
+            {sums ? formatPeso(total) : "\u00A0"}
+          </Text>
+        </section>
+        <HideButton />
+      </div>
       <Segmented
         label="Kind"
         onChange={(next) =>

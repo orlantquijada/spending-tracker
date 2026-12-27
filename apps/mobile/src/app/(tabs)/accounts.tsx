@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
 import { AccountCard, accountGrid } from "@/components/account-card";
+import { HideButton } from "@/components/hide-button";
 import { TabScreen } from "@/components/tab-screen";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -61,12 +62,17 @@ export default function AccountsScreen() {
       ) : null}
       {open.length > 0 ? (
         <View>
-          <Text tone="muted" variant="label">
-            Net worth
-          </Text>
-          <Text numeric variant="title">
-            {formatPeso(total)}
-          </Text>
+          <View style={styles.top}>
+            <View style={styles.total}>
+              <Text tone="muted" variant="label">
+                Net worth
+              </Text>
+              <Text numeric variant="title">
+                {formatPeso(total)}
+              </Text>
+            </View>
+            <HideButton />
+          </View>
           <View style={styles.sides}>
             <Side amount={have} label="Have" />
             <Side amount={owe} label="Owe" />
@@ -171,4 +177,6 @@ const styles = StyleSheet.create((theme) => ({
     flexWrap: "wrap",
     marginTop: theme.spacing.small,
   },
+  top: { alignItems: "center", flexDirection: "row" },
+  total: { flex: 1 },
 }));

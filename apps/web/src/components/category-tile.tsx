@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { shadeOf } from "@/lib/category-color";
 import { formatWhole } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { ease } from "@/styles/motion.stylex";
 import { press } from "@/styles/press";
 import { colors, fonts, layout, text } from "@/styles/tokens.stylex";
@@ -24,6 +25,8 @@ export function CategoryTile({
   share?: number;
 }) {
   const { color } = category;
+  const hide = useHideMoney();
+  const money = amount === undefined ? undefined : hide(formatWhole(amount));
   return (
     <button
       onClick={onClick}
@@ -43,16 +46,16 @@ export function CategoryTile({
       <CategoryIcon color={category.color} name={category.icon} />
       <span {...stylex.props(styles.words)}>
         <span {...stylex.props(styles.name)}>{category.name}</span>
-        {amount === undefined ? null : (
+        {money === undefined ? null : (
           <span
             {...stylex.props(
               styles.name,
               styles.amount,
-              formatWhole(amount).length > 7 && styles.long,
+              money.length > 7 && styles.long,
               amount === 0 && styles.none
             )}
           >
-            {formatWhole(amount)}
+            {money}
           </span>
         )}
       </span>

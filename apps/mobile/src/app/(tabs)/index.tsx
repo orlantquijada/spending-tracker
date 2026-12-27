@@ -7,6 +7,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
 import { Breakdown } from "@/components/breakdown";
 import { CategoryTile, tileGrid } from "@/components/category-tile";
+import { HideButton } from "@/components/hide-button";
 import { MonthTitle } from "@/components/month-title";
 import { TabScreen } from "@/components/tab-screen";
 import { Icon } from "@/components/ui/icon";
@@ -60,14 +61,17 @@ export default function HomeScreen() {
         />
       }
     >
-      <Animated.View style={[styles.total, !loaded && styles.stale]}>
-        <Text tone="muted" variant="label">
-          {spending ? "Spent" : "Earned"}
-        </Text>
-        <Text numeric variant="title">
-          {sums ? formatPeso(total) : ""}
-        </Text>
-      </Animated.View>
+      <View style={styles.top}>
+        <Animated.View style={[styles.total, !loaded && styles.stale]}>
+          <Text tone="muted" variant="label">
+            {spending ? "Spent" : "Earned"}
+          </Text>
+          <Text numeric variant="title">
+            {sums ? formatPeso(total) : ""}
+          </Text>
+        </Animated.View>
+        <HideButton />
+      </View>
       <Segmented
         onChange={setKind}
         options={[
@@ -167,5 +171,6 @@ const styles = StyleSheet.create((theme) => ({
   breakdown: { gap: 12, marginTop: theme.spacing.small },
   empty: { paddingVertical: theme.spacing.small, textAlign: "center" },
   stale: { opacity: 0.4 },
-  total: { transitionDuration: 150, transitionProperty: "opacity" },
+  top: { alignItems: "center", flexDirection: "row" },
+  total: { flex: 1, transitionDuration: 150, transitionProperty: "opacity" },
 }));
