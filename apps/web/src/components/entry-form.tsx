@@ -28,6 +28,7 @@ export function EntryForm({
   initial,
   onSave,
   recent,
+  worksOffline,
 }: {
   accounts: Account[];
   actions?: ReactNode;
@@ -38,9 +39,11 @@ export function EntryForm({
     requestId: string
   ) => Promise<unknown>;
   recent: FunctionReturnType<typeof api.transactions.recent>;
+  /** `onSave` keeps the entry on the phone until there's a connection. */
+  worksOffline?: boolean;
 }) {
   const goBack = useGoBack();
-  const { pending, requestId, run } = useSubmit();
+  const { pending, requestId, run } = useSubmit({ worksOffline });
   const [picking, setPicking] = useState<"account" | "category" | null>(null);
   const [lastAccountId] = useState(lastAccount.get);
   const form = useEntry({

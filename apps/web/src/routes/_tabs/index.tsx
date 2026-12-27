@@ -14,6 +14,7 @@ import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useBudgets } from "@/lib/use-budgets";
+import { useOffline } from "@/lib/use-offline";
 import { useToday } from "@/lib/use-today";
 import { budgetsText } from "@/shared/budgets";
 import { topLevel } from "@/shared/categories";
@@ -54,7 +55,10 @@ function Home() {
   const categories = useQuery(api.categories.list) ?? [];
   const loaded = useQuery(api.transactions.summary, { month });
   // The last month's numbers stay, dimmed, until the picked month's load.
-  const summary = useLatest(loaded);
+  const latest = useLatest(loaded);
+  // Without internet they never load, and those numbers would look like this
+  // month's.
+  const summary = useOffline() ? loaded : latest;
   const sums = summary?.filter((sum) => sum.kind === kind);
   const byCategory = groupSums(sums ?? [], "category");
   const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
@@ -99,7 +103,7 @@ function Home() {
             byCategory.find(({ id }) => id === category._id)?.amount ?? 0;
           return (
             <CategoryTile
-              amount={amount}
+              amount={sums && amount}
               category={category}
               key={category._id}
               onClick={() =>

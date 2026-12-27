@@ -36,8 +36,7 @@ Two agents can work side by side, one on each list. Each list goes in order.
 
 **Offline**
 
-- [x] New spending, income, and transfers on Android
-- [ ] The same on web
+- [x] New spending, income, and transfers
 
 ## Accounts and keys
 

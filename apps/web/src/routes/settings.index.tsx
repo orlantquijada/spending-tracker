@@ -1,6 +1,5 @@
 import { useClerk, useUser } from "@clerk/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useConvex } from "convex/react";
 import { ChevronRight, FileDown, LogOut, Repeat, Shapes } from "lucide-react";
 import { useState } from "react";
 import { AccentPicker } from "@/components/accent-picker";
@@ -10,8 +9,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
+import { convex } from "@/lib/convex";
+import { useWaiting } from "@/lib/use-offline";
 import { useSubmit } from "@/lib/use-submit";
 import { exportCsv } from "@/shared/csv";
+import { signOutText } from "@/shared/outbox";
 
 export const Route = createFileRoute("/settings/")({ component: Settings });
 
@@ -27,8 +29,8 @@ function Settings() {
   const navigate = useNavigate();
   const { user } = useUser();
   const { signOut } = useClerk();
-  const convex = useConvex();
   const { pending, run } = useSubmit();
+  const waiting = useWaiting().length;
   const [leaving, setLeaving] = useState(false);
   return (
     <Page title="Settings">
@@ -75,8 +77,11 @@ function Settings() {
       </Text>
       <Dialog
         actionLabel="Sign out"
-        description="Your data stays saved. Sign in again to see it."
-        onConfirm={() => signOut()}
+        description={signOutText(waiting)}
+        onConfirm={async () => {
+          convex.forget();
+          await signOut();
+        }}
         onOpenChange={setLeaving}
         open={leaving}
         title="Sign out?"

@@ -1,6 +1,6 @@
 # Working offline
 
-Saves new spending, income, and transfers on the phone without internet, and sends them once it's back.
+Saves new spending, income, and transfers on the device without internet, and sends them once it's back.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ Saves new spending, income, and transfers on the phone without internet, and sen
 
 ## How to get to it
 
-- Turn on airplane mode, on Android. A notice shows at the top of every tab.
+- Turn on airplane mode. A notice shows at the top of every tab.
 - `Waiting to save`, above the days in `/transactions`. The notice opens it.
 
 ## Driving it
@@ -22,11 +22,16 @@ Saves new spending, income, and transfers on the phone without internet, and sen
 - **Delete a waiting entry.** Choose it, then `Delete`. It leaves the list and never reaches the server.
 - **Reconnect.** Run `a settings airplane off`. After about 10 seconds the notice goes away. Each entry shows once in `query transactions:list`, and the totals include it.
 - **Refused.** Log `Gifts` offline, and delete the category `Gifts` on web. Reconnect. The notice says `1 entry couldn't be saved`, and the entry says `Not saved`. Choose it to see why. `Try again` fails the same way, and `Delete` removes it.
+- **Web.** Only a build works offline, because `app.ts up` has no service worker. In `apps/web`, run `bunx vite build --configLoader runner --config ../../.agents/skills/verify-app/vite.config.ts`, then `bunx vite preview` with the same two flags and `--port <port>`. The `preview_*` tools can't go offline, so drive it with a Playwright script and `context.setOffline(true)`, in Chromium and WebKit. The steps above give the same results.
+- **Reconnect while typing, on web.** Open `/transfer` offline and type an amount, then reconnect. The amount stays. After `Close`, the page reloads once and syncs.
+- **New version, on web.** Build again while the page is open, then open it once. It shows the new version, and offline it still does.
+- **Weak signal, on web.** Stop the server with `kill -STOP`. The page opens in about 3 seconds from its saved copy.
 - **Needs internet.** Offline, delete a sub-category in Settings. `You're offline. Connect to the internet and try again.` shows, and nothing changes.
 
 ## Gotchas
 
+- On web, the page has to load online once before it opens offline.
 - Everything but Metro is cut off in airplane mode, so the debug build still restarts.
 - `agent-device` can't match `Delete` in the sheet by name. Press it by its `@e` reference from a snapshot.
 - A refused entry opens React Native's own error bar in the debug build. Tapping it covers the app.
-- The stub needs the database to answer before it gives a token, as Clerk does. Starting offline with the real Clerk needs a person.
+- The stub needs the database to answer before it gives a token, as Clerk does. Reconnecting while signed in with the real Clerk needs a person.

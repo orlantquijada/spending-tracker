@@ -23,6 +23,7 @@ export function TransferForm({
   actions,
   initial,
   onSave,
+  worksOffline,
 }: {
   accounts: Account[];
   actions?: ReactNode;
@@ -31,9 +32,11 @@ export function TransferForm({
     entry: NonNullable<Form["entry"]>,
     requestId: string
   ) => Promise<unknown>;
+  /** `onSave` keeps the transfer on the phone until there's a connection. */
+  worksOffline?: boolean;
 }) {
   const goBack = useGoBack();
-  const { pending, requestId, run } = useSubmit();
+  const { pending, requestId, run } = useSubmit({ worksOffline });
   // Kept apart, so the title holds still while the sheet slides away.
   const [side, setSide] = useState<"from" | "to">("from");
   const [picking, setPicking] = useState(false);

@@ -11,6 +11,7 @@ import { MonthTitle } from "@/components/month-title";
 import { SearchInput } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
+import { WaitingEntries } from "@/components/waiting-entries";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
@@ -119,6 +120,7 @@ function Transactions() {
           onPick={() => setPicking("account")}
         />
       </div>
+      <WaitingEntries accounts={accounts} categories={categories} />
       {shown && shown.length > 0
         ? groupByDay(shown).map((day) => (
             <DaySection
