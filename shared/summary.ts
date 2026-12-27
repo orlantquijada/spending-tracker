@@ -1,3 +1,7 @@
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useLatest } from "./use-latest";
+
 // Where a month's money went, by category or by account.
 
 interface Sum {
@@ -41,4 +45,28 @@ export function groupSums(sums: Sum[], by: By): Group[] {
     parts.sort(largestFirst);
   }
   return [...groups.values()].sort(largestFirst);
+}
+
+/** A month's numbers for spending or income. Keeps the last month's while
+ * online so switching months doesn't blink; clears them offline because an
+ * uncached month may never load. */
+export function useMonthSummary(
+  month: string,
+  kind: "income" | "spending",
+  offline: boolean
+) {
+  const loaded = useQuery(api.transactions.summary, { month });
+  const summary = useLatest(loaded, !offline);
+  const sums = summary?.filter((sum) => sum.kind === kind);
+  const byCategory = groupSums(sums ?? [], "category");
+  const byAccount = groupSums(sums ?? [], "account");
+  return {
+    byAccount,
+    byCategory,
+    empty: Boolean(loaded) && sums?.length === 0,
+    loaded: loaded !== undefined,
+    most: byCategory.at(0)?.amount ?? 0,
+    ready: summary !== undefined,
+    total: byCategory.reduce((sum, { amount }) => sum + amount, 0),
+  };
 }

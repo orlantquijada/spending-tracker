@@ -25,8 +25,7 @@ import { topLevel } from "@/shared/categories";
 import { formatPeso } from "@/shared/format";
 import { goalsText, openGoals } from "@/shared/goals";
 import type { By } from "@/shared/summary";
-import { groupSums } from "@/shared/summary";
-import { useLatest } from "@/shared/use-latest";
+import { useMonthSummary } from "@/shared/summary";
 
 export default function HomeScreen() {
   const thisMonth = useToday().slice(0, 7);
@@ -38,16 +37,11 @@ export default function HomeScreen() {
 
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
-  const loaded = useQuery(api.transactions.summary, { month });
   const offline = useOffline();
-  // The last month's numbers stay, dimmed, until the picked month's load.
-  // Without internet they never load, and those numbers would look like this
-  // month's.
-  const summary = useLatest(loaded, !offline);
-  const sums = summary?.filter((sum) => sum.kind === kind);
-  const byCategory = groupSums(sums ?? [], "category");
-  const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
-  const most = byCategory.at(0)?.amount ?? 0;
+  const { byAccount, byCategory, empty, loaded, most, ready, total } =
+    useMonthSummary(month, kind, offline);
+  const groups = by === "account" ? byAccount : byCategory;
+  const blank = offline ? undefined : null;
   const spending = kind === "spending";
   return (
     <TabScreen
@@ -71,7 +65,7 @@ export default function HomeScreen() {
             {spending ? "Spent" : "Earned"}
           </Text>
           <Text numeric variant="title">
-            {sums ? formatPeso(total) : ""}
+            {ready ? formatPeso(total) : ""}
           </Text>
         </Animated.View>
         <HideButton />
@@ -90,7 +84,7 @@ export default function HomeScreen() {
             byCategory.find(({ id }) => id === category._id)?.amount ?? 0;
           return (
             <CategoryTile
-              amount={sums || offline ? sums && amount : null}
+              amount={ready ? amount : blank}
               category={category}
               key={category._id}
               onPress={() =>
@@ -104,14 +98,14 @@ export default function HomeScreen() {
           );
         })}
       </View>
-      {loaded && sums?.length === 0 ? (
+      {empty ? (
         <Text style={styles.empty} tone="muted" variant="small">
           {spending
             ? "Nothing spent this month. Tap a category to log something."
             : "Nothing earned this month. Tap a category to log something."}
         </Text>
       ) : null}
-      {sums && sums.length > 0 ? (
+      {groups.length > 0 ? (
         <View style={styles.breakdown}>
           <Heading variant="dialogTitle">
             {spending ? "Where it went" : "Where it came from"}
@@ -128,7 +122,7 @@ export default function HomeScreen() {
             accounts={accounts}
             by={by}
             categories={categories}
-            groups={groupSums(sums, by)}
+            groups={groups}
             key={`${month} ${kind} ${by}`}
             onOpen={(filter) =>
               router.navigate({
@@ -140,7 +134,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
       {/* Drawn sooner, it would jump down once the numbers load. */}
-      {summary || offline ? <Planning /> : null}
+      {ready || offline ? <Planning /> : null}
     </TabScreen>
   );
 }
