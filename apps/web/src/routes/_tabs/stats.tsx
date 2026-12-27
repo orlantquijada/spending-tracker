@@ -13,12 +13,14 @@ import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
+import { useOffline } from "@/lib/use-offline";
 import { useToday } from "@/lib/use-today";
 import { isDate } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
 import { sumDays, useTrend } from "@/shared/stats";
 import { groupSums } from "@/shared/summary";
 import { filterRows } from "@/shared/transactions";
+import { useLatest } from "@/shared/use-latest";
 import { colors, layout } from "@/styles/tokens.stylex";
 
 interface Search {
@@ -53,6 +55,9 @@ function Stats() {
   const onDay = filterRows(rows ?? [], {}, accounts).filter(
     ({ date }) => date === day
   );
+  // Back from a transaction, the picked day's list would push the rest down.
+  const offline = useOffline();
+  const waiting = day && !(rows || offline);
   return (
     <>
       <header {...stylex.props(styles.header)}>
@@ -78,45 +83,49 @@ function Stats() {
           picked={day}
         />
       </section>
-      {onDay.length > 0 && day ? (
-        <DaySection
-          accounts={accounts}
-          categories={categories}
-          date={day}
-          rows={onDay}
-        />
-      ) : (
-        <div {...stylex.props(styles.hint)}>
-          <Text as="p" tone="muted" variant="small">
-            {day && rows
-              ? "Nothing logged that day."
-              : "Tap a day to see its transactions."}
-          </Text>
-        </div>
+      {waiting ? null : (
+        <>
+          {onDay.length > 0 && day ? (
+            <DaySection
+              accounts={accounts}
+              categories={categories}
+              date={day}
+              rows={onDay}
+            />
+          ) : (
+            <div {...stylex.props(styles.hint)}>
+              <Text as="p" tone="muted" variant="small">
+                {day && rows
+                  ? "Nothing logged that day."
+                  : "Tap a day to see its transactions."}
+              </Text>
+            </div>
+          )}
+          <Segmented
+            label="Kind"
+            onChange={(next) =>
+              show({ kind: next === "income" ? "income" : undefined })
+            }
+            options={[
+              { label: "Spending", value: "spending" },
+              { label: "Income", value: "income" },
+            ]}
+            value={kind}
+          />
+          <KindStats
+            accounts={accounts}
+            categories={categories}
+            kind={kind}
+            month={month}
+            onOpen={(filter) =>
+              navigate({
+                search: { ...filter, month: search.month },
+                to: "/transactions",
+              })
+            }
+          />
+        </>
       )}
-      <Segmented
-        label="Kind"
-        onChange={(next) =>
-          show({ kind: next === "income" ? "income" : undefined })
-        }
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
-        value={kind}
-      />
-      <KindStats
-        accounts={accounts}
-        categories={categories}
-        kind={kind}
-        month={month}
-        onOpen={(filter) =>
-          navigate({
-            search: { ...filter, month: search.month },
-            to: "/transactions",
-          })
-        }
-      />
     </>
   );
 }
@@ -133,8 +142,16 @@ function KindStats({
   month: string;
   onOpen: (filter: { account: string; category: string }) => void;
 }) {
-  const summary = useQuery(api.transactions.summary, { month });
-  const trend = useTrend(month, kind);
+  const loaded = useQuery(api.transactions.summary, { month });
+  const offline = useOffline();
+  // As on Home, the last month's numbers stay until the picked month's load.
+  const summary = useLatest(loaded, !offline);
+  const trend = useLatest(useTrend(month, kind), !offline);
+  // Together, or the chart would push the lists down. Without internet, it may
+  // never load.
+  if (!(offline || (summary && trend))) {
+    return null;
+  }
   const sums = summary?.filter((sum) => sum.kind === kind) ?? [];
   const spending = kind === "spending";
   return (
@@ -166,7 +183,7 @@ function KindStats({
           </Section>
         </>
       ) : null}
-      {summary && sums.length === 0 ? (
+      {loaded && sums.length === 0 ? (
         <div {...stylex.props(styles.hint)}>
           <Text as="p" tone="muted" variant="small">
             {spending

@@ -16,11 +16,13 @@ import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
+import { useOffline } from "@/lib/use-offline";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
 import { sumDays, useTrend } from "@/shared/stats";
 import { groupSums } from "@/shared/summary";
 import { filterRows } from "@/shared/transactions";
+import { useLatest } from "@/shared/use-latest";
 
 export default function StatsScreen() {
   const thisMonth = useToday().slice(0, 7);
@@ -111,8 +113,16 @@ function KindStats({
   month: string;
   onOpen: (filter: { account: string; category: string }) => void;
 }) {
-  const summary = useQuery(api.transactions.summary, { month });
-  const trend = useTrend(month, kind);
+  const loaded = useQuery(api.transactions.summary, { month });
+  const offline = useOffline();
+  // As on Home, the last month's numbers stay until the picked month's load.
+  const summary = useLatest(loaded, !offline);
+  const trend = useLatest(useTrend(month, kind), !offline);
+  // Together, or the chart would push the lists down. Without internet, it may
+  // never load.
+  if (!(offline || (summary && trend))) {
+    return null;
+  }
   const sums = summary?.filter((sum) => sum.kind === kind) ?? [];
   const spending = kind === "spending";
   return (
@@ -144,7 +154,7 @@ function KindStats({
           </Section>
         </>
       ) : null}
-      {summary && sums.length === 0 ? (
+      {loaded && sums.length === 0 ? (
         <Text style={styles.hint} tone="muted" variant="small">
           {spending
             ? "Nothing spent this month."

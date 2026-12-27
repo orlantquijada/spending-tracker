@@ -39,11 +39,11 @@ export default function HomeScreen() {
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
   const loaded = useQuery(api.transactions.summary, { month });
+  const offline = useOffline();
   // The last month's numbers stay, dimmed, until the picked month's load.
-  const latest = useLatest(loaded);
   // Without internet they never load, and those numbers would look like this
   // month's.
-  const summary = useOffline() ? loaded : latest;
+  const summary = useLatest(loaded, !offline);
   const sums = summary?.filter((sum) => sum.kind === kind);
   const byCategory = groupSums(sums ?? [], "category");
   const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
@@ -90,7 +90,7 @@ export default function HomeScreen() {
             byCategory.find(({ id }) => id === category._id)?.amount ?? 0;
           return (
             <CategoryTile
-              amount={sums && amount}
+              amount={sums || offline ? sums && amount : null}
               category={category}
               key={category._id}
               onPress={() =>
@@ -139,7 +139,8 @@ export default function HomeScreen() {
           />
         </View>
       ) : null}
-      <Planning />
+      {/* Drawn sooner, it would jump down once the numbers load. */}
+      {summary || offline ? <Planning /> : null}
     </TabScreen>
   );
 }

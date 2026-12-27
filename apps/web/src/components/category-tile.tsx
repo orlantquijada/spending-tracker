@@ -18,7 +18,8 @@ export function CategoryTile({
   onClick,
   share = 0,
 }: {
-  amount?: number;
+  /** Null while it loads, which holds its place. */
+  amount?: number | null;
   category: Category;
   onClick: () => void;
   /** How full it is, from 0 to 1. */
@@ -26,7 +27,8 @@ export function CategoryTile({
 }) {
   const { color } = category;
   const hide = useHideMoney();
-  const money = amount === undefined ? undefined : hide(formatWhole(amount));
+  const money =
+    typeof amount === "number" ? hide(formatWhole(amount)) : "\u00A0";
   return (
     <button
       onClick={onClick}
@@ -50,7 +52,7 @@ export function CategoryTile({
       <CategoryIcon color={category.color} name={category.icon} />
       <span {...stylex.props(styles.words)}>
         <span {...stylex.props(styles.name)}>{category.name}</span>
-        {money === undefined ? null : (
+        {amount === undefined ? null : (
           <span
             {...stylex.props(
               styles.name,

@@ -20,7 +20,8 @@ export function CategoryTile({
   onPress,
   share = 0,
 }: {
-  amount?: number;
+  /** Null while it loads, which holds its place. */
+  amount?: number | null;
   category: Category;
   onPress: () => void;
   /** How full it is, from 0 to 1. */
@@ -30,12 +31,15 @@ export function CategoryTile({
   const ink = { color: shadeOf("ink", category.color) };
   const move = useMove(300);
   const hide = useHideMoney();
-  const money = amount === undefined ? undefined : hide(formatWhole(amount));
+  const money =
+    typeof amount === "number" ? hide(formatWhole(amount)) : "\u00A0";
   return (
     <View style={tileGrid.cell}>
       <PressableScale
         accessibilityLabel={
-          money === undefined ? category.name : `${category.name}, ${money}`
+          typeof amount === "number"
+            ? `${category.name}, ${money}`
+            : category.name
         }
         accessibilityRole="button"
         onPress={onPress}
@@ -65,7 +69,7 @@ export function CategoryTile({
           <Text numberOfLines={1} style={[styles.name, ink]} variant="caption">
             {category.name}
           </Text>
-          {money === undefined ? null : (
+          {amount === undefined ? null : (
             <Text
               numberOfLines={1}
               numeric
