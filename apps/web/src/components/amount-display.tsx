@@ -16,7 +16,10 @@ function roll(shown: Glyph[], value: string) {
   const keys = new Set(next.map(({ key }) => key));
   for (const [index, glyph] of shown.entries()) {
     if (!keys.has(glyph.key)) {
-      next.splice(index, 0, { ...glyph, move: "out" });
+      // After the one it followed. If the others changed places, the browser
+      // would roll them again.
+      const before = next.findIndex(({ key }) => key === shown[index - 1]?.key);
+      next.splice(before + 1, 0, { ...glyph, move: "out" });
     }
   }
   return next;
