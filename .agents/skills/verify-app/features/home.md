@@ -27,6 +27,7 @@ Shows where a month's money went, by category and by account, and starts an entr
 - **By category.** Choose `By category`, then a category. It opens to its accounts.
 - **See the transactions.** Open an account or category, then choose a row inside it. [Transactions](transactions.md) opens with that month, category, and account, and its rows add up to the amount.
 - **Another month.** Choose `Previous month`. The title and every amount change. `Next month` is disabled on this month. Until the new month loads, the old amounts stay and the total dims. It must never go blank, and `Where it went` must not disappear in between.
+- **Nothing jumps.** Reload. `Budgets` and `Saving goals` show only once the tiles have their amounts, so they never move down. Without internet, they show for every month.
 - **Hide amounts.** Choose `Hide amounts`, beside the total. Every amount turns into `₱•••` here and on every other screen, in sentences and labels too, and stays that way after a restart. In [Quick entry](entry.md), type `12+5`: `12 + 5` and `= ₱17` still show. Choose `Show amounts` to undo it.
 - **Android start.** Relaunch the app. The splash screen goes away, and the tiles show.
 - **Saved data.** `query transactions:summary '{"month":"2026-12"}'` returns the sums in centavos.

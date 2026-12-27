@@ -69,20 +69,23 @@ export function useTrend(month: string, kind: keyof DaySums) {
       [months]
     )
   );
-  const trend: { amount: number; month: string }[] = [];
-  for (const each of months) {
-    // Convex can't tell what each of these returns.
-    const sums:
-      | Error
-      | FunctionReturnType<typeof api.transactions.summary>
-      | undefined = results[each];
-    if (!Array.isArray(sums)) {
-      return;
+  // The same list until something in it changes, so `useLatest` can keep it.
+  return useMemo(() => {
+    const trend: { amount: number; month: string }[] = [];
+    for (const each of months) {
+      // Convex can't tell what each of these returns.
+      const sums:
+        | Error
+        | FunctionReturnType<typeof api.transactions.summary>
+        | undefined = results[each];
+      if (!Array.isArray(sums)) {
+        return;
+      }
+      const amount = sums
+        .filter((sum) => sum.kind === kind)
+        .reduce((all, sum) => all + sum.amount, 0);
+      trend.push({ amount, month: each });
     }
-    const amount = sums
-      .filter((sum) => sum.kind === kind)
-      .reduce((all, sum) => all + sum.amount, 0);
-    trend.push({ amount, month: each });
-  }
-  return trend;
+    return trend;
+  }, [kind, months, results]);
 }
