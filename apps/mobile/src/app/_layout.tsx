@@ -4,20 +4,23 @@ import { Stack } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { Providers } from "@/components/providers";
+import { convex } from "@/lib/convex";
 import { useStarter } from "@/shared/use-starter";
 
 function RootStack() {
   const { theme } = useUnistyles();
-  const { isLoaded, isSignedIn, sessionId } = useAuth({
+  const { isLoaded, isSignedIn, sessionId, userId } = useAuth({
     treatPendingAsSignedOut: false,
   });
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated, isLoading } = useConvexAuth();
 
   if (!isLoaded) {
     return null;
   }
-  // Signed-in screens wait for Convex, so any of them can run queries.
-  if (isSignedIn && !isAuthenticated) {
+  // Signed-in screens wait for Convex, unless this phone has saved copies to
+  // show meanwhile. That's all there is without internet.
+  const canShow = isAuthenticated || (isLoading && convex.hasCopy(userId));
+  if (isSignedIn && !canShow) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={theme.colors.mutedForeground} size="large" />

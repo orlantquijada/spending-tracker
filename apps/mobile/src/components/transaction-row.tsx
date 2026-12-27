@@ -4,6 +4,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { formatChange } from "@/shared/format";
 import { useHideMoney } from "@/shared/hide-amounts";
+import type { ListRow } from "@/shared/transactions";
 import { describe } from "@/shared/transactions";
 import { AccountBadge } from "./account-badge";
 import { CategoryBadge } from "./category-tile";
@@ -30,7 +31,7 @@ export function TransactionRow({
   aside?: string;
   categories: Doc<"categories">[];
   onPress?: () => void;
-  row: Doc<"transactions">;
+  row: ListRow & { recurring?: object };
 }) {
   const { theme } = useUnistyles();
   const from = accounts.find(({ _id }) => _id === row.accountId);

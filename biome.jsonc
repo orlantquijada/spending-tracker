@@ -147,6 +147,8 @@
       // The only files that may use effects or timers.
       "includes": [
         "apps/mobile/src/components/ui/toast.tsx",
+        // Nothing says when the internet is back, or that an answer won't come.
+        "shared/offline-client.ts",
         "shared/use-starter.ts"
       ],
       "linter": {

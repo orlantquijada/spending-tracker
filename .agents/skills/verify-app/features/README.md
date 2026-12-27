@@ -6,6 +6,7 @@ What people can do in the app, how they get there, and what proves it works. Rea
 - [Home](home.md)
 - [Quick entry](entry.md)
 - [Transfers and card payments](transfers.md)
+- [Working offline](offline.md)
 - [Accounts](accounts.md)
 - [To do](to-do.md)
 - [Recurring items](recurring.md)

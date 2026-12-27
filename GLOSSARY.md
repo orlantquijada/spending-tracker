@@ -4,6 +4,8 @@
 
 **Transaction**: one entry in the log. Its kind is spending, income, transfer, or adjustment.
 
+**Waiting entry**: a new transaction that is only on this device, because the server hasn't saved it yet. It isn't in any total or balance.
+
 **Transfer**: money moved between two of your own places. Never spending or income. Paying a card, saving toward a goal, and lending are transfers.
 
 **Adjustment**: a correction that makes an account match its real balance. Shows the old amount, new amount, and note. It settles everything dated before it, so adding an older entry doesn't change today's balance.

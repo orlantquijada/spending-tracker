@@ -1,5 +1,4 @@
 import { useClerk, useUser } from "@clerk/expo";
-import { useConvex } from "convex/react";
 import { File, Paths } from "expo-file-system";
 import { router } from "expo-router";
 import { shareAsync } from "expo-sharing";
@@ -19,8 +18,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
+import { convex } from "@/lib/convex";
+import { useWaiting } from "@/lib/use-offline";
 import { useSubmit } from "@/lib/use-submit";
 import { exportCsv } from "@/shared/csv";
+import { signOutText } from "@/shared/outbox";
 
 async function share({ name, text }: { name: string; text: string }) {
   const file = new File(Paths.cache, name);
@@ -39,7 +41,8 @@ async function downloadUpdate() {
 /** Android only: the web app is up to date each time it loads. */
 function UpdateRow() {
   const { theme } = useUnistyles();
-  const { pending, run } = useSubmit();
+  // Restarting into a downloaded update needs no internet.
+  const { pending, run } = useSubmit({ worksOffline: true });
   const {
     checkError,
     isUpdateAvailable,
@@ -74,9 +77,9 @@ function UpdateRow() {
 export default function SettingsScreen() {
   const { user } = useUser();
   const { signOut } = useClerk();
-  const convex = useConvex();
   const { theme } = useUnistyles();
   const { pending, run } = useSubmit();
+  const waiting = useWaiting().length;
   const [leaving, setLeaving] = useState(false);
   return (
     <Screen>
@@ -126,8 +129,11 @@ export default function SettingsScreen() {
       </Text>
       <Dialog
         actionLabel="Sign out"
-        description="Your data stays saved. Sign in again to see it."
-        onConfirm={() => signOut()}
+        description={signOutText(waiting)}
+        onConfirm={async () => {
+          convex.forget();
+          await signOut();
+        }}
         onOpenChange={setLeaving}
         open={leaving}
         title="Sign out?"

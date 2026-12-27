@@ -13,6 +13,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import { Heading, Text } from "@/components/ui/text";
+import { WaitingEntries } from "@/components/waiting-entries";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
@@ -110,6 +111,7 @@ export default function TransactionsScreen() {
           onPick={() => setPicking("account")}
         />
       </View>
+      <WaitingEntries accounts={accounts} categories={categories} />
       {shown && shown.length > 0
         ? groupByDay(shown).map((day) => (
             <DaySection
