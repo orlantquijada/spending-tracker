@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { LinkProps } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
+import { press } from "@/styles/press";
 import { colors, layout } from "@/styles/tokens.stylex";
 import type { ButtonSize, ButtonVariant } from "./button";
 import { Spinner } from "./spinner";
@@ -40,6 +41,7 @@ export function IconButton({
       {...props}
       {...stylex.props(
         styles.base,
+        press.scale,
         styles[variant],
         sizes[size],
         disabled && styles.disabled
@@ -70,7 +72,7 @@ export function IconLink({
     <Link
       aria-label={label}
       {...props}
-      {...stylex.props(styles.base, styles[variant], sizes[size])}
+      {...stylex.props(styles.base, press.scale, styles[variant], sizes[size])}
     >
       <Glyph icon={icon} size={size} />
     </Link>
@@ -124,8 +126,6 @@ const styles = stylex.create({
     padding: 0,
     position: "relative",
     textDecoration: "none",
-    transitionDuration: "150ms",
-    transitionProperty: "background-color",
     userSelect: "none",
   },
   default: {

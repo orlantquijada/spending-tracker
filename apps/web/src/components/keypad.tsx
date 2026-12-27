@@ -3,6 +3,7 @@ import { Delete } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import type { Key } from "@/shared/keypad";
 import { KEY_LABELS, KEYS, OPERATORS, pressKey } from "@/shared/keypad";
+import { press } from "@/styles/press";
 import { colors, fonts, text } from "@/styles/tokens.stylex";
 
 /** Digits and math, with Save under the thumb. */
@@ -27,6 +28,7 @@ export function Keypad({
       type="button"
       {...stylex.props(
         styles.key,
+        press.scale,
         OPERATORS.some((op) => op === key) && styles.operator,
         key === "back" && styles.plain
       )}
@@ -45,6 +47,7 @@ export function Keypad({
         type="button"
         {...stylex.props(
           styles.key,
+          press.scale,
           styles.save,
           canSave ? styles.ready : styles.waiting
         )}
@@ -74,8 +77,6 @@ const styles = stylex.create({
     outlineStyle: { ":focus-visible": "solid", default: "none" },
     outlineWidth: 2,
     padding: 0,
-    // Quick repeat taps would otherwise zoom the page on iOS.
-    touchAction: "manipulation",
     userSelect: "none",
   },
   keypad: {
@@ -105,6 +106,8 @@ const styles = stylex.create({
     gridColumn: 4,
     gridRow: "3 / span 3",
     height: "auto",
+    // Turns green once there's enough to save.
+    transitionDuration: "150ms",
   },
   waiting: {
     backgroundColor: colors.muted,

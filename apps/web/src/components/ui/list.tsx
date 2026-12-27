@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { Text } from "@/components/ui/text";
+import { ease } from "@/styles/motion.stylex";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
 /** Rows on one card, with a line between them. */
@@ -30,11 +31,14 @@ export function ListGroup({
 export function Row({
   children,
   expanded,
+  fadeIn = false,
   onClick,
 }: {
   children: ReactNode;
   /** For a row that opens more under it. */
   expanded?: boolean;
+  /** For a row that another row opens. */
+  fadeIn?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -42,7 +46,7 @@ export function Row({
       aria-expanded={expanded}
       onClick={onClick}
       type="button"
-      {...stylex.props(styles.row, styles.button)}
+      {...stylex.props(styles.row, styles.button, fadeIn && styles.fadeIn)}
     >
       {children}
     </button>
@@ -89,6 +93,8 @@ export function RowText({
 
 const HOVER = "@media (hover: hover)";
 
+const fade = stylex.keyframes({ from: { opacity: 0 } });
+
 const styles = stylex.create({
   button: {
     backgroundColor: {
@@ -106,6 +112,11 @@ const styles = stylex.create({
     color: colors.mutedForeground,
     fontSize: text.smallSize,
     lineHeight: text.smallLine,
+  },
+  fadeIn: {
+    animationDuration: "150ms",
+    animationName: fade,
+    animationTimingFunction: ease.out,
   },
   group: {
     display: "flex",

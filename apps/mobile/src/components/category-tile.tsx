@@ -1,7 +1,9 @@
 import { View } from "react-native";
+import Animated from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useCategoryColor } from "@/lib/category-color";
+import { useMove } from "@/lib/motion";
 import { formatWhole } from "@/shared/format";
 import { CategoryIcon } from "./category-icon";
 import { PressableScale } from "./ui/pressable-scale";
@@ -24,6 +26,7 @@ export function CategoryTile({
   share?: number;
 }) {
   const colorOf = useCategoryColor();
+  const move = useMove(300);
   return (
     <View style={tileGrid.cell}>
       <PressableScale
@@ -41,9 +44,10 @@ export function CategoryTile({
           },
         ]}
       >
-        <View
+        <Animated.View
           style={[
             styles.fill,
+            move,
             {
               backgroundColor: colorOf(category.color, 0.26),
               transform: [{ scaleY: share }],

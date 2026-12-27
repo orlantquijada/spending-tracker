@@ -136,7 +136,6 @@ const styles = stylex.create({
     outlineOffset: 2,
     outlineStyle: { ":focus-visible": "solid", default: "none" },
     outlineWidth: 2,
-    touchAction: "manipulation",
   },
   selected: {
     boxShadow: `0 0 0 2px ${colors.background}, 0 0 0 4px ${colors.foreground}`,

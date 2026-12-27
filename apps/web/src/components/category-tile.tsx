@@ -2,6 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { categoryColor, tint } from "@/lib/category-color";
 import { formatWhole } from "@/shared/format";
+import { ease } from "@/styles/motion.stylex";
+import { press } from "@/styles/press";
 import { colors, fonts, layout, text } from "@/styles/tokens.stylex";
 import { CategoryIcon } from "./category-icon";
 
@@ -28,6 +30,7 @@ export function CategoryTile({
       type="button"
       {...stylex.props(
         styles.tile,
+        press.scale,
         styles.tint(tint(color, amount === 0 ? 10 : 18))
       )}
     >
@@ -108,7 +111,7 @@ const styles = stylex.create({
       default: "300ms",
     },
     transitionProperty: "transform",
-    transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
+    transitionTimingFunction: ease.out,
     zIndex: -1,
   }),
   name: {
@@ -140,11 +143,6 @@ const styles = stylex.create({
     paddingBlock: 8,
     paddingInline: 4,
     position: "relative",
-    touchAction: "manipulation",
-    transform: { ":active": "scale(0.96)", default: "none" },
-    transitionDuration: "140ms",
-    transitionProperty: "transform",
-    transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
   },
   tint: (backgroundColor: string) => ({ backgroundColor }),
   words: {

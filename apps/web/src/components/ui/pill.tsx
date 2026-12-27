@@ -1,5 +1,6 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
+import { press } from "@/styles/press";
 import { colors, text } from "@/styles/tokens.stylex";
 
 export interface PillProps
@@ -22,6 +23,7 @@ export function Pill({
       {...props}
       {...stylex.props(
         styles.base,
+        press.scale,
         styles[variant],
         selected && styles.selected
       )}
@@ -55,8 +57,6 @@ const styles = stylex.create({
     outlineStyle: { ":focus-visible": "solid", default: "none" },
     outlineWidth: 2,
     paddingInline: 14,
-    transitionDuration: "150ms",
-    transitionProperty: "background-color, border-color, color",
     userSelect: "none",
     whiteSpace: "nowrap",
   },
