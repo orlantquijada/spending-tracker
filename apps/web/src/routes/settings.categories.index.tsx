@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import { ChevronRight, Plus } from "lucide-react";
 import { CategoryBadge } from "@/components/category-tile";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { List, PlainRow, Row, RowText } from "@/components/ui/list";
@@ -24,6 +25,7 @@ function Categories() {
   const navigate = useNavigate();
   const all = useQuery(api.categories.list) ?? [];
   const setArchived = useMutation(api.categories.setArchived);
+  const remove = useMutation(api.categories.remove);
   const { run } = useSubmit();
   const archived = all.filter(
     (c) => c.kind === kind && c.archived && !c.parentId
@@ -102,6 +104,11 @@ function Categories() {
                 >
                   Restore
                 </Button>
+                <ConfirmDelete
+                  icon
+                  name={category.name}
+                  onDelete={() => remove({ id: category._id })}
+                />
               </PlainRow>
             ))}
           </List>

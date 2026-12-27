@@ -9,6 +9,7 @@ Sets money aside for something, and shows how close it is. A goal is an account,
 - Add or take out money.
 - Change its name, target, or end date.
 - Archive an empty one, and restore it.
+- Delete one that never held money.
 
 ## How to get to it
 
@@ -25,6 +26,7 @@ Sets money aside for something, and shows how close it is. A goal is an account,
 - **Behind.** A new goal can't be behind, so set its `plan.date` a few months back in your own test database. The goal says `₱17,500 behind` in red, Home says `1 behind`, and To do shows it.
 - **Same name.** Rename a goal to another open one's name. A message says `Japan trip already exists`.
 - **Archive.** Take everything out, then choose `Archive`. The goal moves under `Archived (1)` on Accounts. `Restore goal` brings it back.
+- **Delete.** Choose `Edit goal`, `Delete`, and `Delete` again. `/goals` opens without it. One that ever held money can only be archived.
 - **Saved data.** `query accounts:list '{"today":"2026-12-27"}'` returns goals too, with `target` and `plan` in centavos.
 
 ## Gotchas

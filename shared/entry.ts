@@ -201,13 +201,19 @@ export function useEntry<A extends Account, C extends Category>({
     recent.filter((row) => usual.some(({ _id }) => _id === row.accountId)),
     draft
   );
-  const account =
-    accounts.find(({ _id }) => _id === draft.accountId) ??
-    usual.find(({ _id }) => _id === usualId) ??
-    usual.find(({ _id }) => _id === lastAccountId) ??
-    usual.at(0) ??
-    open.at(0);
+  // One the person chose is never swapped, even if it's deleted meanwhile.
+  const account = draft.accountId
+    ? accounts.find(({ _id }) => _id === draft.accountId)
+    : (usual.find(({ _id }) => _id === usualId) ??
+      usual.find(({ _id }) => _id === lastAccountId) ??
+      usual.at(0) ??
+      open.at(0));
   const { asked, counted } = useCounted(accounts, [account], initial, form);
+  const subs = categories.filter(
+    (sub) =>
+      sub._id === draft.subcategoryId ||
+      subsOf(categories, draft.categoryId).includes(sub)
+  );
   return {
     ...form,
     account,
@@ -224,16 +230,14 @@ export function useEntry<A extends Account, C extends Category>({
             date,
             kind: category.kind,
             note: draft.note,
-            subcategoryId: draft.subcategoryId,
+            // Missing when it was deleted while the form was open.
+            subcategoryId: subs.find(({ _id }) => _id === draft.subcategoryId)
+              ?._id as C["_id"] | undefined,
           }
         : undefined,
     openAccounts: open,
     shownAccounts: shownAccounts(open, recent, account),
     /** Keeps an archived one that the entry already has. */
-    subs: categories.filter(
-      (sub) =>
-        sub._id === draft.subcategoryId ||
-        subsOf(categories, draft.categoryId).includes(sub)
-    ),
+    subs,
   };
 }

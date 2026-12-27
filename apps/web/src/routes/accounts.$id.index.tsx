@@ -35,7 +35,11 @@ function AccountPage() {
   const { pending, run } = useSubmit();
   const [updating, setUpdating] = useState(false);
   if (!(account && accounts)) {
-    return <Page title="Account">{null}</Page>;
+    return (
+      <Page title="Account">
+        {accounts ? <Text tone="muted">This account was deleted.</Text> : null}
+      </Page>
+    );
   }
   const owed = account.type === "credit" && account.balance <= 0;
   return (

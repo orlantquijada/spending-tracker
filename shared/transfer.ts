@@ -120,10 +120,10 @@ export function useTransfer<A extends Account>({
       isEveryday(account) &&
       account._id !== draft.to
   );
-  const from =
-    accounts.find(({ _id }) => _id === draft.from) ??
-    sources.find(({ _id }) => _id === lastAccountId) ??
-    sources.at(0);
+  // One the person chose is never swapped, even if it's deleted meanwhile.
+  const from = draft.from
+    ? accounts.find(({ _id }) => _id === draft.from)
+    : (sources.find(({ _id }) => _id === lastAccountId) ?? sources.at(0));
   const to = accounts.find(({ _id }) => _id === draft.to);
   const { asked, counted } = useCounted(accounts, [from, to], initial, form);
   return {

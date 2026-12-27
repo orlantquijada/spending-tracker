@@ -3,7 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
-import { Page } from "@/components/page";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { Page, useGoBack } from "@/components/page";
 import { TransactionRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -150,6 +151,8 @@ function Posted({
     { id: item._id },
     { initialNumItems: 50 }
   );
+  const remove = useMutation(api.recurring.remove);
+  const goBack = useGoBack();
   if (status === "LoadingFirstPage") {
     return null;
   }
@@ -159,9 +162,16 @@ function Posted({
         History
       </Text>
       {results.length === 0 ? (
-        <Text as="p" tone="muted" variant="small">
-          Nothing logged yet.
-        </Text>
+        <>
+          <Text as="p" tone="muted" variant="small">
+            Nothing logged yet.
+          </Text>
+          <ConfirmDelete
+            name={item.name}
+            onDelete={() => remove({ id: item._id })}
+            onDone={goBack}
+          />
+        </>
       ) : (
         <List>
           {results.map((row) => (

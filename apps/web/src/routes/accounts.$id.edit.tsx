@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { AccountForm } from "@/components/account-form";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { GoalForm } from "@/components/goal-form";
 import { Page, useGoBack } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -20,9 +21,11 @@ export const Route = createFileRoute("/accounts/$id/edit")({
 function EditAccount() {
   const { id } = Route.useParams();
   const goBack = useGoBack();
+  const router = useRouter();
   const update = useMutation(api.accounts.update);
   const updateGoal = useMutation(api.goals.update);
   const setArchived = useMutation(api.accounts.setArchived);
+  const remove = useMutation(api.accounts.remove);
   const { pending, run } = useSubmit();
   const account = useAccounts()?.find(({ _id }) => _id === id);
   if (!account) {
@@ -86,6 +89,24 @@ function EditAccount() {
           </Text>
         </div>
       )}
+      <div {...stylex.props(styles.group)}>
+        <ConfirmDelete
+          name={account.name}
+          onDelete={() => remove({ id: account._id })}
+          onDone={() => {
+            // Skips the deleted account's page, unless the person already left.
+            if (router.state.location.pathname === `/accounts/${id}/edit`) {
+              router.navigate({
+                replace: true,
+                to: account.type === "goal" ? "/goals" : "/accounts",
+              });
+            }
+          }}
+        />
+        <Text as="p" tone="muted" variant="small">
+          You can delete it only while nothing uses it.
+        </Text>
+      </div>
     </Page>
   );
 }

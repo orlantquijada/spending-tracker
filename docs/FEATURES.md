@@ -32,6 +32,7 @@ The layout and flow follow [Spending Tracker by InnerGrow](https://apps.apple.co
 - New users get a starter list. They can add, rename, recolor, and archive.
 - Sub-categories go one level deep, such as Food → Lunch.
 - Archiving hides a category from entry. Old transactions keep it.
+- One that nothing uses can be deleted. So can an account, a saving goal, or a recurring item.
 
 ### Accounts
 

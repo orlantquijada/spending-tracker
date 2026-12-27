@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { STARTERS } from "../shared/categories";
 import { api } from "./_generated/api";
+import type { MutationCtx } from "./_generated/server";
 import schema from "./schema";
+import { addBank, every } from "./testing.helpers";
 
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
@@ -12,6 +14,8 @@ const modules = {
 const setup = () => {
   const t = convexTest(schema, modules);
   return {
+    run: <T>(step: (ctx: MutationCtx) => Promise<T>) =>
+      t.run((ctx) => step(ctx as MutationCtx)),
     ana: t.withIdentity({ tokenIdentifier: "ana" }),
     ben: t.withIdentity({ tokenIdentifier: "ben" }),
   };
@@ -41,6 +45,7 @@ test("nobody can change or add to another person's category", async () => {
   const steps = [
     ben.mutation(api.categories.update, { color: 2, id, name: "Mine" }),
     ben.mutation(api.categories.setArchived, { archived: true, id }),
+    ben.mutation(api.categories.remove, { id }),
     ben.mutation(api.categories.create, { ...food, name: "Sub", parentId: id }),
   ];
   for (const result of await Promise.allSettled(steps)) {
@@ -70,4 +75,63 @@ test("a name is unique within its kind and parent, and adding an archived one re
   expect(
     (await ana.query(api.categories.list, {})).every((c) => !c.archived)
   ).toBe(true);
+});
+
+test("only a category that nothing uses can be deleted, with its sub-categories", async () => {
+  const { ana, run } = setup();
+  const id = await ana.mutation(api.categories.create, food);
+  const addSub = (name: string) =>
+    ana.mutation(api.categories.create, { ...food, name, parentId: id });
+  const lunch = await addSub("Lunch");
+  const snacks = await addSub("Snacks");
+  await ana.mutation(api.categories.create, { ...food, name: "Fun" });
+  const link = {
+    accountId: await run((ctx) => addBank(ctx, "ana")),
+    categoryId: id,
+    subcategoryId: lunch,
+    userId: "ana",
+  };
+  const remove = (category: typeof id) =>
+    ana.mutation(api.categories.remove, { id: category });
+  const refuse = async (reason: string) => {
+    await expect(remove(id)).rejects.toThrow(reason);
+    await expect(remove(lunch)).rejects.toThrow(reason);
+  };
+
+  const entry = await run((ctx) =>
+    ctx.db.insert("transactions", {
+      ...link,
+      amount: -100,
+      date: "2027-01-10",
+      kind: "spending",
+      requestId: "a",
+    })
+  );
+  await refuse("transactions");
+  // Its sibling has entries, but it has none.
+  await remove(snacks);
+  await run((ctx) => ctx.db.delete("transactions", entry));
+
+  const rule = { every, startDate: "2027-01-10" };
+  const item = await run((ctx) =>
+    ctx.db.insert("recurring", { ...link, ...rule, auto: false, name: "Lunch" })
+  );
+  await refuse("recurring");
+  await run((ctx) => ctx.db.delete("recurring", item));
+
+  const budget = await run((ctx) =>
+    ctx.db.insert("budgets", {
+      ...rule,
+      amount: 100,
+      categoryId: lunch,
+      userId: "ana",
+    })
+  );
+  await refuse("budget");
+  await run((ctx) => ctx.db.delete("budgets", budget));
+
+  await remove(id);
+  expect(
+    (await ana.query(api.categories.list, {})).map(({ name }) => name)
+  ).toEqual(["Fun"]);
 });

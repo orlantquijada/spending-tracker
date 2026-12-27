@@ -98,7 +98,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 18. An account can be archived only at ₱0, with no active recurring items. Archiving stops its finished installments. Its balance then can't change until it's restored, so hidden money never affects net worth.
 19. An archived category disappears from entry. Old transactions and recurring items keep it.
-20. An account or category can be deleted only if nothing uses it. An account's own adjustments don't count, and go with it.
+20. ✓ An account, category, or recurring item can be deleted only if nothing uses it. That includes stopped recurring items, and budgets. An account's own adjustments don't count, and go with it. So do a category's unused sub-categories.
 21. Stopping a recurring item clears its `nextDate`. What it posted stays.
 
 ## What each screen reads
@@ -179,7 +179,8 @@ Two mutations on one account can't mix up its balance. Convex reruns one if the 
 - To spend what a goal saved, take it out first. An empty goal can be archived from its screen. Until then, one with an end date still asks for money.
 - FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
 - In the CSV, text that starts like a formula gets a `'` in front, because spreadsheets would run it. Amounts stay plain numbers.
-- Nothing deletes accounts or categories yet. Archiving covers it, so rule 20 has no screen.
+- Deleting is for mistakes, and archiving or stopping is for things you're done with. So nothing with a transaction can be deleted.
+- Someone who deletes every category gets the starter list back, because entry needs one.
 - The app remembers the last account used on the device, so there's no settings table.
 
 ## Known gaps
@@ -198,6 +199,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Any entry | Tapping Save right after midnight can keep yesterday's date | Edit the date |
 | Any entry | Amounts above about ₱80 trillion can be off by a centavo | Nothing |
 | Any screen | One left open past midnight shows yesterday's period until you leave the app and come back | Come back to it |
+| Any screen | Something deleted on another device while this one has it open or picked. A filter shows `Nothing matches`, a bill's `Pay` goes blank, and a new recurring item says `Not found` | Go back, or choose again |
 | Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
 | Goal | An Android build from before goals shows them under `Cash and debit`, and offers them for spending and income | Saving says to move the money out first. Update the app |
 | Goal | A create that's sent again after the goal was renamed adds a second one | Archive the extra one |

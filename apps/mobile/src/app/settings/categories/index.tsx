@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { CategoryBadge } from "@/components/category-tile";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -17,6 +18,7 @@ export default function CategoriesScreen() {
   const [kind, setKind] = useState<"income" | "spending">("spending");
   const all = useQuery(api.categories.list) ?? [];
   const setArchived = useMutation(api.categories.setArchived);
+  const remove = useMutation(api.categories.remove);
   const { run } = useSubmit();
   const archived = all.filter(
     (c) => c.kind === kind && c.archived && !c.parentId
@@ -90,6 +92,11 @@ export default function CategoriesScreen() {
                 >
                   Restore
                 </Button>
+                <ConfirmDelete
+                  icon
+                  name={category.name}
+                  onDelete={() => remove({ id: category._id })}
+                />
               </PlainRow>
             ))}
           </List>
