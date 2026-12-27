@@ -5,6 +5,7 @@ import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { env } from "@/env";
+import { accent } from "@/lib/accent";
 import { routeTree } from "@/routeTree.gen";
 import "@/index.css";
 
@@ -22,6 +23,8 @@ const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Root element not found");
 }
+
+accent.show(accent.get());
 
 createRoot(root).render(
   <StrictMode>

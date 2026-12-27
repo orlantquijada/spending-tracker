@@ -94,7 +94,7 @@ function ItemRow({
       <CategoryBadge category={category} />
       <RowText detail={itemText(item, today)} title={item.name} wrap />
       {item.amount === undefined ? null : (
-        <Text numeric tone={income ? "accent" : "default"}>
+        <Text numeric tone={income ? "income" : "default"}>
           {formatChange(income ? item.amount : 0 - item.amount)}
         </Text>
       )}

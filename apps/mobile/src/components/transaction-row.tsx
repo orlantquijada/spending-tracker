@@ -68,7 +68,7 @@ export function TransactionRow({
               />
             </View>
           ) : null}
-          <Text numeric tone={row.kind === "income" ? "accent" : "default"}>
+          <Text numeric tone={row.kind === "income" ? "income" : "default"}>
             {formatChange(row.amount)}
           </Text>
         </View>

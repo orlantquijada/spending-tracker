@@ -72,7 +72,7 @@ export function Calendar({
                   {Number(date.slice(8))}
                 </span>
                 {income > 0 ? (
-                  <Text numeric tone="accent" variant="caption">
+                  <Text numeric tone="income" variant="caption">
                     +{formatCompact(income)}
                   </Text>
                 ) : null}

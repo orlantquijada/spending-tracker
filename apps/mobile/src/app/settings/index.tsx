@@ -11,6 +11,7 @@ import {
 } from "expo-updates";
 import { ActivityIndicator, Alert } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
+import { AccentPicker } from "@/components/accent-picker";
 import { Screen } from "@/components/screen";
 import { Icon } from "@/components/ui/icon";
 import { List, Row, RowText } from "@/components/ui/list";
@@ -104,6 +105,7 @@ export default function SettingsScreen() {
           ) : null}
         </Row>
       </List>
+      <AccentPicker />
       <List>
         <UpdateRow />
         <Row

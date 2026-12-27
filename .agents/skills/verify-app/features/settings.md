@@ -6,6 +6,7 @@ Opens the less common screens, and signs out.
 
 - Open Categories and Recurring items.
 - Export every transaction to a CSV file.
+- Pick an accent color. Each device keeps its own.
 - Check for updates, and restart into a new version. Android only.
 - See which account is signed in, and sign out.
 
@@ -18,9 +19,11 @@ Opens the less common screens, and signs out.
 - **Open Categories.** Choose `Categories`. The list opens on `Spending`.
 - **Export on web.** Choose `Export to CSV`. `preview_status` lists the download and its path. Read it with a CSV parser: the `Amount` of each `Account` adds up to its balance in `query accounts:list`.
 - **Export on Android.** Choose `Export to CSV`. The share sheet shows `spending-tracker-<date>.csv`. To read the file, run `adb -s <serial> exec-out run-as com.orlan.spendingtracker cat cache/<name>`.
+- **Pick an accent color.** Choose `Violet` under `Accent color`. The open tab, `Save`, and goal bars turn violet, and stay violet after a restart. In `/transactions`, `+₱30,000` for Salary stays green.
 - **Check for updates on Android.** `expo-updates` is off in the debug build, so there the button only shows its error. To test it, build `assembleRelease` with `updates.url` in `app.json` set to a local server, the Clerk stub from `metro.config.js`, and `usesCleartextTraffic` in the manifest. Don't commit those changes. After a download, the row says `Restart to update`.
 
 ## Gotchas
 
+- Settings itself shows no accent, so go back to a tab to see the change.
 - A new person's export has only the heading line.
 - Signing out does nothing here, because Clerk is replaced. Test it on the live site.

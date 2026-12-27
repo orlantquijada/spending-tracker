@@ -1,5 +1,5 @@
 // Warm grey surfaces, so the only colors are the accounts, the categories, and
-// one green accent, as in the app icon. sRGB hex works on web and native.
+// one accent, green unless the person picks another. sRGB hex works on web and native.
 export const typography = {
   body: { fontSize: 16, lineHeight: 24 },
   caption: { fontSize: 12, lineHeight: 16 },
@@ -33,7 +33,7 @@ export const layout = {
 export const themes = {
   dark: {
     colors: {
-      // Save, the open tab, this month's bar, and money coming in.
+      // Save, the open tab, and this month's bar. See `accents`.
       accent: "#71d083",
       accentForeground: "#111110",
       background: "#111110",
@@ -43,6 +43,8 @@ export const themes = {
       destructive: "#ff9592",
       destructiveForeground: "#111110",
       foreground: "#eeeeec",
+      // Money coming in. Green whatever the accent is.
+      income: "#71d083",
       // Input and outline-control edges; a step stronger than dividers.
       input: "rgba(255, 255, 255, 0.15)",
       muted: "#2a2a28",
@@ -156,6 +158,7 @@ export const themes = {
       destructive: "#ce2c31",
       destructiveForeground: "#ffffff",
       foreground: "#21201c",
+      income: "#2a7e3b",
       input: "#dad9d6",
       muted: "#e9e8e6",
       mutedForeground: "#63635e",
@@ -257,6 +260,20 @@ export const themes = {
     ...layout,
   },
 };
+
+/**
+ * What `accent` can be, as color numbers in `shades.icon`. The first is the
+ * default. `accentForeground` is at least 4.5:1 on each, in light and dark. No
+ * red, which means late, and no yellow, which reads as brown in light mode.
+ */
+export const accents = [
+  { color: 3, name: "Green" },
+  { color: 9, name: "Teal" },
+  { color: 5, name: "Blue" },
+  { color: 6, name: "Violet" },
+  { color: 7, name: "Plum" },
+  { color: 1, name: "Orange" },
+];
 
 export const webFonts = {
   numeric: "Nunito, ui-rounded, system-ui, sans-serif",
