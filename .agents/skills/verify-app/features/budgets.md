@@ -17,7 +17,7 @@ Sets a spending limit for a category or sub-category, and shows what's left.
 ## Driving it
 
 - **New person.** Home's row says `Set a limit for a category`. `Budgets` has only an `Add budget` button under its text.
-- **Add.** Choose a category, and a sub-category to count only that. `This period` shows the dates the choices give. After `Save`, the list shows the budget with what's already spent.
+- **Add.** Choose a category, and a sub-category to count only that. `This period` shows the dates the choices give. `Counts from` can be a later date: on Dec 27, 2026, a monthly budget from Jan 15, 2027 shows `Dec 15 – Jan 14, 2027`. After `Save`, the list shows the budget with what's already spent.
 - **Totals.** Add monthly budgets for `Food` and `Food: Coffee`. The total over them counts only Food's. A weekly budget sits in its own group.
 - **Over.** Spend more than the limit. The row says `₱80.50 over` in red, and Home says `1 over`.
 - **Earlier periods.** Open a budget, then `Previous period`. The amounts and transactions change. On web, open a transaction and choose `Close`: the same period shows.
