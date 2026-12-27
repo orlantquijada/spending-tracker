@@ -132,6 +132,11 @@ Items leave once handled. The tab icon shows how many are left. Each row above a
 - Exports every transaction from Settings, with its category and account. Web downloads the file. Android opens the share sheet.
 - Adding up the amounts for one account gives its balance. So a transfer is two lines, one per account, and balance corrections are included.
 
+### Theme
+
+- Settings offers System, Light, and Dark. It starts as System, which follows the phone.
+- Each device keeps its own choice, like the accent color.
+
 ### Accent color
 
 - Settings offers six colors for main buttons, the open tab, this month's bar, and goal progress. It starts as green.

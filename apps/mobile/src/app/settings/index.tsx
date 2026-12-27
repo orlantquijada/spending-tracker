@@ -13,6 +13,7 @@ import { ActivityIndicator, Alert } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { AccentPicker } from "@/components/accent-picker";
 import { Screen } from "@/components/screen";
+import { ThemePicker } from "@/components/theme-picker";
 import { Icon } from "@/components/ui/icon";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
@@ -105,6 +106,7 @@ export default function SettingsScreen() {
           ) : null}
         </Row>
       </List>
+      <ThemePicker />
       <AccentPicker />
       <List>
         <UpdateRow />
