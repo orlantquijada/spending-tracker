@@ -15,7 +15,25 @@ const palette = [
   colors.category11,
 ];
 
+const icons = [
+  colors.categoryIcon0,
+  colors.categoryIcon1,
+  colors.categoryIcon2,
+  colors.categoryIcon3,
+  colors.categoryIcon4,
+  colors.categoryIcon5,
+  colors.categoryIcon6,
+  colors.categoryIcon7,
+  colors.categoryIcon8,
+  colors.categoryIcon9,
+  colors.categoryIcon10,
+  colors.categoryIcon11,
+];
+
 export const categoryColor = (color: number) => palette[color] ?? palette[11];
+
+/** For an icon on a tint of its category. */
+export const categoryIconColor = (color: number) => icons[color] ?? icons[11];
 
 /** A see-through step of a color, for tile backgrounds and fills. */
 export const tint = (color: string, percent: number) =>

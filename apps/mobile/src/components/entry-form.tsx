@@ -112,7 +112,7 @@ export function EntryForm({
             onPress={() => setPicking("category")}
             style={styles.title}
           >
-            <CategoryIcon name={category?.icon} />
+            <CategoryIcon color={category?.color} name={category?.icon} />
             <Text numberOfLines={1} style={styles.cut} variant="dialogTitle">
               {category?.name ?? "Choose a category"}
             </Text>

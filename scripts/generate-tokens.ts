@@ -7,10 +7,17 @@ const styles = new URL("../apps/web/src/styles/", import.meta.url);
 /** StyleX needs literal values, so emit its existing flat token shape. */
 export function generateTokens() {
   // StyleX vars are flat, so categories become category0, category1, and so on.
-  const flat = ({ categories, ...rest }: typeof themes.light.colors) => ({
+  const flat = ({
+    categories,
+    categoryIcons,
+    ...rest
+  }: typeof themes.light.colors) => ({
     ...rest,
     ...Object.fromEntries(
       categories.map((value, i) => [`category${i}`, value])
+    ),
+    ...Object.fromEntries(
+      categoryIcons.map((value, i) => [`categoryIcon${i}`, value])
     ),
   });
   const light: Record<string, string> = flat(themes.light.colors);

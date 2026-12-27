@@ -56,8 +56,8 @@ export function Trend({
 const styles = StyleSheet.create((theme) => ({
   bar: {
     backgroundColor: theme.colors.mutedForeground,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
     opacity: 0.5,
     width: 24,
   },
@@ -69,7 +69,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.small,
     paddingVertical: theme.spacing.medium,
   },
-  last: { backgroundColor: theme.colors.foreground, opacity: 1 },
+  last: { backgroundColor: theme.colors.accent, opacity: 1 },
   month: { flex: 1 },
   name: { paddingTop: 6, textAlign: "center" },
   plot: {

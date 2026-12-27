@@ -66,20 +66,16 @@ function Accounts() {
         </section>
       ) : null}
       {open.length > 0 ? (
-        <section {...stylex.props(styles.panel)}>
-          <Text as="h2" tone="muted" variant="label">
+        <section {...stylex.props(styles.panel, styles.hero)}>
+          <Text as="h2" tone="hero" variant="label">
             Net worth
           </Text>
-          <Text as="p" numeric variant="title">
+          <Text as="p" numeric tone="hero" variant="title">
             {formatPeso(total)}
           </Text>
           <div {...stylex.props(styles.sides)}>
-            <Text tone="muted" variant="small">
-              Have {formatPeso(have)}
-            </Text>
-            <Text tone="muted" variant="small">
-              Owe {formatPeso(owe)}
-            </Text>
+            <Side amount={have} label="Have" />
+            <Side amount={owe} label="Owe" />
           </div>
         </section>
       ) : null}
@@ -133,6 +129,20 @@ function Accounts() {
   );
 }
 
+/** One half of net worth. */
+function Side({ amount, label }: { amount: number; label: string }) {
+  return (
+    <div {...stylex.props(styles.side)}>
+      <Text tone="hero" variant="caption">
+        {label}
+      </Text>
+      <Text numeric tone="hero">
+        {formatPeso(amount)}
+      </Text>
+    </div>
+  );
+}
+
 function AccountRow({ account }: { account: Account }) {
   const { _id: id, balance, card, name, type } = account;
   const navigate = useNavigate();
@@ -172,6 +182,7 @@ const styles = stylex.create({
     display: "flex",
     justifyContent: "space-between",
   },
+  hero: { backgroundColor: colors.hero },
   panel: {
     backgroundColor: colors.card,
     borderRadius: layout.radiusTile,
@@ -180,9 +191,11 @@ const styles = stylex.create({
     gap: 4,
     padding: layout.spaceMedium,
   },
+  side: { display: "flex", flexDirection: "column" },
   sides: {
-    columnGap: layout.spaceMedium,
+    columnGap: layout.spaceLarge,
     display: "flex",
     flexWrap: "wrap",
+    marginTop: layout.spaceSmall,
   },
 });

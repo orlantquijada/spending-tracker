@@ -62,6 +62,7 @@ export function CategoryForm({
               <Option
                 color={colorOf(look.color, selected ? 0.4 : 0.14)}
                 icon={icon}
+                iconColor={look.color}
                 key={icon}
                 label={icon}
                 onPress={() => setLook({ ...look, icon })}
@@ -87,12 +88,14 @@ export function CategoryForm({
 function Option({
   color,
   icon,
+  iconColor,
   label,
   onPress,
   selected,
 }: {
   color: string;
   icon?: string;
+  iconColor?: number;
   label: string;
   onPress: () => void;
   selected: boolean;
@@ -107,7 +110,7 @@ function Option({
         style={[styles.ring, selected && styles.selected]}
       >
         <View style={[styles.option, { backgroundColor: color }]}>
-          {icon ? <CategoryIcon name={icon} /> : null}
+          {icon ? <CategoryIcon color={iconColor} name={icon} /> : null}
         </View>
       </Pressable>
     </View>

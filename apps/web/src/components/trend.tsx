@@ -55,8 +55,8 @@ export function Trend({
 const styles = stylex.create({
   bar: (height: string) => ({
     backgroundColor: colors.mutedForeground,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
     height,
     opacity: 0.5,
     width: 24,
@@ -70,7 +70,7 @@ const styles = stylex.create({
     paddingBlock: layout.spaceMedium,
     paddingInline: layout.spaceSmall,
   },
-  last: { backgroundColor: colors.foreground, opacity: 1 },
+  last: { backgroundColor: colors.accent, opacity: 1 },
   month: {
     display: "flex",
     flexBasis: 0,
