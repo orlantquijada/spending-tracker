@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
+import { useShadeOf } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { accountColor, cardDue } from "@/shared/accounts";
+import { cardDue } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 import { AccountIcon } from "./account-badge";
 import { PressableScale } from "./ui/pressable-scale";
@@ -19,10 +20,11 @@ export function AccountCard({
   wide: boolean;
 }) {
   const { _id: id, balance, card, color, name, type } = account;
-  const { theme } = useUnistyles();
+  const shadeOf = useShadeOf();
   const today = useToday();
   const due = card && cardDue(card, today);
-  const fill = accountColor(color);
+  const fill = shadeOf("card", color);
+  const ink = shadeOf("ink", color);
   const money = formatPeso(balance);
   return (
     <View style={[accountGrid.cell, wide && accountGrid.wide]}>
@@ -34,25 +36,22 @@ export function AccountCard({
         style={[styles.card, { backgroundColor: fill }]}
       >
         <View style={styles.top}>
-          <AccountIcon
-            color={theme.colors.heroForeground}
-            size={20}
-            type={type}
-          />
+          <AccountIcon color={ink} size={20} type={type} />
           <Text
             numberOfLines={2}
-            style={styles.name}
-            tone="hero"
+            style={[styles.name, { color: ink }]}
             variant="label"
           >
             {name}
           </Text>
         </View>
         {due ? (
-          <View style={due.late && styles.late}>
+          <View style={due.late && [styles.late, { backgroundColor: ink }]}>
             <Text
-              style={due.late && [styles.lateText, { color: fill }]}
-              tone="hero"
+              style={[
+                { color: due.late ? fill : ink },
+                due.late && styles.lateText,
+              ]}
               variant="caption"
             >
               {due.text}
@@ -62,14 +61,14 @@ export function AccountCard({
         <View style={styles.money}>
           <Text
             numeric
-            tone="hero"
+            style={{ color: ink }}
             // Longer than ₱999,999.99 needs the smaller size to fit.
             variant={money.length > 11 ? "body" : "heading"}
           >
             {money}
           </Text>
           {card ? (
-            <Text numeric tone="hero" variant="caption">
+            <Text numeric style={{ color: ink }} variant="caption">
               {formatPeso(card.available)} available
             </Text>
           ) : null}
@@ -100,7 +99,6 @@ const styles = StyleSheet.create((theme) => ({
   // Red wouldn't show on every color, so late ones turn inside out.
   late: {
     alignSelf: "flex-start",
-    backgroundColor: theme.colors.heroForeground,
     borderRadius: 8,
     paddingHorizontal: 6,
     paddingVertical: 2,

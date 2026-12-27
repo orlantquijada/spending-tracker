@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
-import { categoryColor, tint } from "@/lib/category-color";
+import { shadeOf } from "@/lib/category-color";
 import { ICONS, MAX_NAME } from "@/shared/categories";
 import { layout } from "@/styles/tokens.stylex";
 
@@ -27,7 +27,6 @@ export function CategoryForm({
   pending: boolean;
 }) {
   const [look, setLook] = useState(initial);
-  const color = categoryColor(look.color);
   return (
     <form
       onSubmit={(event) => {
@@ -51,7 +50,6 @@ export function CategoryForm({
           Color
         </Text>
         <ColorPicker
-          colorOf={categoryColor}
           onChange={(next) => setLook({ ...look, color: next })}
           value={look.color}
         />
@@ -72,7 +70,7 @@ export function CategoryForm({
                 type="button"
                 {...stylex.props(
                   option.option,
-                  styles.fill(selected ? tint(color, 40) : tint(color, 14)),
+                  styles.fill(shadeOf(selected ? "fill" : "tile", look.color)),
                   selected && option.selected
                 )}
               >

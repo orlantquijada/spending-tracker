@@ -14,11 +14,12 @@ import { IconButton } from "@/components/ui/icon-button";
 import { List, PlainRow, Row, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
+import { useShadeOf } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
-import { accountColor, cardDue, withBalances } from "@/shared/accounts";
+import { cardDue, withBalances } from "@/shared/accounts";
 import { formatDate, formatDay, formatPeso } from "@/shared/format";
 import { groupByDay } from "@/shared/transactions";
 
@@ -29,6 +30,7 @@ export default function AccountScreen() {
   const setArchived = useMutation(api.accounts.setArchived);
   const { pending, run } = useSubmit();
   const [updating, setUpdating] = useState(false);
+  const shadeOf = useShadeOf();
   if (!(account && accounts)) {
     return (
       <Screen>
@@ -36,6 +38,7 @@ export default function AccountScreen() {
       </Screen>
     );
   }
+  const ink = { color: shadeOf("ink", account.color) };
   const owed = account.type === "credit" && account.balance <= 0;
   return (
     <Screen>
@@ -59,13 +62,13 @@ export default function AccountScreen() {
         <View
           style={[
             styles.balance,
-            { backgroundColor: accountColor(account.color) },
+            { backgroundColor: shadeOf("card", account.color) },
           ]}
         >
-          <Text tone="hero" variant="label">
+          <Text style={ink} variant="label">
             {owed ? "Owed" : "Balance"}
           </Text>
-          <Text numeric tone="hero" variant="title">
+          <Text numeric style={ink} variant="title">
             {formatPeso(owed ? 0 - account.balance : account.balance)}
           </Text>
           <View style={styles.actions}>
@@ -75,7 +78,7 @@ export default function AccountScreen() {
                 onPress={() =>
                   run(() => setArchived({ archived: false, id: account._id }))
                 }
-                variant="secondary"
+                variant="outline"
               >
                 Restore account
               </Button>
@@ -91,11 +94,11 @@ export default function AccountScreen() {
                       pathname: "/transfer",
                     })
                   }
-                  variant="secondary"
+                  variant="outline"
                 >
                   {account.type === "credit" ? "Pay card" : "Transfer"}
                 </Button>
-                <Button onPress={() => setUpdating(true)} variant="secondary">
+                <Button onPress={() => setUpdating(true)} variant="outline">
                   Update balance
                 </Button>
               </>

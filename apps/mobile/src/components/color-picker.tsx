@@ -1,23 +1,23 @@
 import { Pressable, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { useShadeOf } from "@/lib/category-color";
 import { COLOR_COUNT } from "@/shared/categories";
 import { CategoryIcon } from "./category-icon";
 
 /** Every color to choose from. The number is what gets saved. */
 export function ColorPicker({
-  colorOf,
   onChange,
   value,
 }: {
-  colorOf: (color: number) => string;
   onChange: (color: number) => void;
   value: number | undefined;
 }) {
+  const shadeOf = useShadeOf();
   return (
     <View style={optionGrid.grid}>
       {Array.from({ length: COLOR_COUNT }, (_, i) => (
         <Option
-          color={colorOf(i)}
+          color={shadeOf("bar", i)}
           // biome-ignore lint/suspicious/noArrayIndexKey: the index is the saved color.
           key={i}
           label={`Color ${i + 1}`}

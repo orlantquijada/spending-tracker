@@ -2,7 +2,7 @@ import { View } from "react-native";
 import Animated from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { useCategoryColor } from "@/lib/category-color";
+import { useShadeOf } from "@/lib/category-color";
 import { useMove } from "@/lib/motion";
 import { formatWhole } from "@/shared/format";
 import { CategoryIcon } from "./category-icon";
@@ -12,7 +12,7 @@ import { Text } from "./ui/text";
 type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
 /** A category as a tile of its color. With an amount, it fills up from the
- * bottom, and fades at zero, so the grid reads as a chart. */
+ * bottom, so the grid reads as a chart. */
 export function CategoryTile({
   amount,
   category,
@@ -25,7 +25,8 @@ export function CategoryTile({
   /** How full it is, from 0 to 1. */
   share?: number;
 }) {
-  const colorOf = useCategoryColor();
+  const shadeOf = useShadeOf();
+  const ink = { color: shadeOf("ink", category.color) };
   const move = useMove(300);
   return (
     <View style={tileGrid.cell}>
@@ -39,9 +40,7 @@ export function CategoryTile({
         onPress={onPress}
         style={[
           styles.tile,
-          {
-            backgroundColor: colorOf(category.color, amount === 0 ? 0.1 : 0.18),
-          },
+          { backgroundColor: shadeOf("tile", category.color) },
         ]}
       >
         <Animated.View
@@ -49,21 +48,22 @@ export function CategoryTile({
             styles.fill,
             move,
             {
-              backgroundColor: colorOf(category.color, 0.26),
+              backgroundColor: shadeOf("fill", category.color),
               transform: [{ scaleY: share }],
             },
           ]}
         />
         <CategoryIcon color={category.color} name={category.icon} />
         <View style={styles.words}>
-          <Text numberOfLines={1} style={styles.name} variant="caption">
+          <Text numberOfLines={1} style={[styles.name, ink]} variant="caption">
             {category.name}
           </Text>
           {amount === undefined ? null : (
             <Text
               numberOfLines={1}
               numeric
-              tone={amount === 0 ? "muted" : "default"}
+              style={amount !== 0 && ink}
+              tone="muted"
               variant="caption"
             >
               {formatWhole(amount)}
@@ -83,13 +83,13 @@ export function CategoryBadge({
   category: Pick<Category, "color" | "icon"> | undefined;
   size?: number;
 }) {
-  const colorOf = useCategoryColor();
+  const shadeOf = useShadeOf();
   return (
     <View
       style={[
         styles.badge,
         {
-          backgroundColor: colorOf(category?.color ?? 11, 0.28),
+          backgroundColor: shadeOf("card", category?.color),
           borderRadius: size * 0.3,
           height: size,
           width: size,

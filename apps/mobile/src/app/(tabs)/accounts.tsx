@@ -60,11 +60,11 @@ export default function AccountsScreen() {
         </View>
       ) : null}
       {open.length > 0 ? (
-        <View style={[styles.panel, styles.hero]}>
-          <Text tone="hero" variant="label">
+        <View>
+          <Text tone="muted" variant="label">
             Net worth
           </Text>
-          <Text numeric tone="hero" variant="title">
+          <Text numeric variant="title">
             {formatPeso(total)}
           </Text>
           <View style={styles.sides}>
@@ -130,12 +130,10 @@ export default function AccountsScreen() {
 function Side({ amount, label }: { amount: number; label: string }) {
   return (
     <View>
-      <Text tone="hero" variant="caption">
+      <Text tone="muted" variant="caption">
         {label}
       </Text>
-      <Text numeric tone="hero">
-        {formatPeso(amount)}
-      </Text>
+      <Text numeric>{formatPeso(amount)}</Text>
     </View>
   );
 }
@@ -160,7 +158,6 @@ const styles = StyleSheet.create((theme) => ({
   empty: { alignItems: "flex-start", gap: theme.spacing.medium },
   end: { alignItems: "flex-end" },
   group: { gap: theme.spacing.small },
-  hero: { backgroundColor: theme.colors.hero },
   panel: {
     backgroundColor: theme.colors.card,
     borderCurve: "continuous",

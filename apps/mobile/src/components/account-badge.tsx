@@ -1,6 +1,6 @@
 import { View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
-import { accountColor } from "@/shared/accounts";
+import { StyleSheet } from "react-native-unistyles";
+import { useShadeOf } from "@/lib/category-color";
 import { Icon } from "./ui/icon";
 
 const icons = {
@@ -25,8 +25,8 @@ export function AccountIcon({
   return <Icon color={color} name={name} size={size} />;
 }
 
-/** An account's icon, or the budgets' one. Solid, because a tint means a
- * category. Goals, loans, and budgets have no color. */
+/** An account's icon, or the budgets' one. Goals, loans, and budgets have no
+ * color. */
 export function AccountBadge({
   color,
   size = 40,
@@ -36,18 +36,18 @@ export function AccountBadge({
   size?: number;
   type: string;
 }) {
-  const { theme } = useUnistyles();
-  const solid = color !== undefined;
+  const shadeOf = useShadeOf();
+  const colored = color !== undefined;
   return (
     <View
       style={[
         styles.badge,
         { borderRadius: size * 0.3, height: size, width: size },
-        solid && { backgroundColor: accountColor(color) },
+        colored && { backgroundColor: shadeOf("card", color) },
       ]}
     >
       <AccountIcon
-        color={solid ? theme.colors.heroForeground : undefined}
+        color={colored ? shadeOf("ink", color) : undefined}
         size={Math.round(size / 2)}
         type={type}
       />

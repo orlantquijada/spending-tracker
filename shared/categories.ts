@@ -2,7 +2,7 @@ import { themes } from "./tokens";
 
 // Category choices both apps and the server share.
 
-export const COLOR_COUNT = themes.light.colors.categories.length;
+export const COLOR_COUNT = themes.light.colors.shades.bar.length;
 export const MAX_NAME = 40;
 
 /** Our icon set. Each app maps these names to its own icon library, in

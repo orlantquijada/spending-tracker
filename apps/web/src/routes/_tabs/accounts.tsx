@@ -67,11 +67,11 @@ function Accounts() {
         </section>
       ) : null}
       {open.length > 0 ? (
-        <section {...stylex.props(styles.panel, styles.hero)}>
-          <Text as="h2" tone="hero" variant="label">
+        <section {...stylex.props(styles.total)}>
+          <Text as="h2" tone="muted" variant="label">
             Net worth
           </Text>
-          <Text as="p" numeric tone="hero" variant="title">
+          <Text as="p" numeric variant="title">
             {formatPeso(total)}
           </Text>
           <div {...stylex.props(styles.sides)}>
@@ -144,12 +144,10 @@ function Accounts() {
 function Side({ amount, label }: { amount: number; label: string }) {
   return (
     <div {...stylex.props(styles.side)}>
-      <Text tone="hero" variant="caption">
+      <Text tone="muted" variant="caption">
         {label}
       </Text>
-      <Text numeric tone="hero">
-        {formatPeso(amount)}
-      </Text>
+      <Text numeric>{formatPeso(amount)}</Text>
     </div>
   );
 }
@@ -191,7 +189,6 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: layout.spaceSmall,
   },
-  hero: { backgroundColor: colors.hero },
   panel: {
     backgroundColor: colors.card,
     borderRadius: layout.radiusTile,
@@ -207,4 +204,5 @@ const styles = stylex.create({
     flexWrap: "wrap",
     marginTop: layout.spaceSmall,
   },
+  total: { display: "flex", flexDirection: "column" },
 });

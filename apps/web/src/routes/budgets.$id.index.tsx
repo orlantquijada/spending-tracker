@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { categoryColor } from "@/lib/category-color";
+import { shadeOf } from "@/lib/category-color";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
@@ -99,7 +99,7 @@ function BudgetPage() {
           {text}
         </Text>
         <Progress
-          color={over ? colors.destructive : categoryColor(budget.color)}
+          color={over ? colors.destructive : shadeOf("bar", budget.color)}
           share={share}
           thick
         />

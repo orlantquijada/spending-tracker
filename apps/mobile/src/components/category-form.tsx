@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { useCategoryColor } from "@/lib/category-color";
+import { useShadeOf } from "@/lib/category-color";
 import { ICONS, MAX_NAME } from "@/shared/categories";
 import { ColorPicker, Option, optionGrid } from "./color-picker";
 import { Button } from "./ui/button";
@@ -26,7 +26,7 @@ export function CategoryForm({
   pending: boolean;
 }) {
   const [look, setLook] = useState(initial);
-  const colorOf = useCategoryColor();
+  const shadeOf = useShadeOf();
   return (
     <>
       <Field label="Name">
@@ -41,7 +41,6 @@ export function CategoryForm({
       <View style={styles.group}>
         <Text variant="label">Color</Text>
         <ColorPicker
-          colorOf={colorOf}
           onChange={(color) => setLook({ ...look, color })}
           value={look.color}
         />
@@ -53,7 +52,7 @@ export function CategoryForm({
             const selected = icon === (look.icon ?? "other");
             return (
               <Option
-                color={colorOf(look.color, selected ? 0.4 : 0.14)}
+                color={shadeOf(selected ? "fill" : "tile", look.color)}
                 icon={icon}
                 iconColor={look.color}
                 key={icon}

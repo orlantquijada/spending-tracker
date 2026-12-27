@@ -2,12 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { AccountDraft } from "@/shared/accounts";
-import {
-  ACCOUNT_TYPES,
-  accountColor,
-  EMPTY_ACCOUNT,
-  readAccount,
-} from "@/shared/accounts";
+import { ACCOUNT_TYPES, EMPTY_ACCOUNT, readAccount } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
 import { AmountInput } from "./amount-input";
 import { ColorPicker } from "./color-picker";
@@ -109,7 +104,6 @@ export function AccountForm({
         <View style={styles.group}>
           <Text variant="label">Color</Text>
           <ColorPicker
-            colorOf={accountColor}
             onChange={(color) => set({ color })}
             value={draft.color}
           />

@@ -1,12 +1,9 @@
 import { useUnistyles } from "react-native-unistyles";
+import type { Shade } from "@/shared/tokens";
 
-/** Looks up a category's color, at an opacity from 0 to 1. */
-export function useCategoryColor() {
-  const { theme } = useUnistyles();
-  const { categories } = theme.colors;
-  return (color: number, opacity = 1) =>
-    (categories[color] ?? categories[11]) +
-    Math.round(opacity * 255)
-      .toString(16)
-      .padStart(2, "0");
+/** Looks up one shade of an account's or a category's color. */
+export function useShadeOf() {
+  const { shades } = useUnistyles().theme.colors;
+  return (shade: Shade, color = 11) =>
+    shades[shade][color] ?? shades[shade][11];
 }

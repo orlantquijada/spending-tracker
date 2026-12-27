@@ -2,10 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { useNavigate } from "@tanstack/react-router";
 import { AccountIcon } from "@/components/account-badge";
 import { Text } from "@/components/ui/text";
+import { shadeOf } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { accountColor, cardDue } from "@/shared/accounts";
+import { cardDue } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
+import { press } from "@/styles/press";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
 /** An account as a card of its color, with what a credit card needs next. */
@@ -15,37 +17,34 @@ export function AccountCard({ account }: { account: Account }) {
   const today = useToday();
   const due = card && cardDue(card, today);
   const money = formatPeso(balance);
+  const fill = shadeOf("card", color);
+  const ink = shadeOf("ink", color);
   return (
     <button
       onClick={() => navigate({ params: { id }, to: "/accounts/$id" })}
       type="button"
-      {...stylex.props(styles.card, styles.fill(accountColor(color)))}
+      {...stylex.props(styles.card, press.scale, styles.fill(fill, ink))}
     >
       <span {...stylex.props(styles.top)}>
         <AccountIcon size={20} type={type} />
         <span {...stylex.props(styles.name)}>{name}</span>
       </span>
       {due ? (
-        <span
-          {...stylex.props(
-            styles.due,
-            due.late && styles.late(accountColor(color))
-          )}
-        >
+        <span {...stylex.props(styles.due, due.late && styles.late(ink, fill))}>
           {due.text}
         </span>
       ) : null}
       <span {...stylex.props(styles.money)}>
         <Text
           numeric
-          tone="hero"
+          tone="inherit"
           // Longer than ₱999,999.99 needs the smaller size to fit.
           variant={money.length > 11 ? "body" : "heading"}
         >
           {money}
         </Text>
         {card ? (
-          <Text numeric tone="hero" variant="caption">
+          <Text numeric tone="inherit" variant="caption">
             {formatPeso(card.available)} available
           </Text>
         ) : null}
@@ -67,7 +66,6 @@ const styles = stylex.create({
   card: {
     borderRadius: layout.radiusTile,
     borderStyle: "none",
-    color: colors.heroForeground,
     cursor: "pointer",
     display: "flex",
     flexDirection: "column",
@@ -82,18 +80,16 @@ const styles = stylex.create({
     outlineWidth: 2,
     padding: 14,
     textAlign: "start",
-    touchAction: "manipulation",
-    transform: { ":active": "scale(0.97)", default: "none" },
-    transitionDuration: "140ms",
-    transitionProperty: "transform",
-    transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
   },
   due: { fontSize: text.captionSize, lineHeight: text.captionLine },
-  fill: (backgroundColor: string) => ({ backgroundColor }),
+  fill: (backgroundColor: string, color: string) => ({
+    backgroundColor,
+    color,
+  }),
   // Red wouldn't show on every color, so late ones turn inside out.
-  late: (color: string) => ({
+  late: (backgroundColor: string, color: string) => ({
     alignSelf: "flex-start",
-    backgroundColor: colors.heroForeground,
+    backgroundColor,
     borderRadius: 8,
     color,
     fontWeight: 600,

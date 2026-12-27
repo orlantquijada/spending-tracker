@@ -13,7 +13,7 @@ export interface TextProps
   htmlFor?: string;
   /** Number font with even-width digits, so amounts line up. */
   numeric?: boolean;
-  tone?: "accent" | "default" | "destructive" | "hero" | "muted";
+  tone?: "accent" | "default" | "destructive" | "inherit" | "muted";
   variant?: TextVariant;
 }
 
@@ -76,6 +76,7 @@ const tones = stylex.create({
   accent: { color: colors.accent },
   default: { color: colors.foreground },
   destructive: { color: colors.destructive },
-  hero: { color: colors.heroForeground },
+  // For text on a card of its own color.
+  inherit: { color: "inherit" },
   muted: { color: colors.mutedForeground },
 });

@@ -1,14 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
+import { shadeOf } from "@/lib/category-color";
 import { COLOR_COUNT } from "@/shared/categories";
 import { colors, layout } from "@/styles/tokens.stylex";
 
 /** Every color to choose from. The number is what gets saved. */
 export function ColorPicker({
-  colorOf,
   onChange,
   value,
 }: {
-  colorOf: (color: number) => string;
   onChange: (color: number) => void;
   value: number | undefined;
 }) {
@@ -24,7 +23,7 @@ export function ColorPicker({
           type="button"
           {...stylex.props(
             option.option,
-            styles.fill(colorOf(i)),
+            styles.fill(shadeOf("bar", i)),
             i === value && option.selected
           )}
         />
@@ -57,7 +56,6 @@ export const option = stylex.create({
     outlineOffset: 2,
     outlineStyle: { ":focus-visible": "solid", default: "none" },
     outlineWidth: 2,
-    touchAction: "manipulation",
   },
   selected: {
     boxShadow: `0 0 0 2px ${colors.background}, 0 0 0 4px ${colors.foreground}`,

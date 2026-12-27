@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { categoryColor, tint } from "@/lib/category-color";
+import { shadeOf } from "@/lib/category-color";
 import { formatWhole } from "@/shared/format";
 import { ease } from "@/styles/motion.stylex";
 import { press } from "@/styles/press";
@@ -10,7 +10,7 @@ import { CategoryIcon } from "./category-icon";
 type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
 /** A category as a tile of its color. With an amount, it fills up from the
- * bottom, and fades at zero, so the grid reads as a chart. */
+ * bottom, so the grid reads as a chart. */
 export function CategoryTile({
   amount,
   category,
@@ -23,7 +23,7 @@ export function CategoryTile({
   /** How full it is, from 0 to 1. */
   share?: number;
 }) {
-  const color = categoryColor(category.color);
+  const { color } = category;
   return (
     <button
       onClick={onClick}
@@ -31,12 +31,14 @@ export function CategoryTile({
       {...stylex.props(
         styles.tile,
         press.scale,
-        styles.tint(tint(color, amount === 0 ? 10 : 18))
+        styles.tint(shadeOf("tile", color), shadeOf("ink", color))
       )}
     >
       <span
         aria-hidden
-        {...stylex.props(styles.fill(`scaleY(${share})`, tint(color, 26)))}
+        {...stylex.props(
+          styles.fill(`scaleY(${share})`, shadeOf("fill", color))
+        )}
       />
       <CategoryIcon color={category.color} name={category.icon} />
       <span {...stylex.props(styles.words)}>
@@ -69,7 +71,10 @@ export function CategoryBadge({
     <span
       {...stylex.props(
         styles.badge(size),
-        styles.tint(tint(categoryColor(category?.color ?? 11), 28))
+        styles.tint(
+          shadeOf("card", category?.color),
+          shadeOf("ink", category?.color)
+        )
       )}
     >
       <CategoryIcon
@@ -128,7 +133,6 @@ const styles = stylex.create({
     alignItems: "center",
     borderRadius: layout.radiusTile,
     borderStyle: "none",
-    color: colors.foreground,
     cursor: "pointer",
     display: "flex",
     flexDirection: "column",
@@ -144,7 +148,10 @@ const styles = stylex.create({
     paddingInline: 4,
     position: "relative",
   },
-  tint: (backgroundColor: string) => ({ backgroundColor }),
+  tint: (backgroundColor: string, color: string) => ({
+    backgroundColor,
+    color,
+  }),
   words: {
     alignItems: "center",
     display: "flex",

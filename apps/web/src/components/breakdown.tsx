@@ -7,7 +7,7 @@ import { List, Row, RowText } from "@/components/ui/list";
 import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { categoryColor } from "@/lib/category-color";
+import { shadeOf } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 import type { By, Group } from "@/shared/summary";
@@ -47,14 +47,14 @@ export function Breakdown({
               type={account?.type ?? ""}
             />
           ),
-          color: categoryColor(account?.color ?? 11),
+          color: shadeOf("bar", account?.color),
           name: account?.name,
         }
       : {
           badge: (size?: number) => (
             <CategoryBadge category={category} size={size} />
           ),
-          color: categoryColor(category?.color ?? 11),
+          color: shadeOf("bar", category?.color),
           name: category?.name,
         };
   };

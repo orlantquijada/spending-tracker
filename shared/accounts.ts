@@ -1,5 +1,4 @@
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
-import { solidColors } from "./tokens";
 
 // What the Accounts screens work out from their accounts and rows.
 
@@ -14,11 +13,7 @@ export const ACCOUNT_TYPES = [
 export const isEveryday = ({ type }: { type: string }) =>
   ACCOUNT_TYPES.some(({ value }) => value === type);
 
-/** An account's solid color. Categories use tints, so the two look different. */
-export const accountColor = (color = 11) =>
-  solidColors[color] ?? solidColors[11];
-
-// Neighbors look different, and green comes late, because net worth is green.
+// Neighbors look different.
 const DEFAULT_COLORS = [5, 1, 9, 6, 0, 2, 4, 7, 10, 8, 3, 11];
 
 /** The color of someone's nth account, until they pick one. */

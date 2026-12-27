@@ -3,7 +3,7 @@ import { View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { useCategoryColor } from "@/lib/category-color";
+import { useShadeOf } from "@/lib/category-color";
 import { useMove } from "@/lib/motion";
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
@@ -36,7 +36,7 @@ export function Breakdown({
   /** Shows each group's part of the total, instead of next to the largest. */
   shares?: boolean;
 }) {
-  const colorOf = useCategoryColor();
+  const shadeOf = useShadeOf();
   const move = useMove(200);
   const [open, setOpen] = useState<string>();
   const total = groups.reduce((sum, { amount }) => sum + amount, 0);
@@ -53,14 +53,14 @@ export function Breakdown({
               type={account?.type ?? ""}
             />
           ),
-          color: colorOf(account?.color ?? 11),
+          color: shadeOf("bar", account?.color),
           name: account?.name ?? "",
         }
       : {
           badge: (size?: number) => (
             <CategoryBadge category={category} size={size} />
           ),
-          color: colorOf(category?.color ?? 11),
+          color: shadeOf("bar", category?.color),
           name: category?.name ?? "",
         };
   };

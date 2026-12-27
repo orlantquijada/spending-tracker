@@ -8,12 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import type { AccountDraft } from "@/shared/accounts";
-import {
-  ACCOUNT_TYPES,
-  accountColor,
-  EMPTY_ACCOUNT,
-  readAccount,
-} from "@/shared/accounts";
+import { ACCOUNT_TYPES, EMPTY_ACCOUNT, readAccount } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
 import { layout } from "@/styles/tokens.stylex";
 
@@ -127,7 +122,6 @@ export function AccountForm({
             Color
           </Text>
           <ColorPicker
-            colorOf={accountColor}
             onChange={(color) => set({ color })}
             value={draft.color}
           />

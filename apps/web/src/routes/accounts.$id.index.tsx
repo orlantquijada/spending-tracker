@@ -13,11 +13,12 @@ import { IconLink } from "@/components/ui/icon-button";
 import { List, PlainRow, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
+import { shadeOf } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
-import { accountColor, cardDue, withBalances } from "@/shared/accounts";
+import { cardDue, withBalances } from "@/shared/accounts";
 import { formatDate, formatDay, formatPeso } from "@/shared/format";
 import { groupByDay } from "@/shared/transactions";
 import { layout } from "@/styles/tokens.stylex";
@@ -61,13 +62,16 @@ function AccountPage() {
         <section
           {...stylex.props(
             styles.balance,
-            styles.fill(accountColor(account.color))
+            styles.fill(
+              shadeOf("card", account.color),
+              shadeOf("ink", account.color)
+            )
           )}
         >
-          <Text tone="hero" variant="label">
+          <Text tone="inherit" variant="label">
             {owed ? "Owed" : "Balance"}
           </Text>
-          <Text as="p" numeric tone="hero" variant="title">
+          <Text as="p" numeric tone="inherit" variant="title">
             {formatPeso(owed ? 0 - account.balance : account.balance)}
           </Text>
           <div {...stylex.props(styles.actions)}>
@@ -77,7 +81,7 @@ function AccountPage() {
                 onClick={() =>
                   run(() => setArchived({ archived: false, id: account._id }))
                 }
-                variant="secondary"
+                variant="outline"
               >
                 Restore account
               </Button>
@@ -93,11 +97,11 @@ function AccountPage() {
                       to: "/transfer",
                     })
                   }
-                  variant="secondary"
+                  variant="outline"
                 >
                   {account.type === "credit" ? "Pay card" : "Transfer"}
                 </Button>
-                <Button onClick={() => setUpdating(true)} variant="secondary">
+                <Button onClick={() => setUpdating(true)} variant="outline">
                   Update balance
                 </Button>
               </>
@@ -242,7 +246,10 @@ const styles = stylex.create({
     overflowWrap: "anywhere",
     padding: layout.spaceMedium,
   },
-  fill: (backgroundColor: string) => ({ backgroundColor }),
+  fill: (backgroundColor: string, color: string) => ({
+    backgroundColor,
+    color,
+  }),
   day: {
     display: "flex",
     flexDirection: "column",

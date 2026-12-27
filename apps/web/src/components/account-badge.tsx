@@ -7,7 +7,7 @@ import {
   Landmark,
   PiggyBank,
 } from "lucide-react";
-import { accountColor } from "@/shared/accounts";
+import { shadeOf } from "@/lib/category-color";
 import { colors } from "@/styles/tokens.stylex";
 
 const icons = {
@@ -24,8 +24,8 @@ export function AccountIcon({ size, type }: { size: number; type: string }) {
   return <Icon aria-hidden size={size} />;
 }
 
-/** An account's icon, or the budgets' one. Solid, because a tint means a
- * category. Goals, loans, and budgets have no color. */
+/** An account's icon, or the budgets' one. Goals, loans, and budgets have no
+ * color. */
 export function AccountBadge({
   color,
   size = 40,
@@ -39,7 +39,8 @@ export function AccountBadge({
     <span
       {...stylex.props(
         styles.badge(size),
-        color !== undefined && styles.solid(accountColor(color))
+        color !== undefined &&
+          styles.fill(shadeOf("card", color), shadeOf("ink", color))
       )}
     >
       <AccountIcon size={Math.round(size / 2)} type={type} />
@@ -59,8 +60,8 @@ const styles = stylex.create({
     justifyContent: "center",
     width: size,
   }),
-  solid: (backgroundColor: string) => ({
+  fill: (backgroundColor: string, color: string) => ({
     backgroundColor,
-    color: colors.heroForeground,
+    color,
   }),
 });
