@@ -137,6 +137,22 @@ export const stop = mutation({
   },
 });
 
+/** Deletes an item that never logged anything. */
+export const remove = mutation({
+  args: { id: v.id("recurring") },
+  handler: async (ctx, { id }) => {
+    await getOwned(ctx, await requireUserId(ctx), "recurring", id);
+    const used = await ctx.db
+      .query("transactions")
+      .withIndex("by_recurring", (q) => q.eq("recurring.id", id))
+      .first();
+    if (used) {
+      throw new ConvexError("It has transactions, so it can't be deleted");
+    }
+    await ctx.db.delete("recurring", id);
+  },
+});
+
 /** Logs what was paid for one date of a bill. `dueDate` is the date the person
  * saw, so a second phone can't pay the next one by mistake. */
 export const pay = mutation({

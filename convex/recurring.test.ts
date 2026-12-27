@@ -105,6 +105,7 @@ test("an item needs its own details, and a name nothing else uses", async () => 
       () => add({ ...other, every: { count: 0, unit: "month" } }),
     ],
     ["Not found", () => app.them.mutation(api.recurring.stop, { id })],
+    ["Not found", () => app.them.mutation(api.recurring.remove, { id })],
     [
       "Not found",
       () =>
@@ -127,7 +128,11 @@ test("an item needs its own details, and a name nothing else uses", async () => 
   }
   // Once it's stopped, its name is free.
   await app.me.mutation(api.recurring.stop, { id });
-  await add(good);
+  const again = await add(good);
+  await app.me.mutation(api.recurring.remove, { id });
+  expect(await app.me.query(api.recurring.list)).toMatchObject([
+    { _id: again },
+  ]);
 });
 
 test("a date paid early doesn't come up again when the bill moves back", async () => {
@@ -154,6 +159,9 @@ test("a date paid early doesn't come up again when the bill moves back", async (
       id,
     });
   await pay("2027-01-17");
+  await expect(app.me.mutation(api.recurring.remove, { id })).rejects.toThrow(
+    "transactions"
+  );
   await app.me.mutation(api.recurring.update, {
     id,
     item,

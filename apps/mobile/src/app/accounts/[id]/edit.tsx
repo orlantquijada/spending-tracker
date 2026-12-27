@@ -1,8 +1,9 @@
 import { useMutation } from "convex/react";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountForm } from "@/components/account-form";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { GoalForm } from "@/components/goal-form";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ export default function EditAccountScreen() {
   const update = useMutation(api.accounts.update);
   const updateGoal = useMutation(api.goals.update);
   const setArchived = useMutation(api.accounts.setArchived);
+  const remove = useMutation(api.accounts.remove);
   const goBack = useGoBack();
   const { pending, run } = useSubmit();
   const account = useAccounts()?.find(({ _id }) => _id === id);
@@ -86,6 +88,18 @@ export default function EditAccountScreen() {
           </Text>
         </View>
       )}
+      <View style={styles.group}>
+        <ConfirmDelete
+          name={account.name}
+          onDelete={() => remove({ id: account._id })}
+          onDone={() =>
+            router.dismissTo(account.type === "goal" ? "/goals" : "/accounts")
+          }
+        />
+        <Text tone="muted" variant="small">
+          You can delete it only while nothing uses it.
+        </Text>
+      </View>
     </Screen>
   );
 }

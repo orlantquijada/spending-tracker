@@ -11,6 +11,7 @@ Logs what repeats, such as a subscription, a salary, or a bill, on its dates.
 - See each item's next date, and what it posted.
 - Edit an item. What it already posted stays the same.
 - Stop an item.
+- Delete one that never logged anything.
 - See which transactions came from an item: they have a small repeat icon.
 
 ## How to get to it
@@ -27,6 +28,7 @@ Logs what repeats, such as a subscription, a salary, or a bill, on its dates.
 - **Same name twice.** Add Netflix again. It says `Netflix already exists`, and nothing is added.
 - **Edit.** Open an item, choose `Edit recurring item`, change the `Amount`, then `Save`. The next date and the rows under `History` don't change.
 - **Stop.** Choose `Stop`, then `Stop` again. The item moves under `Ended (1)`, and its history stays.
+- **Delete.** Add an item that starts tomorrow, open it, then choose `Delete` and `Delete` again. It leaves the list. `Delete` shows only while `History` says `Nothing logged yet.`
 - **A bill.** On `/recurring/new`, choose `Ask me first`. Nothing posts on its date. It waits in To do from 7 days before.
 - **Pay a bill.** Choose `Pay`. The amount, category, and account are filled in and can change. `Save` logs it, and the next date moves on.
 - **Skip a bill.** On the pay screen, choose `Skip`, then `Skip` again. The next date moves on, and nothing is logged.

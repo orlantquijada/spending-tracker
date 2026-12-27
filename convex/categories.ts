@@ -3,6 +3,7 @@ import { COLOR_COUNT, ICONS, STARTERS } from "../shared/categories";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
+import { listRecurring } from "./accounts";
 import { getOwned, requireUserId } from "./auth";
 import { cleanName } from "./names";
 
@@ -105,6 +106,42 @@ export const setArchived = mutation({
     const userId = await requireUserId(ctx);
     await getOwned(ctx, userId, "categories", id);
     await ctx.db.patch("categories", id, { archived });
+  },
+});
+
+/** Deletes a category that nothing uses, and its sub-categories. */
+export const remove = mutation({
+  args: { id: v.id("categories") },
+  handler: async (ctx, { id }) => {
+    const userId = await requireUserId(ctx);
+    const { parentId } = await getOwned(ctx, userId, "categories", id);
+    const subs = (await all(ctx, userId)).filter((c) => c.parentId === id);
+    // A sub-category's entries are under its parent.
+    // ponytail: reads the parent's whole history when nothing uses the
+    // sub-category. Add an index if one ever nears 32,000 entries.
+    const entries = ctx.db
+      .query("transactions")
+      .withIndex("by_category_date", (q) => q.eq("categoryId", parentId ?? id));
+    const used = await (parentId
+      ? entries.filter((q) => q.eq(q.field("subcategoryId"), id))
+      : entries
+    ).first();
+    if (used) {
+      throw new ConvexError("It has transactions, so it can't be deleted");
+    }
+    const items = await listRecurring(ctx, userId);
+    if (items.some((i) => i.categoryId === id || i.subcategoryId === id)) {
+      throw new ConvexError("Delete the recurring items that use it first");
+    }
+    const ids = [id, ...subs.map(({ _id }) => _id)];
+    const budgets = await ctx.db
+      .query("budgets")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    if (budgets.some(({ categoryId }) => ids.includes(categoryId))) {
+      throw new ConvexError("Delete its budget first");
+    }
+    await Promise.all(ids.map((each) => ctx.db.delete("categories", each)));
   },
 });
 

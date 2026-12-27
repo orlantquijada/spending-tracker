@@ -9,6 +9,7 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 - Correct a balance. The history keeps the change.
 - Enter a card's statement balance and minimum due.
 - Edit, archive, and restore an account.
+- Delete one that nothing uses.
 - See what [loans](loans.md) come to, and open them. They count in net worth.
 - See each [saving goal](goals.md). Its screen has the same address as an account's.
 
@@ -30,6 +31,7 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 - **Edit.** Choose `Edit account`, change the `Name`, then `Save`. The account's screen shows the new name.
 - **Archive.** Correct the balance to 0, then choose `Edit account` and `Archive`. The account moves under `Archived (1)` on `/accounts`.
 - **Restore.** Open `Archived (1)`, choose the account, then `Restore account`. `Update balance` comes back.
+- **Delete.** Add an account by mistake, then choose `Edit account`, `Delete`, and `Delete` again. `/accounts` no longer lists it, and net worth goes back. One with entries stays, and says `It has transactions, so it can't be deleted`.
 - **Android.** Open `spending-tracker://accounts/new`, type a `Name` and `Balance now` for a cash account, then `Save`. Accounts shows it, and net worth goes up by the same amount.
 - **Saved data.** `query accounts:list '{"today":"2026-12-27"}'` returns balances in centavos. Money owed is negative.
 

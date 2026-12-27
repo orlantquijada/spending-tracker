@@ -4,6 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { CategoryForm } from "@/components/category-form";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { RenameInput } from "@/components/rename-input";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
@@ -22,9 +23,11 @@ export default function EditCategoryScreen() {
   const all = useQuery(api.categories.list);
   const update = useMutation(api.categories.update);
   const setArchived = useMutation(api.categories.setArchived);
+  const remove = useMutation(api.categories.remove);
   const goBack = useGoBack();
   const { pending, run } = useSubmit();
   const category = all?.find(({ _id }) => _id === id);
+  const hasSubs = all?.some(({ parentId }) => parentId === id);
   if (!(category && all)) {
     return <Screen>{null}</Screen>;
   }
@@ -62,11 +65,26 @@ export default function EditCategoryScreen() {
           Archiving hides it from entry. Old transactions keep it.
         </Text>
       </View>
+      <View style={styles.group}>
+        <ConfirmDelete
+          description={
+            hasSubs
+              ? "Its sub-categories go too. You can't undo this."
+              : undefined
+          }
+          name={category.name}
+          onDelete={() => remove({ id: category._id })}
+          onDone={goBack}
+        />
+        <Text tone="muted" variant="small">
+          You can delete it only while nothing uses it.
+        </Text>
+      </View>
     </Screen>
   );
 }
 
-/** Adding, renaming, and archiving each save right away. */
+/** Adding, renaming, archiving, and deleting each save right away. */
 function SubCategories({
   all,
   parent,
@@ -77,6 +95,7 @@ function SubCategories({
   const create = useMutation(api.categories.create);
   const update = useMutation(api.categories.update);
   const setArchived = useMutation(api.categories.setArchived);
+  const remove = useMutation(api.categories.remove);
   const { pending, run } = useSubmit();
   const [name, setName] = useState("");
   const archived = all.filter((c) => c.parentId === parent._id && c.archived);
@@ -112,6 +131,11 @@ function SubCategories({
                 run(() => setArchived({ archived: true, id: sub._id }))
               }
             />
+            <ConfirmDelete
+              icon
+              name={sub.name}
+              onDelete={() => remove({ id: sub._id })}
+            />
           </PlainRow>
         ))}
         {archived.map((sub) => (
@@ -123,6 +147,11 @@ function SubCategories({
               onPress={() =>
                 run(() => setArchived({ archived: false, id: sub._id }))
               }
+            />
+            <ConfirmDelete
+              icon
+              name={sub.name}
+              onDelete={() => remove({ id: sub._id })}
             />
           </PlainRow>
         ))}

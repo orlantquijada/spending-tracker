@@ -98,7 +98,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 18. An account can be archived only at ₱0, with no active recurring items. Archiving stops its finished installments. Its balance then can't change until it's restored, so hidden money never affects net worth.
 19. An archived category disappears from entry. Old transactions and recurring items keep it.
-20. An account or category can be deleted only if nothing uses it. An account's own adjustments don't count, and go with it.
+20. ✓ An account, category, or recurring item can be deleted only if nothing uses it. That includes stopped recurring items, and budgets. An account's own adjustments don't count, and go with it. So do a category's unused sub-categories.
 21. Stopping a recurring item clears its `nextDate`. What it posted stays.
 
 ## What each screen reads
@@ -179,7 +179,8 @@ Two mutations on one account can't mix up its balance. Convex reruns one if the 
 - To spend what a goal saved, take it out first. An empty goal can be archived from its screen. Until then, one with an end date still asks for money.
 - FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
 - In the CSV, text that starts like a formula gets a `'` in front, because spreadsheets would run it. Amounts stay plain numbers.
-- Nothing deletes accounts or categories yet. Archiving covers it, so rule 20 has no screen.
+- Deleting is for mistakes, and archiving or stopping is for things you're done with. So nothing with a transaction can be deleted.
+- Someone who deletes every category gets the starter list back, because entry needs one.
 - The app remembers the last account used on the device, so there's no settings table.
 
 ## Known gaps

@@ -7,6 +7,7 @@ People organize spending and income into categories and sub-categories, each wit
 - Add, rename, recolor, and change the icon of a category.
 - Add, rename, archive, and restore sub-categories.
 - Archive and restore a category.
+- Delete a category or sub-category that nothing uses.
 - Switch between spending and income.
 
 ## How to get to it
@@ -21,6 +22,8 @@ People organize spending and income into categories and sub-categories, each wit
 - **Add a sub-category.** Open the category, type in `New sub-category`, then `Add`. A row shows with `Archive <name>` beside it.
 - **Archive a sub-category.** Choose `Archive <name>`. It turns into `Restore <name>`.
 - **Archive the category.** Choose `Archive`. The app goes back, and the tile is gone from Home.
+- **Delete a sub-category.** Choose `Delete <name>`, then `Delete`. The row goes.
+- **Delete a category.** Choose `Delete`, then `Delete` again. The app goes back, and its sub-categories go too. An archived one has `Delete <name>` beside `Restore`. One in use stays, and says why: `It has transactions, so it can't be deleted`, `Delete the recurring items that use it first`, or `Delete its budget first`.
 - **Android.** Open `spending-tracker://settings/categories/new?kind=income`, and do the same steps.
 
 ## Gotchas

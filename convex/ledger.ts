@@ -160,6 +160,33 @@ export async function remove(
   }
 }
 
+/** Deletes an account that no entry uses. Its own corrections go with it. */
+export async function removeAccount(
+  ctx: MutationCtx,
+  userId: string,
+  id: Id<"accounts">
+) {
+  await getOwned(ctx, userId, "accounts", id);
+  const used = await ctx.db
+    .query("transactions")
+    .withIndex("by_account_kind_date", (q) =>
+      // Every other kind sorts after it.
+      q.eq("accountId", id).gt("kind", "adjustment")
+    )
+    .first();
+  if (used) {
+    throw new ConvexError("It has transactions, so it can't be deleted");
+  }
+  const corrections = await ctx.db
+    .query("transactions")
+    .withIndex("by_account_date", (q) => q.eq("accountId", id))
+    .collect();
+  await Promise.all(
+    corrections.map(({ _id }) => ctx.db.delete("transactions", _id))
+  );
+  await ctx.db.delete("accounts", id);
+}
+
 type Installment = NonNullable<Doc<"recurring">["installment"]>;
 
 /** An installment after `amount` more is billed, using up some payments. It has

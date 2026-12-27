@@ -2,6 +2,7 @@ import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { Screen } from "@/components/screen";
 import { TransactionRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
+import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatDay, formatPeso } from "@/shared/format";
@@ -149,6 +151,8 @@ function Posted({
     { id: item._id },
     { initialNumItems: 50 }
   );
+  const remove = useMutation(api.recurring.remove);
+  const goBack = useGoBack();
   if (status === "LoadingFirstPage") {
     return null;
   }
@@ -156,9 +160,16 @@ function Posted({
     <View style={styles.history}>
       <Heading variant="dialogTitle">History</Heading>
       {results.length === 0 ? (
-        <Text tone="muted" variant="small">
-          Nothing logged yet.
-        </Text>
+        <>
+          <Text tone="muted" variant="small">
+            Nothing logged yet.
+          </Text>
+          <ConfirmDelete
+            name={item.name}
+            onDelete={() => remove({ id: item._id })}
+            onDone={goBack}
+          />
+        </>
       ) : (
         <List>
           {results.map((row) => (

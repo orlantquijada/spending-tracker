@@ -30,7 +30,11 @@ export default function AccountScreen() {
   const { pending, run } = useSubmit();
   const [updating, setUpdating] = useState(false);
   if (!(account && accounts)) {
-    return <Screen>{null}</Screen>;
+    return (
+      <Screen>
+        {accounts ? <Text tone="muted">This account was deleted.</Text> : null}
+      </Screen>
+    );
   }
   const owed = account.type === "credit" && account.balance <= 0;
   return (

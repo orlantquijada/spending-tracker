@@ -155,6 +155,7 @@ test("nobody can read or change another person's account", async () => {
       id,
     }),
     ben.mutation(api.accounts.setArchived, { archived: true, id }),
+    ben.mutation(api.accounts.remove, { id }),
   ];
   for (const result of await Promise.allSettled(steps)) {
     expect(result).toMatchObject({ reason: { data: "Not found" } });
@@ -254,4 +255,25 @@ test("only an empty account that nothing posts to can be archived", async () => 
   await me.mutation(api.accounts.setArchived, { archived: false, id });
   await run(async (ctx) => remove(ctx, "me", await idOf(ctx, "b")));
   expect((await get(id)).balance).toBe(-300_000);
+});
+
+test("an account can't be deleted while a recurring item shows it", async () => {
+  const { me, run } = setup("2027-01-10");
+  const id = await me.mutation(api.accounts.create, {
+    account: bank,
+    requestId: "a",
+  });
+  const item = await run(async (ctx) =>
+    addInstallment(ctx, id, await addCategory(ctx), {
+      amount: 100,
+      count: 2,
+      startDate: "2027-02-01",
+      total: 200,
+    })
+  );
+  // A stopped one still shows its account.
+  await run((ctx) => ctx.db.patch("recurring", item, { nextDate: undefined }));
+  await expect(me.mutation(api.accounts.remove, { id })).rejects.toThrow(
+    "recurring"
+  );
 });

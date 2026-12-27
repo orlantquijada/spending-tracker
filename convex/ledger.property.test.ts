@@ -15,7 +15,7 @@ import { loanDue, nextLoanDue } from "../shared/due";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import type { Entry } from "./ledger";
-import { adjust, edit, record, remove } from "./ledger";
+import { adjust, edit, record, remove, removeAccount } from "./ledger";
 import { handleDate, postNext } from "./recurring";
 import {
   addBank,
@@ -65,7 +65,21 @@ test("balances match a plain replay of everything saved", async () => {
     balance: small(1000, -1000),
     details,
     pick: small(99),
-    type: constantFrom("add", "add", "adjust", "edit", "remove", "retry"),
+    type: oneof(
+      {
+        arbitrary: constantFrom(
+          "add",
+          "add",
+          "adjust",
+          "edit",
+          "remove",
+          "retry"
+        ),
+        weight: 12,
+      },
+      // Rare, because nothing more can happen to a deleted account.
+      { arbitrary: constantFrom("delete"), weight: 1 }
+    ),
     user: constantFrom(ME, ME, ME, ME, THEM),
     wait: small(2),
   });
@@ -75,6 +89,7 @@ test("balances match a plain replay of everything saved", async () => {
       array(step, { maxLength: 25, size: "max" }),
       async (steps) => {
         const on = openLedger();
+        const GONE = "nobody";
         const owners = [ME, ME, ME, THEM, ME];
         // A goal only takes transfers, and never goes below zero.
         const GOAL = 4;
@@ -146,7 +161,9 @@ test("balances match a plain replay of everything saved", async () => {
               accounts.map((id) => ctx.db.get("accounts", id))
             );
             expect(saved.map((row) => row?.balance)).toEqual(
-              accounts.map((_, index) => replay(index))
+              accounts.map((_, index) =>
+                owners[index] === GONE ? undefined : replay(index)
+              )
             );
             const rows = await ctx.db.query("transactions").collect();
             expect(rows).toHaveLength(log.flatMap((row) => row.moves).length);
@@ -250,6 +267,24 @@ test("balances match a plain replay of everything saved", async () => {
                 retry,
                 user,
               });
+            }
+          } else if (type === "delete") {
+            const mine = log.filter((saved) =>
+              saved.moves.some(([moved]) => moved === account)
+            );
+            const allowed =
+              owners[account] === user &&
+              mine.every((saved) => saved.kind === "adjustment");
+            expect(
+              await refused(
+                on(day(today), (ctx) =>
+                  removeAccount(ctx, user, accounts[account])
+                )
+              )
+            ).toBe(!allowed);
+            if (allowed) {
+              owners[account] = GONE;
+              log = log.filter((saved) => !mine.includes(saved));
             }
           } else if (old && type === "edit") {
             const allowed =

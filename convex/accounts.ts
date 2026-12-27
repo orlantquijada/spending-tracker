@@ -8,7 +8,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import { checkGoalName } from "./goals";
-import { adjust as adjustBalance } from "./ledger";
+import { adjust as adjustBalance, removeAccount } from "./ledger";
 import { cleanName } from "./names";
 
 type Card = Extract<Doc<"accounts">, { type: "credit" }>;
@@ -256,6 +256,20 @@ export const setArchived = mutation({
       await checkGoalName(ctx, userId, account.name, id);
     }
     await ctx.db.patch("accounts", id, { archived });
+  },
+});
+
+/** Deletes an account added by mistake. One that anything uses stays, because
+ * old transactions still show it. */
+export const remove = mutation({
+  args: { id: v.id("accounts") },
+  handler: async (ctx, { id }) => {
+    const userId = await requireUserId(ctx);
+    await removeAccount(ctx, userId, id);
+    const items = await listRecurring(ctx, userId);
+    if (items.some(({ accountId }) => accountId === id)) {
+      throw new ConvexError("Delete the recurring items that use it first");
+    }
   },
 });
 
