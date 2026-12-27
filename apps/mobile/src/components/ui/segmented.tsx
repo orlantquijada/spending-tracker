@@ -22,14 +22,17 @@ export function Segmented<Value extends string>({
       <View pointerEvents="none" style={styles.under}>
         <Animated.View
           style={[
-            styles.thumb,
             move,
             {
               transform: [{ translateX: `${picked * 100}%` }],
               width: `${100 / options.length}%`,
             },
           ]}
-        />
+        >
+          {/* Not on the moving view, which keeps the old color if the theme
+              changes as it starts to move. */}
+          <View style={styles.thumb} />
+        </Animated.View>
       </View>
       {options.map((option) => {
         const selected = option.value === value;
@@ -67,6 +70,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.segment,
     borderRadius: 24,
     boxShadow: "0 1px 2px rgba(0, 0, 0, 0.12)",
+    flex: 1,
   },
   track: {
     backgroundColor: theme.colors.muted,

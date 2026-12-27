@@ -9,13 +9,19 @@
     <link href="/manifest.webmanifest" rel="manifest">
     <link href="/apple-touch-icon.png" rel="apple-touch-icon">
     <link href="/icon-192.png" rel="icon" type="image/png">
+    <script>
+    "use strict";
+    document.documentElement.style.colorScheme = localStorage.getItem("theme");
+    </script>
     <meta
       content="#f9f9f8"
+      data-scheme="light"
       media="(prefers-color-scheme: light)"
       name="theme-color"
     >
     <meta
       content="#111110"
+      data-scheme="dark"
       media="(prefers-color-scheme: dark)"
       name="theme-color"
     >

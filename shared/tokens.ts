@@ -264,6 +264,15 @@ export const themes = {
   },
 };
 
+export type ThemeChoice = "system" | "light" | "dark";
+
+/** What the theme setting offers. System follows the device. */
+export const themeChoices: { label: string; value: ThemeChoice }[] = [
+  { label: "System", value: "system" },
+  { label: "Light", value: "light" },
+  { label: "Dark", value: "dark" },
+];
+
 /**
  * What `accent` can be, as color numbers in `shades.icon`. The first is the
  * default. `accentForeground` is at least 4.5:1 on each, in light and dark. No

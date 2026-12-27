@@ -5,6 +5,7 @@ import { ChevronRight, FileDown, LogOut, Repeat, Shapes } from "lucide-react";
 import { useState } from "react";
 import { AccentPicker } from "@/components/accent-picker";
 import { Page } from "@/components/page";
+import { ThemePicker } from "@/components/theme-picker";
 import { Dialog } from "@/components/ui/dialog";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Spinner } from "@/components/ui/spinner";
@@ -58,6 +59,7 @@ function Settings() {
           {pending ? <Spinner size={18} /> : null}
         </Row>
       </List>
+      <ThemePicker />
       <AccentPicker />
       <List>
         <Row onClick={() => setLeaving(true)}>
