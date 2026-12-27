@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useCategoryColor } from "@/lib/category-color";
+import { useShadeOf } from "@/lib/category-color";
 import { useAccounts } from "@/lib/use-accounts";
 import { useGoBack } from "@/lib/use-go-back";
 import { useSubmit } from "@/lib/use-submit";
@@ -26,7 +26,7 @@ export default function BudgetScreen() {
   // A day in the period to show. None means now.
   const [picked, setPicked] = useState<string | null>(null);
   const { theme } = useUnistyles();
-  const colorOf = useCategoryColor();
+  const shadeOf = useShadeOf();
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
   const budget = useQuery(api.budgets.get, { day: picked ?? today, id });
@@ -82,7 +82,7 @@ export default function BudgetScreen() {
           {text}
         </Text>
         <Progress
-          color={over ? theme.colors.destructive : colorOf(budget.color)}
+          color={over ? theme.colors.destructive : shadeOf("bar", budget.color)}
           share={share}
           thick
         />

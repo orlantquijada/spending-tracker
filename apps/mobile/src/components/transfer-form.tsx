@@ -119,7 +119,9 @@ function Side({
       onPress={onPress}
       style={styles.side}
     >
-      {account ? <AccountBadge size={32} type={account.type} /> : null}
+      {account ? (
+        <AccountBadge color={account.color} size={32} type={account.type} />
+      ) : null}
       <View style={styles.words}>
         <Text tone="muted" variant="caption">
           {label}

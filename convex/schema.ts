@@ -17,6 +17,8 @@ const account = {
   // Always the sum of the account's transactions; only convex/ledger.ts writes
   // it. Negative when you owe, as on cards and borrowed loans.
   balance: v.number(),
+  // Which of the shared colors. Missing until someone picks one.
+  color: v.optional(v.number()),
   name: v.string(),
   userId: v.string(),
 };

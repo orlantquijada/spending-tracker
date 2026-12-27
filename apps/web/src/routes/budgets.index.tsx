@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
-import { categoryColor } from "@/lib/category-color";
+import { shadeOf } from "@/lib/category-color";
 import { useBudgets } from "@/lib/use-budgets";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod, groupBudgets } from "@/shared/budgets";
@@ -45,7 +45,7 @@ function Budgets() {
               <ProgressRow
                 badge={<CategoryBadge category={budget} />}
                 caption={`${formatPeso(budget.spent)} of ${formatPeso(budget.amount)}`}
-                color={categoryColor(budget.color)}
+                color={shadeOf("bar", budget.color)}
                 key={budget._id}
                 late={budgetState(budget).over}
                 name={budget.name}

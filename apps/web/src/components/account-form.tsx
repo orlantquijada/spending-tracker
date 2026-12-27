@@ -1,10 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { AmountInput } from "@/components/amount-input";
+import { ColorPicker } from "@/components/color-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
+import { Text } from "@/components/ui/text";
 import type { AccountDraft } from "@/shared/accounts";
 import { ACCOUNT_TYPES, EMPTY_ACCOUNT, readAccount } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
@@ -23,7 +25,10 @@ export function AccountForm({
   pending,
 }: {
   initial?: AccountDraft;
-  onSave: (account: NonNullable<ReturnType<typeof readAccount>>) => void;
+  onSave: (
+    account: NonNullable<ReturnType<typeof readAccount>>,
+    color: number | undefined
+  ) => void;
   pending: boolean;
 }) {
   const [draft, setDraft] = useState(initial ?? EMPTY_ACCOUNT);
@@ -38,7 +43,7 @@ export function AccountForm({
         // The picker's sheet can sit inside another form.
         event.stopPropagation();
         if (account) {
-          onSave(account);
+          onSave(account, draft.color);
         }
       }}
       {...stylex.props(styles.form)}
@@ -110,6 +115,17 @@ export function AccountForm({
             </Field>
           </div>
         </>
+      ) : null}
+      {initial ? (
+        <div {...stylex.props(styles.group)}>
+          <Text as="h2" variant="label">
+            Color
+          </Text>
+          <ColorPicker
+            onChange={(color) => set({ color })}
+            value={draft.color}
+          />
+        </div>
       ) : null}
       <Button
         disabled={!account}

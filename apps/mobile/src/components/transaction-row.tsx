@@ -32,6 +32,7 @@ export function TransactionRow({
   row: Doc<"transactions">;
 }) {
   const { theme } = useUnistyles();
+  const from = accounts.find(({ _id }) => _id === row.accountId);
   const { detail, title } = describe(row, accounts, categories, after);
   const content = (
     <>
@@ -40,9 +41,7 @@ export function TransactionRow({
           category={categories.find(({ _id }) => _id === row.categoryId)}
         />
       ) : (
-        <AccountBadge
-          type={accounts.find(({ _id }) => _id === row.accountId)?.type ?? ""}
-        />
+        <AccountBadge color={from?.color} type={from?.type ?? ""} />
       )}
       <RowText
         detail={

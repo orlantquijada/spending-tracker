@@ -1,6 +1,7 @@
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import type { CardDetails } from "../shared/accounts";
+import { defaultColor, isEveryday } from "../shared/accounts";
 import { isDate, today } from "../shared/dates";
 import { availableCredit, lastStatement, statementDue } from "../shared/due";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -9,7 +10,7 @@ import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import { checkGoalName } from "./goals";
 import { adjust as adjustBalance, removeAccount } from "./ledger";
-import { cleanName } from "./names";
+import { checkColor, cleanName } from "./names";
 
 type Card = Extract<Doc<"accounts">, { type: "credit" }>;
 
@@ -55,6 +56,7 @@ export async function listAccounts(
     .query("accounts")
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
+  const everyday = accounts.filter(isEveryday);
   return await Promise.all(
     accounts.map(async (account) => {
       const start =
@@ -80,6 +82,9 @@ export async function listAccounts(
           account.type === "credit"
             ? await cardDetails(ctx, account, recurring, opening, day)
             : undefined,
+        color: isEveryday(account)
+          ? (account.color ?? defaultColor(everyday.indexOf(account)))
+          : undefined,
         /** When someone last typed its balance. */
         correctedOn: latest?.date,
         openingId: opening?._id,
@@ -151,14 +156,15 @@ export const create = mutation({
   },
 });
 
-/** Changes the name, and a card's limit and days. The type never changes. */
+/** Changes the name, the color, and a card's limit and days. The type never changes. */
 export const update = mutation({
   args: {
     card: v.optional(v.object(cardFields)),
+    color: v.optional(v.number()),
     id: v.id("accounts"),
     name: v.string(),
   },
-  handler: async (ctx, { card, id, name }) => {
+  handler: async (ctx, { card, color, id, name }) => {
     const userId = await requireUserId(ctx);
     const account = await getOwned(ctx, userId, "accounts", id);
     if ((account.type === "credit") !== (card !== undefined)) {
@@ -167,12 +173,16 @@ export const update = mutation({
     if (card) {
       checkCard(card);
     }
+    if (color !== undefined) {
+      checkColor(color);
+    }
     if (account.type === "goal") {
       await checkGoalName(ctx, userId, name, id);
     }
     const next = cleanName(name);
     await ctx.db.patch("accounts", id, {
       ...card,
+      ...(color !== undefined && { color }),
       name: next,
       // A loan goes by its person's name.
       ...(account.type === "loan" && { person: next }),

@@ -50,7 +50,7 @@ function EditAccount() {
       ) : (
         <AccountForm
           initial={toAccountDraft(account)}
-          onSave={(next) =>
+          onSave={(next, color) =>
             save(() =>
               update({
                 card:
@@ -61,6 +61,7 @@ function EditAccount() {
                         statementDay: next.statementDay,
                       }
                     : undefined,
+                color,
                 id: account._id,
                 name: next.name,
               })

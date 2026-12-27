@@ -5,6 +5,7 @@ import type { AccountDraft } from "@/shared/accounts";
 import { ACCOUNT_TYPES, EMPTY_ACCOUNT, readAccount } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
 import { AmountInput } from "./amount-input";
+import { ColorPicker } from "./color-picker";
 import { Button } from "./ui/button";
 import { Field, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
@@ -24,7 +25,10 @@ export function AccountForm({
   pending,
 }: {
   initial?: AccountDraft;
-  onSave: (account: NonNullable<ReturnType<typeof readAccount>>) => void;
+  onSave: (
+    account: NonNullable<ReturnType<typeof readAccount>>,
+    color: number | undefined
+  ) => void;
   pending: boolean;
 }) {
   const [draft, setDraft] = useState(initial ?? EMPTY_ACCOUNT);
@@ -96,13 +100,22 @@ export function AccountForm({
           </View>
         </>
       ) : null}
+      {initial ? (
+        <View style={styles.group}>
+          <Text variant="label">Color</Text>
+          <ColorPicker
+            onChange={(color) => set({ color })}
+            value={draft.color}
+          />
+        </View>
+      ) : null}
       <Button
         disabled={!account}
         fullWidth
         loading={pending}
         onPress={() => {
           if (account) {
-            onSave(account);
+            onSave(account, draft.color);
           }
         }}
         size="lg"

@@ -146,7 +146,7 @@ export function RecurringForm({
       ) : null}
       <List>
         <Row onClick={() => setPicking("account")}>
-          <AccountBadge type={account?.type ?? ""} />
+          <AccountBadge color={account?.color} type={account?.type ?? ""} />
           <RowText
             detail="Account"
             title={account?.name ?? "Choose an account"}

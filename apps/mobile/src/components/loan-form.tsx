@@ -102,7 +102,7 @@ export function LoanForm({
       </Field>
       <List>
         <Row onPress={() => setPicking(true)}>
-          <AccountBadge type={account?.type ?? ""} />
+          <AccountBadge color={account?.color} type={account?.type ?? ""} />
           <RowText
             detail={lent ? "It came from" : "It went to"}
             title={account?.name ?? "Choose an account"}

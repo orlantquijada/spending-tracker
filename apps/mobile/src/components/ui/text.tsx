@@ -5,7 +5,7 @@ import { StyleSheet } from "react-native-unistyles";
 export interface TextProps extends NativeTextProps {
   /** Number font with even-width digits, so amounts line up. */
   numeric?: boolean;
-  tone?: "accent" | "default" | "destructive" | "hero" | "muted";
+  tone?: "accent" | "default" | "destructive" | "muted";
   variant?:
     | "body"
     | "title"
@@ -61,7 +61,6 @@ const styles = StyleSheet.create((theme) => ({
     ...theme.typography.heading,
     fontFamily: theme.typography.semibold,
   },
-  hero: { color: theme.colors.heroForeground },
   label: { ...theme.typography.label, fontFamily: theme.typography.medium },
   muted: { color: theme.colors.mutedForeground },
   numeric: {

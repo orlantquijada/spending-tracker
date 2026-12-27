@@ -1,4 +1,4 @@
-import { useUnistyles } from "react-native-unistyles";
+import { useShadeOf } from "@/lib/category-color";
 import type { IconName } from "@/shared/categories";
 import type { AndroidSymbol } from "./ui/icon";
 import { Icon } from "./ui/icon";
@@ -55,14 +55,10 @@ export function CategoryIcon({
   name?: string;
   size?: number;
 }) {
-  const { categoryIcons } = useUnistyles().theme.colors;
+  const shadeOf = useShadeOf();
   return (
     <Icon
-      color={
-        color === undefined
-          ? undefined
-          : (categoryIcons[color] ?? categoryIcons[11])
-      }
+      color={color === undefined ? undefined : shadeOf("icon", color)}
       name={icons[name as IconName] ?? icons.other}
       size={size}
     />

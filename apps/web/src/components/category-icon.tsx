@@ -40,7 +40,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
-import { categoryIconColor } from "@/lib/category-color";
+import { shadeOf } from "@/lib/category-color";
 import type { IconName } from "@/shared/categories";
 
 const icons: Record<IconName, LucideIcon> = {
@@ -99,7 +99,7 @@ export function CategoryIcon({
   return (
     <Icon
       aria-hidden
-      color={color === undefined ? "currentColor" : categoryIconColor(color)}
+      color={color === undefined ? "currentColor" : shadeOf("icon", color)}
       size={size}
     />
   );

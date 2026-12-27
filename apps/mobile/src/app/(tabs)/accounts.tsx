@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
+import { AccountCard, accountGrid } from "@/components/account-card";
 import { TabScreen } from "@/components/tab-screen";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -11,8 +12,7 @@ import { List, ListGroup, Row, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
-import { useToday } from "@/lib/use-today";
-import { cardDue, groupAccounts, netWorth } from "@/shared/accounts";
+import { groupAccounts, isEveryday, netWorth } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 import { loansIn, loansText } from "@/shared/loans";
 
@@ -24,6 +24,7 @@ export default function AccountsScreen() {
   const [showArchived, setShowArchived] = useState(false);
   const open = all?.filter((account) => !account.archived) ?? [];
   const archived = all?.filter((account) => account.archived) ?? [];
+  const goals = open.filter((account) => account.type === "goal");
   const { have, owe, total } = netWorth(open);
   return (
     <TabScreen
@@ -59,11 +60,11 @@ export default function AccountsScreen() {
         </View>
       ) : null}
       {open.length > 0 ? (
-        <View style={[styles.panel, styles.hero]}>
-          <Text tone="hero" variant="label">
+        <View>
+          <Text tone="muted" variant="label">
             Net worth
           </Text>
-          <Text numeric tone="hero" variant="title">
+          <Text numeric variant="title">
             {formatPeso(total)}
           </Text>
           <View style={styles.sides}>
@@ -72,15 +73,27 @@ export default function AccountsScreen() {
           </View>
         </View>
       ) : null}
-      {groupAccounts(open.filter(({ type }) => type !== "loan")).map(
-        ({ accounts, title }) => (
-          <ListGroup key={title} title={title}>
-            {accounts.map((account) => (
-              <AccountRow account={account} key={account._id} />
+      {groupAccounts(open.filter(isEveryday)).map(({ accounts, title }) => (
+        <View key={title} style={styles.group}>
+          <Text variant="label">{title}</Text>
+          <View style={accountGrid.grid}>
+            {accounts.map((account, i) => (
+              <AccountCard
+                account={account}
+                key={account._id}
+                wide={i % 2 === 0 && i === accounts.length - 1}
+              />
             ))}
-          </ListGroup>
-        )
-      )}
+          </View>
+        </View>
+      ))}
+      {goals.length > 0 ? (
+        <ListGroup title="Saving goals">
+          {goals.map((goal) => (
+            <GoalRow goal={goal} key={goal._id} />
+          ))}
+        </ListGroup>
+      ) : null}
       {open.length > 0 ? (
         <List>
           <Row onPress={() => router.push("/loans")}>
@@ -100,9 +113,9 @@ export default function AccountsScreen() {
             <Icon name={showArchived ? "expand_less" : "expand_more"} />
           </Row>
           {showArchived
-            ? archived.map(({ _id: id, name, type }) => (
+            ? archived.map(({ _id: id, color, name, type }) => (
                 <Row key={id} onPress={() => openAccount(id)}>
-                  <AccountBadge type={type} />
+                  <AccountBadge color={color} type={type} />
                   <RowText title={name} />
                 </Row>
               ))
@@ -117,34 +130,25 @@ export default function AccountsScreen() {
 function Side({ amount, label }: { amount: number; label: string }) {
   return (
     <View>
-      <Text tone="hero" variant="caption">
+      <Text tone="muted" variant="caption">
         {label}
       </Text>
-      <Text numeric tone="hero">
-        {formatPeso(amount)}
-      </Text>
+      <Text numeric>{formatPeso(amount)}</Text>
     </View>
   );
 }
 
-function AccountRow({ account }: { account: Account }) {
-  const { _id: id, balance, card, name, type } = account;
-  const today = useToday();
-  const due = card && cardDue(card, today);
-  const aside =
-    (card && `${formatPeso(card.available)} available`) ||
-    (account.type === "goal" && `of ${formatPeso(account.target)}`);
+function GoalRow({ goal }: { goal: Extract<Account, { type: "goal" }> }) {
+  const { _id: id, balance, name, target, type } = goal;
   return (
     <Row onPress={() => openAccount(id)}>
       <AccountBadge type={type} />
-      <RowText detail={due?.text} late={due?.late} title={name} wrap />
+      <RowText title={name} wrap />
       <View style={styles.end}>
         <Text numeric>{formatPeso(balance)}</Text>
-        {aside ? (
-          <Text numeric tone="muted" variant="caption">
-            {aside}
-          </Text>
-        ) : null}
+        <Text numeric tone="muted" variant="caption">
+          of {formatPeso(target)}
+        </Text>
       </View>
     </Row>
   );
@@ -153,7 +157,7 @@ function AccountRow({ account }: { account: Account }) {
 const styles = StyleSheet.create((theme) => ({
   empty: { alignItems: "flex-start", gap: theme.spacing.medium },
   end: { alignItems: "flex-end" },
-  hero: { backgroundColor: theme.colors.hero },
+  group: { gap: theme.spacing.small },
   panel: {
     backgroundColor: theme.colors.card,
     borderCurve: "continuous",

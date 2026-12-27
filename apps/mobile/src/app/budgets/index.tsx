@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
-import { useCategoryColor } from "@/lib/category-color";
+import { useShadeOf } from "@/lib/category-color";
 import { useBudgets } from "@/lib/use-budgets";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod, groupBudgets } from "@/shared/budgets";
@@ -18,7 +18,7 @@ const add = () => router.push("/budgets/new");
 
 export default function BudgetsScreen() {
   const today = useToday();
-  const colorOf = useCategoryColor();
+  const shadeOf = useShadeOf();
   const budgets = useBudgets();
   return (
     <Screen>
@@ -46,7 +46,7 @@ export default function BudgetsScreen() {
               <ProgressRow
                 badge={<CategoryBadge category={budget} />}
                 caption={`${formatPeso(budget.spent)} of ${formatPeso(budget.amount)}`}
-                color={colorOf(budget.color)}
+                color={shadeOf("bar", budget.color)}
                 key={budget._id}
                 late={budgetState(budget).over}
                 name={budget.name}

@@ -7,13 +7,12 @@ import { List, Row, RowText } from "@/components/ui/list";
 import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { categoryColor } from "@/lib/category-color";
+import { shadeOf } from "@/lib/category-color";
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 import type { By, Group } from "@/shared/summary";
 import { formatShare } from "@/shared/summary";
 import { ease } from "@/styles/motion.stylex";
-import { colors } from "@/styles/tokens.stylex";
 
 /** Where the money went, largest first. Each row opens to show the other way. */
 export function Breakdown({
@@ -42,16 +41,20 @@ export function Breakdown({
     return kind === "account"
       ? {
           badge: (size?: number) => (
-            <AccountBadge size={size} type={account?.type ?? ""} />
+            <AccountBadge
+              color={account?.color}
+              size={size}
+              type={account?.type ?? ""}
+            />
           ),
-          color: colors.mutedForeground,
+          color: shadeOf("bar", account?.color),
           name: account?.name,
         }
       : {
           badge: (size?: number) => (
             <CategoryBadge category={category} size={size} />
           ),
-          color: categoryColor(category?.color ?? 11),
+          color: shadeOf("bar", category?.color),
           name: category?.name,
         };
   };

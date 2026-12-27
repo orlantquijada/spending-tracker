@@ -277,3 +277,17 @@ test("an account can't be deleted while a recurring item shows it", async () => 
     "recurring"
   );
 });
+
+test("a picked color stays when an older app renames the account", async () => {
+  const { get, me } = setup("2027-01-10");
+  const id = await me.mutation(api.accounts.create, {
+    account: bank,
+    requestId: "a",
+  });
+  await me.mutation(api.accounts.update, { color: 7, id, name: "BPI" });
+  await me.mutation(api.accounts.update, { id, name: "BPI Savings" });
+  expect(await get(id)).toMatchObject({ color: 7, name: "BPI Savings" });
+  await expect(
+    me.mutation(api.accounts.update, { color: 12, id, name: "BPI" })
+  ).rejects.toThrow("Choose a color");
+});
