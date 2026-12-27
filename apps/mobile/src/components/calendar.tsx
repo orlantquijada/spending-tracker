@@ -1,15 +1,10 @@
 import { Pressable, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { useToday } from "@/lib/use-today";
-import {
-  formatCompact,
-  formatDate,
-  formatPeso,
-  WEEKDAYS,
-} from "@/shared/format";
+import { formatCompact, WEEKDAYS } from "@/shared/format";
 import { useHidden, useHideMoney } from "@/shared/hide-amounts";
 import type { DaySums } from "@/shared/stats";
-import { weeksOf } from "@/shared/stats";
+import { dayLabel, weeksOf } from "@/shared/stats";
 import { Text } from "./ui/text";
 
 /** A month of days, each with what came in and went out. */
@@ -55,13 +50,9 @@ export function Calendar({
             const future = date > today;
             return (
               <Pressable
-                accessibilityLabel={[
-                  formatDate(date, today),
-                  income > 0 && hide(`earned ${formatPeso(income)}`),
-                  spending > 0 && hide(`spent ${formatPeso(spending)}`),
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
+                accessibilityLabel={hide(
+                  dayLabel(date, { income, spending }, today)
+                )}
                 accessibilityRole="button"
                 accessibilityState={{
                   disabled: future,

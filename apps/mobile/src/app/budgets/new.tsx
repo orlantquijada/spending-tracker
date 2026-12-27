@@ -10,15 +10,13 @@ import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useGoBack } from "@/lib/use-go-back";
-import { useSubmit } from "@/lib/use-submit";
+import { useSave } from "@/lib/use-save";
 import { subsOf } from "@/shared/categories";
 
 export default function NewBudgetScreen() {
   const create = useMutation(api.budgets.create);
   const categories = useQuery(api.categories.list) ?? [];
-  const goBack = useGoBack();
-  const { pending, run } = useSubmit();
+  const { pending, save } = useSave();
   const [picking, setPicking] = useState(false);
   const [categoryId, setCategoryId] = useState<Id<"categories">>();
   const [subId, setSubId] = useState<Id<"categories">>();
@@ -52,13 +50,8 @@ export default function NewBudgetScreen() {
       <BudgetForm
         onSave={
           chosen
-            ? async (budget) => {
-                if (
-                  await run(() => create({ ...budget, categoryId: chosen._id }))
-                ) {
-                  goBack();
-                }
-              }
+            ? (budget) =>
+                save(() => create({ ...budget, categoryId: chosen._id }))
             : undefined
         }
         pending={pending}

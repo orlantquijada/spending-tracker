@@ -1,15 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { Text } from "@/components/ui/text";
 import { useToday } from "@/lib/use-today";
-import {
-  formatCompact,
-  formatDate,
-  formatPeso,
-  WEEKDAYS,
-} from "@/shared/format";
+import { formatCompact, WEEKDAYS } from "@/shared/format";
 import { useHidden, useHideMoney } from "@/shared/hide-amounts";
 import type { DaySums } from "@/shared/stats";
-import { weeksOf } from "@/shared/stats";
+import { dayLabel, weeksOf } from "@/shared/stats";
 import { colors, layout } from "@/styles/tokens.stylex";
 
 /** A month of days, each with what came in and went out. */
@@ -50,13 +45,7 @@ export function Calendar({
             const { income = 0, spending = 0 } = days.get(date) ?? {};
             return (
               <button
-                aria-label={[
-                  formatDate(date, today),
-                  income > 0 && hide(`earned ${formatPeso(income)}`),
-                  spending > 0 && hide(`spent ${formatPeso(spending)}`),
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
+                aria-label={hide(dayLabel(date, { income, spending }, today))}
                 aria-pressed={date === picked}
                 disabled={date > today}
                 key={date}

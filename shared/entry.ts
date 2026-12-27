@@ -1,24 +1,15 @@
 import { useState } from "react";
-import type { Id } from "../convex/_generated/dataModel";
+import type { Doc, Id } from "../convex/_generated/dataModel";
 import type { AccountType } from "./accounts";
-import { isEveryday } from "./accounts";
+import { openEveryday } from "./accounts";
 import { subsOf } from "./categories";
 import { formatPeso, toTyped } from "./format";
 import { evaluate } from "./keypad";
-
-// The entry form's state, the same on both apps.
 
 export const MAX_NOTE = 200;
 
 interface Account extends Counted {
   archived: boolean;
-}
-
-interface Category {
-  _id: Id<"categories">;
-  archived: boolean;
-  kind: "income" | "spending";
-  parentId?: Id<"categories">;
 }
 
 /** What an entry was for, and the account it used. */
@@ -108,7 +99,7 @@ export function useDraft<D extends BaseDraft>(initial: D, today: string) {
   };
 }
 
-interface Counted {
+export interface Counted {
   _id: Id<"accounts">;
   balance: number;
   correctedOn?: string;
@@ -171,7 +162,7 @@ export const toDraft = <A, C>(row: {
   subcategoryId: row.subcategoryId,
 });
 
-export function useEntry<A extends Account, C extends Category>({
+export function useEntry<A extends Account>({
   accounts,
   categories,
   initial,
@@ -180,7 +171,7 @@ export function useEntry<A extends Account, C extends Category>({
   today,
 }: {
   accounts: A[];
-  categories: C[];
+  categories: Doc<"categories">[];
   initial: Draft<Id<"accounts">, Id<"categories">>;
   /** The account this device used last. */
   lastAccountId: string | null;
@@ -190,9 +181,7 @@ export function useEntry<A extends Account, C extends Category>({
 }) {
   const form = useDraft(initial, today);
   const { amount, date, draft } = form;
-  const open = accounts.filter(
-    (choice) => !choice.archived && isEveryday(choice)
-  );
+  const open = openEveryday(accounts);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   // Income rarely goes to a card, so start from the last bank or cash used.
   const usual =

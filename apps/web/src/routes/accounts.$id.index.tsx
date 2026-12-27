@@ -7,7 +7,7 @@ import { BalanceSheet } from "@/components/balance-sheet";
 import { GoalCard } from "@/components/goal-card";
 import { Page } from "@/components/page";
 import { StatementSheet } from "@/components/statement-sheet";
-import { TransactionRow } from "@/components/transaction-row";
+import { SavedRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List, PlainRow, Row, RowText } from "@/components/ui/list";
@@ -21,6 +21,7 @@ import { useToday } from "@/lib/use-today";
 import { cardDue, withBalances } from "@/shared/accounts";
 import { formatDate, formatDay, formatPeso } from "@/shared/format";
 import { groupByDay } from "@/shared/transactions";
+import { stack } from "@/styles/stack";
 import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/accounts/$id/")({
@@ -50,7 +51,6 @@ function AccountPage() {
           icon={Pencil}
           label={account.type === "goal" ? "Edit goal" : "Edit account"}
           params={{ id }}
-          size="lg"
           to="/accounts/$id/edit"
         />
       }
@@ -181,7 +181,6 @@ function History({
   accounts: Account[];
 }) {
   const today = useToday();
-  const navigate = useNavigate();
   const categories = useQuery(api.categories.list) ?? [];
   const { loadMore, results, status } = usePaginatedQuery(
     api.accounts.history,
@@ -190,32 +189,23 @@ function History({
   );
   const rows = withBalances(results, account.balance, account.openingId);
   return (
-    <section {...stylex.props(styles.history)}>
+    <section {...stylex.props(stack.medium)}>
       <Text as="h2" variant="dialogTitle">
         History
       </Text>
       {groupByDay(rows).map((day) => (
-        <div key={day.date} {...stylex.props(styles.day)}>
+        <div key={day.date} {...stylex.props(stack.small)}>
           <Text as="h3" tone="muted" variant="label">
             {formatDay(day.date, today)}
           </Text>
           <List>
             {day.rows.map((row) => (
-              <TransactionRow
+              <SavedRow
                 accounts={accounts}
                 after={row.after}
                 aside={row.after === undefined ? null : formatPeso(row.after)}
                 categories={categories}
                 key={row._id}
-                onClick={
-                  row.kind === "adjustment"
-                    ? undefined
-                    : () =>
-                        navigate({
-                          params: { id: row._id },
-                          to: "/transactions/$id",
-                        })
-                }
                 row={row}
               />
             ))}
@@ -250,16 +240,6 @@ const styles = stylex.create({
     backgroundColor,
     color,
   }),
-  day: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-  },
-  history: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceMedium,
-  },
   wrap: {
     display: "flex",
     flexDirection: "column",

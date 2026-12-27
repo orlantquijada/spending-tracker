@@ -7,8 +7,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
-import { useGoBack } from "@/lib/use-go-back";
-import { useSubmit } from "@/lib/use-submit";
+import { useSave } from "@/lib/use-save";
 import { useToday } from "@/lib/use-today";
 import { formatDate } from "@/shared/format";
 import { toPayDraft } from "@/shared/recurring";
@@ -35,10 +34,9 @@ export default function PayBillScreen() {
 }
 
 function SkipButton({ due, item }: { due: string; item: Doc<"recurring"> }) {
-  const goBack = useGoBack();
   const today = useToday();
   const skip = useMutation(api.recurring.skip);
-  const { run } = useSubmit();
+  const { save } = useSave();
   const [asking, setAsking] = useState(false);
   return (
     <>
@@ -50,11 +48,7 @@ function SkipButton({ due, item }: { due: string; item: Doc<"recurring"> }) {
       <Dialog
         actionLabel="Skip"
         description={`Nothing is logged for ${formatDate(due, today)}. You can't undo this.`}
-        onConfirm={async () => {
-          if (await run(() => skip({ dueDate: due, id: item._id }))) {
-            goBack();
-          }
-        }}
+        onConfirm={() => save(() => skip({ dueDate: due, id: item._id }))}
         onOpenChange={setAsking}
         open={asking}
         title={`Skip ${item.name}?`}

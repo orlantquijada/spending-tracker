@@ -1,10 +1,6 @@
 import type { WatchQueryOptions } from "convex/react";
 import { ConvexReactClient } from "convex/react";
-import type {
-  ArgsAndOptions,
-  FunctionArgs,
-  FunctionReturnType,
-} from "convex/server";
+import type { ArgsAndOptions, FunctionArgs } from "convex/server";
 import { getFunctionName } from "convex/server";
 import { ConvexError } from "convex/values";
 import { api } from "../convex/_generated/api";
@@ -215,7 +211,9 @@ export class OfflineClient extends ConvexReactClient {
       ...watch,
       localQueryResult: () => {
         const live = watch.localQueryResult();
-        return live === undefined ? this.#saved<Q>(key) : live;
+        return live === undefined && this.hasCopy(this.#userId)
+          ? this.#copy?.values[key]
+          : live;
       },
       onUpdate: (callback: () => void) => {
         if (this.#stops) {
@@ -232,10 +230,6 @@ export class OfflineClient extends ConvexReactClient {
         };
       },
     };
-  }
-
-  #saved<Q extends Query>(key: string): FunctionReturnType<Q> | undefined {
-    return this.hasCopy(this.#userId) ? this.#copy?.values[key] : undefined;
   }
 
   #readCopy(): Copy | undefined {

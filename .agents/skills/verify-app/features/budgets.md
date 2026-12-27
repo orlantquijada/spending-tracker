@@ -22,7 +22,7 @@ Sets a spending limit for a category or sub-category, and shows what's left.
 - **Over.** Spend more than the limit. The row says `₱80.50 over` in red, and Home says `1 over`.
 - **Earlier periods.** Open a budget, then `Previous period`. The amounts and transactions change. On web, open a transaction and choose `Close`: the same period shows.
 - **One each.** Add a second budget for the same category. A message says `Food already has a budget`.
-- **Delete.** Choose `Delete budget`, then `Delete`. The list shows without it, and its transactions stay.
+- **Delete.** Choose `Delete this budget`, then `Delete`. The list shows without it, and its transactions stay.
 - **Saved data.** `query budgets:list '{"today":"2026-12-27"}'` returns `spent` and `amount` in centavos.
 
 ## Gotchas

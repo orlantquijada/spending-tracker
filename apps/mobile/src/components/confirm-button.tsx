@@ -26,7 +26,6 @@ export function ConfirmDelete(props: Props) {
   );
 }
 
-/** Asks, then archives. */
 export function ConfirmArchive(props: Props) {
   return (
     <ConfirmButton

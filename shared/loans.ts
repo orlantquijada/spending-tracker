@@ -5,9 +5,7 @@ import type { Every } from "./dates";
 import { DAY_MS, monthsSince, nextRepeat } from "./dates";
 import { nextLoanDue } from "./due";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
-import { MAX_EVERY, MAX_PAYMENTS, perPayment } from "./recurring";
-
-// Loans: how they read, and what their forms hold. The same on both apps.
+import { MAX_EVERY, perPayment, readPlan } from "./recurring";
 
 type Direction = "borrowed" | "lent";
 type Schedule = { amount: number; date: string }[];
@@ -19,7 +17,6 @@ interface Loan {
   schedule: Schedule;
 }
 
-/** The loans among someone's accounts. */
 export const loansIn = <T extends { type: AccountType }>(accounts: T[]) =>
   accounts.filter(
     (account): account is Extract<T, { type: "loan" }> =>
@@ -284,20 +281,15 @@ export function readSchedule<A>(draft: LoanDraft<A>, today: string) {
   if (draft.due === "none") {
     return [];
   }
-  const total = parsePeso(draft.amount) ?? 0;
-  const payments = draft.due === "once" ? 1 : Number(draft.payments);
+  const first = firstDue(draft, today);
+  if (draft.due === "once") {
+    const amount = parsePeso(draft.amount);
+    return amount && amount > 0 ? [{ amount, date: first }] : undefined;
+  }
+  const plan = readPlan(draft);
   const count = Number(draft.count);
-  return Number.isInteger(payments) &&
-    payments >= (draft.due === "once" ? 1 : 2) &&
-    payments <= MAX_PAYMENTS &&
-    total >= payments &&
-    Number.isInteger(count) &&
-    count >= 1 &&
-    count <= MAX_EVERY
-    ? splitLoan(total, payments, firstDue(draft, today), {
-        count,
-        unit: draft.unit,
-      })
+  return plan && Number.isInteger(count) && count >= 1 && count <= MAX_EVERY
+    ? splitLoan(plan.total, plan.count, first, { count, unit: draft.unit })
     : undefined;
 }
 

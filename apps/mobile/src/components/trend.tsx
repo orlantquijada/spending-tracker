@@ -67,7 +67,6 @@ const styles = StyleSheet.create((theme) => ({
   },
   chart: {
     backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
     borderRadius: theme.radiusTile,
     flexDirection: "row",
     paddingHorizontal: theme.spacing.small,

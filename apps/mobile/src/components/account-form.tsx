@@ -6,8 +6,8 @@ import { ACCOUNT_TYPES, EMPTY_ACCOUNT, readAccount } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
 import { AmountInput } from "./amount-input";
 import { ColorPicker } from "./color-picker";
-import { Button } from "./ui/button";
-import { Field, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Segmented } from "./ui/segmented";
 import { Text } from "./ui/text";
@@ -51,7 +51,6 @@ export function AccountForm({
         </View>
       )}
       <Field label="Name">
-        <FieldLabel />
         <Input
           maxLength={MAX_NAME}
           onChangeText={(name) => set({ name })}
@@ -60,7 +59,6 @@ export function AccountForm({
       </Field>
       {initial ? null : (
         <Field label={isCard ? "How much do you owe now?" : "Balance now"}>
-          <FieldLabel />
           <AmountInput
             onChangeText={(balance) => set({ balance })}
             value={draft.balance}
@@ -70,7 +68,6 @@ export function AccountForm({
       {isCard ? (
         <>
           <Field label="Credit limit">
-            <FieldLabel />
             <AmountInput
               onChangeText={(limit) => set({ limit })}
               value={draft.limit}
@@ -78,7 +75,6 @@ export function AccountForm({
           </Field>
           <View style={styles.days}>
             <Field label="Statement day" style={styles.day}>
-              <FieldLabel />
               <Input
                 inputMode="numeric"
                 maxLength={2}
@@ -88,7 +84,6 @@ export function AccountForm({
               />
             </Field>
             <Field label="Due day" style={styles.day}>
-              <FieldLabel />
               <Input
                 inputMode="numeric"
                 maxLength={2}
@@ -109,19 +104,10 @@ export function AccountForm({
           />
         </View>
       ) : null}
-      <Button
-        disabled={!account}
-        fullWidth
-        loading={pending}
-        onPress={() => {
-          if (account) {
-            onSave(account, draft.color);
-          }
-        }}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton
+        onSave={account && (() => onSave(account, draft.color))}
+        pending={pending}
+      />
     </>
   );
 }

@@ -51,7 +51,6 @@ export default function TransactionsScreen() {
   const shown = rows && filterRows(rows, filters, accounts);
   // Search stops at 100 matches, so its total could be wrong.
   const spent = searching ? 0 : sumDays(shown ?? []).total.spending;
-  const nameOf = (id: string) => accounts.find(({ _id }) => _id === id)?.name;
   const filtered = filters.account || filters.category;
   return (
     <TabScreen
@@ -106,23 +105,21 @@ export default function TransactionsScreen() {
         />
         <FilterPill
           label="Account"
-          name={filters.account && nameOf(filters.account)}
+          name={accounts.find(({ _id }) => _id === filters.account)?.name}
           onClear={() => show({ account: undefined })}
           onPick={() => setPicking("account")}
         />
       </View>
       <WaitingEntries accounts={accounts} categories={categories} />
-      {shown && shown.length > 0
-        ? groupByDay(shown).map((day) => (
-            <DaySection
-              accounts={accounts}
-              categories={categories}
-              date={day.date}
-              key={day.date}
-              rows={day.rows}
-            />
-          ))
-        : null}
+      {groupByDay(shown ?? []).map((day) => (
+        <DaySection
+          accounts={accounts}
+          categories={categories}
+          date={day.date}
+          key={day.date}
+          rows={day.rows}
+        />
+      ))}
       {shown?.length === 0 ? (
         <Text style={styles.empty} tone="muted" variant="small">
           {searching || filtered

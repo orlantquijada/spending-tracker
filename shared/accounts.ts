@@ -1,8 +1,6 @@
 import type { Doc } from "../convex/_generated/dataModel";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
-// What the Accounts screens work out from their accounts and rows.
-
 /** The kinds a person can add. Goals and loans have their own screens. */
 export const ACCOUNT_TYPES = [
   { label: "Cash", value: "cash" },
@@ -10,11 +8,18 @@ export const ACCOUNT_TYPES = [
   { label: "Credit", value: "credit" },
 ] as const;
 
-/** Whether everyday spending and income can use it. */
 export type AccountType = Doc<"accounts">["type"];
 
+/** Whether everyday spending and income can use it. */
 export const isEveryday = ({ type }: { type: AccountType }) =>
   ACCOUNT_TYPES.some(({ value }) => value === type);
+
+/** The ones a form can offer. */
+export const openEveryday = <
+  T extends { archived: boolean; type: AccountType },
+>(
+  accounts: T[]
+) => accounts.filter((account) => !account.archived && isEveryday(account));
 
 // Neighbors look different.
 const DEFAULT_COLORS = [5, 1, 9, 6, 0, 2, 4, 7, 10, 8, 3, 11];
@@ -22,8 +27,6 @@ const DEFAULT_COLORS = [5, 1, 9, 6, 0, 2, 4, 7, 10, 8, 3, 11];
 /** The color of someone's nth account, until they pick one. */
 export const defaultColor = (n: number) =>
   DEFAULT_COLORS[n % DEFAULT_COLORS.length];
-
-type EverydayType = (typeof ACCOUNT_TYPES)[number]["value"];
 
 const GROUPS: { title: string; types: AccountType[] }[] = [
   { title: "Cash and debit", types: ["cash", "debit"] },
@@ -106,7 +109,7 @@ export interface AccountDraft {
   limit: string;
   name: string;
   statementDay: string;
-  type: EverydayType;
+  type: (typeof ACCOUNT_TYPES)[number]["value"];
 }
 
 export const EMPTY_ACCOUNT: AccountDraft = {
@@ -151,6 +154,18 @@ export function readAccount(draft: AccountDraft) {
   }
   return { balance, dueDay, limit, name, statementDay, type };
 }
+
+/** What only a card saves. */
+export const cardFields = (
+  account: NonNullable<ReturnType<typeof readAccount>>
+) =>
+  account.type === "credit"
+    ? {
+        dueDay: account.dueDay,
+        limit: account.limit,
+        statementDay: account.statementDay,
+      }
+    : undefined;
 
 /** An account as its form would show it. */
 export const toAccountDraft = (account: {

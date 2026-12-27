@@ -1,60 +1,38 @@
+import type { ReactNode } from "react";
 import { createContext, use, useId } from "react";
-import type { ViewProps } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { TextProps } from "./text";
 import { Text } from "./text";
 
-const FieldContext = createContext<{
-  inputID: string;
-  labelID: string;
-  label: string;
-  invalid: boolean;
-} | null>(null);
+const FieldContext = createContext<{ label: string; labelID: string } | null>(
+  null
+);
 
 export function useField() {
   return use(FieldContext);
 }
 
-export type FieldProps = ViewProps & {
-  label: string;
-  inputID?: string;
-  invalid?: boolean;
-};
-
 export function Field({
-  label,
-  inputID,
-  invalid = false,
-  style,
   children,
-  ...props
-}: FieldProps) {
-  const id = useId();
-  const resolvedID = inputID ?? `field-${id}`;
-
+  label,
+  style,
+}: {
+  children: ReactNode;
+  label: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const labelID = useId();
   return (
-    <FieldContext
-      value={{
-        inputID: resolvedID,
-        invalid,
-        label,
-        labelID: `${resolvedID}-label`,
-      }}
-    >
-      <View {...props} style={[styles.field, style]}>
+    <FieldContext value={{ label, labelID }}>
+      <View style={[styles.field, style]}>
+        <Text nativeID={labelID} variant="label">
+          {label}
+        </Text>
         {children}
       </View>
     </FieldContext>
-  );
-}
-
-export function FieldLabel({ children, ...props }: TextProps) {
-  const field = useField();
-  return (
-    <Text nativeID={field?.labelID} variant="label" {...props}>
-      {children ?? field?.label}
-    </Text>
   );
 }
 

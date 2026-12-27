@@ -1,8 +1,6 @@
 import type { AccountType } from "./accounts";
 import { formatPeso } from "./format";
 
-// How a transaction reads in a list, on the Accounts and Transactions screens.
-
 interface Named {
   _id: string;
   name: string;

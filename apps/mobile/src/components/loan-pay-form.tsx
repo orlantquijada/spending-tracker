@@ -5,7 +5,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { selection } from "@/lib/haptics";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { isEveryday } from "@/shared/accounts";
+import { openEveryday } from "@/shared/accounts";
 import { MAX_NOTE } from "@/shared/entry";
 import type { LoanPayDraft } from "@/shared/loans";
 import {
@@ -20,8 +20,8 @@ import { AmountInput } from "./amount-input";
 import { CategoryPicker } from "./category-picker";
 import { ChooseAccount, ChooseCategory } from "./choose-row";
 import { DateField } from "./date-field";
-import { Button } from "./ui/button";
-import { Field, FieldDescription, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field, FieldDescription } from "./ui/field";
 import { Input } from "./ui/input";
 import { Pill } from "./ui/pill";
 import { Text } from "./ui/text";
@@ -67,7 +67,6 @@ export function LoanPayForm({
       ) : null}
       <View style={styles.group}>
         <Field label="Amount">
-          <FieldLabel />
           <AmountInput
             onChangeText={(amount) => set({ amount })}
             value={draft.amount}
@@ -93,7 +92,6 @@ export function LoanPayForm({
       {writeOff ? null : (
         <>
           <Field label="Interest in that amount (optional)">
-            <FieldLabel />
             <AmountInput
               onChangeText={(interest) => set({ interest })}
               value={draft.interest}
@@ -121,30 +119,18 @@ export function LoanPayForm({
         />
       </View>
       <Field label="Note (optional)">
-        <FieldLabel />
         <Input
           maxLength={MAX_NOTE}
           onChangeText={(note) => set({ note })}
           value={draft.note}
         />
       </Field>
-      <Button
-        disabled={!payment}
-        fullWidth
-        loading={pending}
-        onPress={() => {
-          if (payment) {
-            onSave(payment);
-          }
-        }}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton
+        onSave={payment && (() => onSave(payment))}
+        pending={pending}
+      />
       <AccountPicker
-        accounts={accounts.filter(
-          (choice) => !choice.archived && isEveryday(choice)
-        )}
+        accounts={openEveryday(accounts)}
         onChange={(accountId) => set({ accountId })}
         onOpenChange={(open) => setPicking(open ? "account" : null)}
         open={picking === "account"}

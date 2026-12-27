@@ -8,15 +8,13 @@ import { colors, fonts, text } from "@/styles/tokens.stylex";
 
 /** Digits and math, with Save under the thumb. */
 export function Keypad({
-  canSave,
   onChange,
   onSave,
   saving,
   value,
 }: {
-  canSave: boolean;
   onChange: (value: string) => void;
-  onSave: () => void;
+  onSave: (() => void) | undefined;
   saving: boolean;
   value: string;
 }) {
@@ -27,8 +25,8 @@ export function Keypad({
       onClick={() => onChange(pressKey(value, key))}
       type="button"
       {...stylex.props(
-        styles.key,
         press.scale,
+        styles.key,
         OPERATORS.some((op) => op === key) && styles.operator,
         key === "back" && styles.plain
       )}
@@ -42,14 +40,14 @@ export function Keypad({
       {KEYS.map(button)}
       <button
         aria-busy={saving || undefined}
-        disabled={!canSave || saving}
+        disabled={!onSave || saving}
         onClick={onSave}
         type="button"
         {...stylex.props(
-          styles.key,
           press.scale,
+          styles.key,
           styles.save,
-          canSave ? styles.ready : styles.waiting
+          onSave ? styles.ready : styles.waiting
         )}
       >
         {saving ? <Spinner size={22} /> : "Save"}
@@ -72,10 +70,7 @@ const styles = stylex.create({
     fontWeight: 500,
     height: 54,
     justifyContent: "center",
-    outlineColor: colors.ring,
     outlineOffset: -2,
-    outlineStyle: { ":focus-visible": "solid", default: "none" },
-    outlineWidth: 2,
     padding: 0,
     userSelect: "none",
   },
@@ -106,7 +101,7 @@ const styles = stylex.create({
     gridColumn: 4,
     gridRow: "3 / span 3",
     height: "auto",
-    // Turns green once there's enough to save.
+    // Fades to the accent color once there's enough to save.
     transitionDuration: "150ms",
   },
   waiting: {

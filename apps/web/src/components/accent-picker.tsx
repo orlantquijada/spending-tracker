@@ -5,13 +5,13 @@ import { Text } from "@/components/ui/text";
 import { accent } from "@/lib/accent";
 import { shadeOf } from "@/lib/category-color";
 import { accents } from "@/shared/tokens";
-import { layout } from "@/styles/tokens.stylex";
+import { stack } from "@/styles/stack";
 
 /** Changes the color of buttons and the open tab, on this device. */
 export function AccentPicker() {
   const [picked, setPicked] = useState(accent.get);
   return (
-    <section {...stylex.props(styles.section)}>
+    <section {...stylex.props(stack.small)}>
       <Text as="h2" variant="label">
         Accent color
       </Text>
@@ -28,7 +28,7 @@ export function AccentPicker() {
             type="button"
             {...stylex.props(
               option.option,
-              styles.fill(shadeOf("icon", color)),
+              option.fill(shadeOf("icon", color)),
               color === picked && option.selected
             )}
           />
@@ -37,12 +37,3 @@ export function AccentPicker() {
     </section>
   );
 }
-
-const styles = stylex.create({
-  fill: (backgroundColor: string) => ({ backgroundColor }),
-  section: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-  },
-});

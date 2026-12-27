@@ -10,7 +10,7 @@ import { CategoryIcon } from "./category-icon";
 import { PressableScale } from "./ui/pressable-scale";
 import { Text } from "./ui/text";
 
-type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
+export type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
 /** A category as a tile of its color. With an amount, it fills up from the
  * bottom, so the grid reads as a chart. */
@@ -142,7 +142,6 @@ const styles = StyleSheet.create((theme) => ({
   some: { fontFamily: theme.typography.numericSemibold },
   tile: {
     alignItems: "center",
-    borderCurve: "continuous",
     borderRadius: theme.radiusTile,
     gap: 4,
     justifyContent: "center",

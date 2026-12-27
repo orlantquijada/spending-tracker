@@ -1,6 +1,6 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { budgetState } from "../shared/budgets";
-import { isDate, nextRepeat } from "../shared/dates";
+import { nextRepeat } from "../shared/dates";
 import { nextLoanDue } from "../shared/due";
 import { goalState, openGoals } from "../shared/goals";
 import { dueAmount, isActive, upcoming } from "../shared/recurring";
@@ -13,7 +13,6 @@ import { listBudgets } from "./budgets";
 
 type Accounts = Awaited<ReturnType<typeof listAccounts>>;
 type Categories = Map<Id<"categories">, Doc<"categories">>;
-type Row = Todo<Id<"accounts">, Id<"budgets">>;
 
 /** Everything that waits for the person, soonest first. Worked out each time,
  * so a row leaves when its cause does. The client sends today, so it turns over
@@ -22,9 +21,6 @@ export const list = query({
   args: { today: v.string() },
   handler: async (ctx, { today: day }) => {
     const userId = await requireUserId(ctx);
-    if (!isDate(day)) {
-      throw new ConvexError("Choose a valid date");
-    }
     const recurring = await listRecurring(ctx, userId);
     const accounts = await listAccounts(ctx, userId, recurring, day);
     const categories = new Map(
@@ -50,8 +46,8 @@ export const list = query({
   },
 });
 
-/** Cards with a statement left to pay, from the day it closes. */
-const cards = (accounts: Accounts): Row[] =>
+/** Cards with a statement left to pay, from the day after it closes. */
+const cards = (accounts: Accounts): Todo[] =>
   accounts.flatMap(({ _id: accountId, archived, card, name }) =>
     card && card.full > 0 && !archived
       ? [
@@ -75,7 +71,7 @@ const bills = (
   recurring: Doc<"recurring">[],
   categories: Categories,
   until: string
-): Row[] =>
+): Todo[] =>
   recurring.flatMap((item) => {
     const { _id: recurringId, auto, categoryId, name, nextDate } = item;
     if (auto || !(isActive(item) && nextDate && nextDate <= until)) {
@@ -100,7 +96,7 @@ const bills = (
 const loans = (
   accounts: Accounts,
   { day, until }: { day: string; until: string }
-): Row[] =>
+): Todo[] =>
   accounts.flatMap((loan) => {
     if (loan.type !== "loan") {
       return [];
@@ -128,7 +124,7 @@ const low = (
   recurring: Doc<"recurring">[],
   categories: Categories,
   days: { day: string; until: string }
-): Row[] =>
+): Todo[] =>
   accounts.flatMap(({ _id: accountId, archived, balance, name, type }) => {
     if (archived || !(type === "cash" || type === "debit")) {
       return [];
@@ -190,7 +186,7 @@ function shortfall(balance: number, days: ReturnType<typeof changes>) {
 }
 
 /** Budgets that are over or almost used up, until their period ends. */
-const budgets = (all: Awaited<ReturnType<typeof listBudgets>>): Row[] =>
+const budgets = (all: Awaited<ReturnType<typeof listBudgets>>): Todo[] =>
   all.flatMap((budget) => {
     const { near, over } = budgetState(budget);
     const { _id: budgetId, amount, color, icon, name, spent, to } = budget;
@@ -212,7 +208,7 @@ const budgets = (all: Awaited<ReturnType<typeof listBudgets>>): Row[] =>
   });
 
 /** Goals that are behind, until they catch up or their plan changes. */
-const goals = (accounts: Accounts, day: string): Row[] =>
+const goals = (accounts: Accounts, day: string): Todo[] =>
   openGoals(accounts).flatMap((goal) => {
     const { behind } = goalState(goal, day);
     const { _id: accountId, name } = goal;

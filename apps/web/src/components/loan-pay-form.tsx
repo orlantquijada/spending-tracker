@@ -5,15 +5,15 @@ import { AmountInput } from "@/components/amount-input";
 import { CategoryPicker } from "@/components/category-picker";
 import { ChooseAccount, ChooseCategory } from "@/components/choose-row";
 import { DateField } from "@/components/date-field";
-import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/form";
+import { Field, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { isEveryday } from "@/shared/accounts";
+import { openEveryday } from "@/shared/accounts";
 import { MAX_NOTE } from "@/shared/entry";
 import type { LoanPayDraft } from "@/shared/loans";
 import {
@@ -58,23 +58,14 @@ export function LoanPayForm({
   const account = accounts.find(({ _id }) => _id === draft.accountId);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (payment) {
-          onSave(payment);
-        }
-      }}
-      {...stylex.props(styles.form)}
-    >
+    <Form onSave={payment && (() => onSave(payment))} pending={pending}>
       {writeOff ? (
         <Text as="p" tone="muted" variant="small">
           {writeOffText(loan.direction)}
         </Text>
       ) : null}
       <div {...stylex.props(styles.group)}>
-        <Field>
-          <FieldLabel>Amount</FieldLabel>
+        <Field label="Amount">
           <AmountInput
             onValueChange={(amount) => set({ amount })}
             value={draft.amount}
@@ -96,8 +87,7 @@ export function LoanPayForm({
       </div>
       {writeOff ? null : (
         <>
-          <Field>
-            <FieldLabel>Interest in that amount (optional)</FieldLabel>
+          <Field label="Interest in that amount (optional)">
             <AmountInput
               onValueChange={(interest) => set({ interest })}
               value={draft.interest}
@@ -124,28 +114,15 @@ export function LoanPayForm({
           value={draft.date ?? today}
         />
       </Field>
-      <Field>
-        <FieldLabel>Note (optional)</FieldLabel>
+      <Field label="Note (optional)">
         <Input
-          autoComplete="off"
           maxLength={MAX_NOTE}
           onValueChange={(note) => set({ note })}
           value={draft.note}
         />
       </Field>
-      <Button
-        disabled={!payment}
-        fullWidth
-        loading={pending}
-        size="lg"
-        type="submit"
-      >
-        Save
-      </Button>
       <AccountPicker
-        accounts={accounts.filter(
-          (choice) => !choice.archived && isEveryday(choice)
-        )}
+        accounts={openEveryday(accounts)}
         onChange={(accountId) => set({ accountId })}
         onOpenChange={(open) => setPicking(open ? "account" : null)}
         open={picking === "account"}
@@ -158,12 +135,11 @@ export function LoanPayForm({
         onOpenChange={(open) => setPicking(open ? "category" : null)}
         open={picking === "category"}
       />
-    </form>
+    </Form>
   );
 }
 
 const styles = stylex.create({
-  form: { display: "flex", flexDirection: "column", gap: layout.spaceLarge },
   group: { display: "flex", flexDirection: "column", gap: layout.spaceSmall },
   wrap: { display: "flex", flexWrap: "wrap", gap: layout.spaceSmall },
 });

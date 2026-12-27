@@ -8,10 +8,8 @@ export type TextVariant =
 
 export interface TextProps
   extends Omit<HTMLAttributes<HTMLElement>, "className" | "style"> {
-  /** The element to render, so headings and labels keep their semantics. */
-  as?: "span" | "p" | "div" | "h1" | "h2" | "h3" | "h4" | "label";
-  /** For `as="label"`. */
-  htmlFor?: string;
+  /** The element to render, so headings keep their semantics. */
+  as?: "span" | "p" | "h1" | "h2" | "h3";
   /** Number font with even-width digits, so amounts line up. */
   numeric?: boolean;
   tone?: "default" | "destructive" | "income" | "inherit" | "muted";

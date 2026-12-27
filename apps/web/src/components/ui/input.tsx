@@ -3,27 +3,20 @@ import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
 import { useRef } from "react";
 import { colors, text } from "@/styles/tokens.stylex";
-import { useFieldInvalid } from "./field";
 import { IconButton } from "./icon-button";
 
 export interface InputProps
   extends Omit<BaseInput.Props, "className" | "style"> {
   /** Leaves room for a sign before the text. */
   inset?: boolean;
-  /** Defaults to the surrounding Field's `invalid`. */
-  invalid?: boolean;
 }
 
-export function Input({ inset = false, invalid, ...props }: InputProps) {
-  const fieldInvalid = useFieldInvalid();
+export function Input({ inset = false, ...props }: InputProps) {
   return (
     <BaseInput
+      autoComplete="off"
       {...props}
-      {...stylex.props(
-        styles.control,
-        inset && styles.inset,
-        (invalid ?? fieldInvalid) && styles.invalid
-      )}
+      {...stylex.props(styles.control, inset && styles.inset)}
     />
   );
 }
@@ -33,7 +26,7 @@ export function SearchInput({
   onValueChange,
   value,
   ...props
-}: Omit<InputProps, "invalid" | "onValueChange" | "type" | "value"> & {
+}: Omit<InputProps, "onValueChange" | "type" | "value"> & {
   onValueChange: (value: string) => void;
   value: string;
 }) {
@@ -95,9 +88,6 @@ const styles = stylex.create({
     width: "100%",
   },
   inset: { paddingInlineStart: 28 },
-  invalid: {
-    borderColor: colors.destructive,
-  },
   search: {
     position: "relative",
   },

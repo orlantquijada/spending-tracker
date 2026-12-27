@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -15,6 +15,7 @@ import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useGoBack } from "@/lib/use-go-back";
+import { useSave } from "@/lib/use-save";
 import { useSubmit } from "@/lib/use-submit";
 import { MAX_NAME, subsOf } from "@/shared/categories";
 
@@ -25,25 +26,20 @@ export default function EditCategoryScreen() {
   const setArchived = useMutation(api.categories.setArchived);
   const remove = useMutation(api.categories.remove);
   const goBack = useGoBack();
-  const { pending, run } = useSubmit();
+  const { pending, save } = useSave();
   const category = all?.find(({ _id }) => _id === id);
   const hasSubs = all?.some(({ parentId }) => parentId === id);
   if (!(category && all)) {
     return <Screen>{null}</Screen>;
   }
   return (
-    <Screen>
-      <Stack.Screen options={{ title: category.name }} />
+    <Screen title={category.name}>
       <SubCategories all={all} parent={category} />
       <CategoryForm
         initial={category}
-        onSave={async ({ color, icon, name }) => {
-          if (
-            await run(() => update({ color, icon, id: category._id, name }))
-          ) {
-            goBack();
-          }
-        }}
+        onSave={({ color, icon, name }) =>
+          save(() => update({ color, icon, id: category._id, name }))
+        }
         pending={pending}
       />
       <View style={styles.group}>

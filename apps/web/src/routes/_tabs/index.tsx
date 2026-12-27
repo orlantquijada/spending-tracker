@@ -17,7 +17,7 @@ import { useBudgets } from "@/lib/use-budgets";
 import { useOffline } from "@/lib/use-offline";
 import { useToday } from "@/lib/use-today";
 import { budgetsText } from "@/shared/budgets";
-import { topLevel } from "@/shared/categories";
+import { KINDS, topLevel } from "@/shared/categories";
 import { isDate } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
 import { goalsText, openGoals } from "@/shared/goals";
@@ -67,7 +67,7 @@ function Home() {
             show({ month: next === thisMonth ? undefined : next })
           }
         />
-        <IconLink icon={Settings} label="Settings" size="lg" to="/settings" />
+        <IconLink icon={Settings} label="Settings" to="/settings" />
       </header>
       <div {...stylex.props(styles.header)}>
         <section {...stylex.props(styles.total, !loaded && styles.stale)}>
@@ -85,10 +85,7 @@ function Home() {
         onChange={(next) =>
           show({ kind: next === "income" ? "income" : undefined })
         }
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
+        options={[...KINDS]}
         value={kind}
       />
       <div {...stylex.props(tileGrid.grid)}>
@@ -203,7 +200,6 @@ const styles = stylex.create({
   total: {
     display: "flex",
     flexDirection: "column",
-    overflowWrap: "anywhere",
     transitionDuration: "150ms",
     transitionProperty: "opacity",
   },

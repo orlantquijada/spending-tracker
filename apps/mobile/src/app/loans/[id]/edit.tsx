@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { LoanForm } from "@/components/loan-form";
@@ -8,17 +8,16 @@ import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
-import { useGoBack } from "@/lib/use-go-back";
+import { useSave } from "@/lib/use-save";
 import { useSubmit } from "@/lib/use-submit";
 import { loansIn, toLoanDraft } from "@/shared/loans";
 
 export default function EditLoanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const goBack = useGoBack();
   const accounts = useAccounts();
   const loan = loansIn(accounts ?? []).find(({ _id }) => _id === id);
   const update = useMutation(api.loans.update);
-  const { pending, run } = useSubmit();
+  const { pending, save } = useSave();
   return (
     <Screen>
       {accounts && loan ? (
@@ -26,15 +25,11 @@ export default function EditLoanScreen() {
           <LoanForm
             accounts={accounts}
             initial={toLoanDraft(loan)}
-            onSave={async (next) => {
-              if (await run(() => update({ ...next, id: loan._id }))) {
-                goBack();
-              }
-            }}
+            onSave={(next) => save(() => update({ ...next, id: loan._id }))}
             pending={pending}
             saved
           />
-          <DeleteLoan id={loan._id} />
+          {loan.start ? <DeleteLoan id={loan.start._id} /> : null}
         </>
       ) : null}
     </Screen>
@@ -42,11 +37,7 @@ export default function EditLoanScreen() {
 }
 
 /** Deletes a loan with no payments, by deleting the transfer that began it. */
-function DeleteLoan({ id }: { id: Id<"accounts"> }) {
-  // Interest can have an earlier date, but it isn't on the loan itself.
-  const start = useQuery(api.loans.log, { id })?.findLast(
-    ({ accountId }) => accountId === id
-  );
+function DeleteLoan({ id }: { id: Id<"transactions"> }) {
   const remove = useMutation(api.transactions.remove);
   const { pending, run } = useSubmit();
   const [asking, setAsking] = useState(false);
@@ -66,7 +57,7 @@ function DeleteLoan({ id }: { id: Id<"accounts"> }) {
         description="The account goes back to what it was without it."
         destructive
         onConfirm={async () => {
-          if (start && (await run(() => remove({ id: start._id })))) {
+          if (await run(() => remove({ id }))) {
             router.dismissTo("/loans");
           }
         }}

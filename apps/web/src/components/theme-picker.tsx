@@ -4,13 +4,13 @@ import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import { theme } from "@/lib/theme";
 import { themeChoices } from "@/shared/tokens";
-import { layout } from "@/styles/tokens.stylex";
+import { stack } from "@/styles/stack";
 
 /** Follows the system, or keeps this device light or dark. */
 export function ThemePicker() {
   const [picked, setPicked] = useState(theme.get);
   return (
-    <section {...stylex.props(styles.section)}>
+    <section {...stylex.props(stack.small)}>
       <Text as="h2" variant="label">
         Theme
       </Text>
@@ -26,11 +26,3 @@ export function ThemePicker() {
     </section>
   );
 }
-
-const styles = stylex.create({
-  section: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-  },
-});

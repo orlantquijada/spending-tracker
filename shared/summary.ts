@@ -2,8 +2,6 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useLatest } from "./use-latest";
 
-// Where a month's money went, by category or by account.
-
 interface Sum {
   accountId: string;
   amount: number;

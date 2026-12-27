@@ -5,7 +5,7 @@ import { Pencil } from "lucide-react";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
-import { List, PlainRow, Row, RowText } from "@/components/ui/list";
+import { List, PlainRow, Row, RowEnd, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Account } from "@/lib/use-accounts";
@@ -20,7 +20,9 @@ import {
   toLog,
   writeOffTitle,
 } from "@/shared/loans";
-import { colors, layout } from "@/styles/tokens.stylex";
+import { panel } from "@/styles/panel";
+import { stack } from "@/styles/stack";
+import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/loans/$id/")({ component: LoanPage });
 
@@ -47,13 +49,12 @@ function LoanPage() {
           icon={Pencil}
           label="Edit loan"
           params={{ id }}
-          size="lg"
           to="/loans/$id/edit"
         />
       }
       title={loan.person}
     >
-      <section {...stylex.props(styles.panel)}>
+      <section {...stylex.props(panel.base)}>
         <Text tone="muted" variant="label">
           {loan.direction === "lent" ? "Owes you" : "You owe"}
         </Text>
@@ -101,14 +102,13 @@ function Schedule({ loan }: { loan: Loan }) {
     return null;
   }
   return (
-    <section {...stylex.props(styles.section)}>
+    <section {...stylex.props(stack.medium)}>
       <Text as="h2" variant="dialogTitle">
         Due dates
       </Text>
       <List>
-        {scheduleRows(loan, today).map(({ amount, date, late, text }, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: two can share a date, and they never move.
-          <PlainRow key={i}>
+        {scheduleRows(loan, today).map(({ amount, date, late, text }) => (
+          <PlainRow key={date}>
             <RowText detail={text} late={late} title={formatDay(date, today)} />
             <Text numeric>{formatPeso(amount)}</Text>
           </PlainRow>
@@ -127,7 +127,7 @@ function Log({ accounts, loan }: { accounts: Account[]; loan: Loan }) {
     return null;
   }
   return (
-    <section {...stylex.props(styles.section)}>
+    <section {...stylex.props(stack.medium)}>
       <Text as="h2" variant="dialogTitle">
         Payment log
       </Text>
@@ -141,14 +141,14 @@ function Log({ accounts, loan }: { accounts: Account[]; loan: Loan }) {
               }
             >
               <RowText detail={detail} title={title} wrap />
-              <span {...stylex.props(styles.end)}>
+              <RowEnd>
                 <Text numeric>{formatPeso(amount)}</Text>
                 {after === undefined ? null : (
                   <Text tone="muted" variant="caption">
                     {formatPeso(after)} left
                   </Text>
                 )}
-              </span>
+              </RowEnd>
             </Row>
           )
         )}
@@ -163,25 +163,5 @@ const styles = stylex.create({
     flexWrap: "wrap",
     gap: layout.spaceSmall,
     marginTop: layout.spaceSmall,
-  },
-  end: {
-    alignItems: "flex-end",
-    display: "flex",
-    flexDirection: "column",
-    flexShrink: 0,
-  },
-  panel: {
-    backgroundColor: colors.card,
-    borderRadius: layout.radiusTile,
-    display: "flex",
-    flexDirection: "column",
-    gap: 4,
-    overflowWrap: "anywhere",
-    padding: layout.spaceMedium,
-  },
-  section: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceMedium,
   },
 });

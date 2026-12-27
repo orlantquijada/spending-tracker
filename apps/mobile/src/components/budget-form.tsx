@@ -5,19 +5,17 @@ import { useToday } from "@/lib/use-today";
 import type { BudgetDraft } from "@/shared/budgets";
 import {
   EMPTY_BUDGET,
-  formatPeriod,
   MAX_COUNT,
   PERIODS,
+  periodText,
   readBudget,
-  readEvery,
   startOf,
   UNITS,
 } from "@/shared/budgets";
-import { periodOf } from "@/shared/dates";
 import { AmountInput } from "./amount-input";
 import { DateField } from "./date-field";
-import { Button } from "./ui/button";
-import { Field, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Segmented } from "./ui/segmented";
 import { Text } from "./ui/text";
@@ -37,12 +35,9 @@ export function BudgetForm({
   const [draft, setDraft] = useState(initial);
   const set = (patch: Partial<BudgetDraft>) => setDraft({ ...draft, ...patch });
   const budget = readBudget(draft, today);
-  const every = readEvery(draft);
-  const start = startOf(draft, today);
   return (
     <>
       <Field label="Limit">
-        <FieldLabel />
         <AmountInput
           onChangeText={(amount) => set({ amount })}
           value={draft.amount}
@@ -59,7 +54,6 @@ export function BudgetForm({
       {draft.period === "custom" ? (
         <View style={styles.every}>
           <Field label="Every" style={styles.count}>
-            <FieldLabel />
             <Input
               inputMode="numeric"
               maxLength={3}
@@ -84,28 +78,17 @@ export function BudgetForm({
             label="Counts from"
             onChange={(startDate) => set({ startDate })}
             range="any"
-            value={start}
+            value={startOf(draft, today)}
           />
         </View>
         <Text tone="muted" variant="small">
-          {every
-            ? `This period: ${formatPeriod(periodOf(start, every, today), today)}`
-            : `Enter a number from 1 to ${MAX_COUNT[draft.unit]}.`}
+          {periodText(draft, today)}
         </Text>
       </View>
-      <Button
-        disabled={!(budget && onSave)}
-        fullWidth
-        loading={pending}
-        onPress={() => {
-          if (budget) {
-            onSave?.(budget);
-          }
-        }}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton
+        onSave={budget && onSave && (() => onSave(budget))}
+        pending={pending}
+      />
     </>
   );
 }

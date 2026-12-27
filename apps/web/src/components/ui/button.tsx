@@ -4,8 +4,6 @@ import { press } from "@/styles/press";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 import { Spinner } from "./spinner";
 
-export type ButtonVariant =
-  "default" | "secondary" | "soft" | "ghost" | "destructive" | "link";
 export type ButtonSize = "default" | "sm" | "lg";
 
 export interface ButtonProps
@@ -14,7 +12,7 @@ export interface ButtonProps
   /** Shows a spinner and blocks clicks, but keeps focus and the full color. */
   loading?: boolean;
   size?: ButtonSize;
-  variant?: ButtonVariant;
+  variant?: "default" | "destructive" | "secondary" | "soft";
 }
 
 export function Button({
@@ -26,11 +24,6 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
-  const filled =
-    variant === "default" ||
-    variant === "secondary" ||
-    variant === "soft" ||
-    variant === "destructive";
   return (
     <BaseButton
       aria-busy={loading || undefined}
@@ -44,8 +37,8 @@ export function Button({
         styles[variant],
         sizes[size],
         fullWidth && styles.fullWidth,
-        // Matches mobile: muted label, and a muted fill for filled variants.
-        disabled && (filled ? styles.disabledFilled : styles.disabledPlain)
+        // Matches mobile: muted label and fill.
+        disabled && styles.disabled
       )}
     >
       {loading ? (
@@ -74,10 +67,6 @@ const styles = stylex.create({
     gap: layout.spaceSmall,
     justifyContent: "center",
     lineHeight: text.smallLine,
-    outlineColor: colors.ring,
-    outlineOffset: 2,
-    outlineStyle: { ":focus-visible": "solid", default: "none" },
-    outlineWidth: 2,
     // Also rendered as a link.
     textDecorationLine: "none",
     userSelect: "none",
@@ -103,43 +92,22 @@ const styles = stylex.create({
     },
     color: colors.destructiveForeground,
   },
-  disabledFilled: {
+  disabled: {
     backgroundColor: colors.muted,
     color: colors.mutedForeground,
   },
-  disabledPlain: {
-    backgroundColor: "transparent",
-    color: colors.mutedForeground,
-    textDecorationLine: "none",
-  },
   fullWidth: {
     width: "100%",
-  },
-  ghost: {
-    backgroundColor: {
-      ":hover": { default: null, [HOVER]: colors.muted },
-      default: "transparent",
-    },
-    color: colors.foreground,
-  },
-  link: {
-    backgroundColor: "transparent",
-    color: colors.foreground,
-    textDecorationLine: {
-      ":hover": { default: null, [HOVER]: "underline" },
-      default: "none",
-    },
-    textUnderlineOffset: 4,
   },
   secondary: {
     backgroundColor: {
       ":hover": {
         default: null,
-        [HOVER]: `color-mix(in srgb, ${colors.secondary} 80%, transparent)`,
+        [HOVER]: `color-mix(in srgb, ${colors.muted} 80%, transparent)`,
       },
-      default: colors.secondary,
+      default: colors.muted,
     },
-    color: colors.secondaryForeground,
+    color: colors.foreground,
   },
   // A wash of the text color around it, so it suits any card or sheet.
   soft: {
@@ -154,7 +122,7 @@ const styles = stylex.create({
   },
 });
 
-// Heights and padding match mobile's Android button.
+// Padding matches mobile's Android button.
 const sizes = stylex.create({
   default: {
     minHeight: layout.buttonHeight,

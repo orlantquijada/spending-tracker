@@ -1,11 +1,12 @@
 import { NativeTabs } from "expo-router/native-tabs";
 import { useUnistyles } from "react-native-unistyles";
-import { useTodos } from "@/lib/use-todos";
+import { useToday } from "@/lib/use-today";
+import { useTodos } from "@/shared/use-todos";
 
 export default function TabsLayout() {
   const { theme } = useUnistyles();
   const { colors, typography } = theme;
-  const waiting = useTodos()?.length ?? 0;
+  const waiting = useTodos(useToday())?.length ?? 0;
   return (
     <NativeTabs
       backgroundColor={colors.card}

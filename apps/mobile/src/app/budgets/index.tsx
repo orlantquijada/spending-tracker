@@ -1,4 +1,4 @@
-import { router, Stack } from "expo-router";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { CategoryBadge } from "@/components/category-tile";
@@ -21,14 +21,9 @@ export default function BudgetsScreen() {
   const shadeOf = useShadeOf();
   const budgets = useBudgets();
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton icon="add" label="Add budget" onPress={add} />
-          ),
-        }}
-      />
+    <Screen
+      actions={<IconButton icon="add" label="Add budget" onPress={add} />}
+    >
       {groupBudgets(budgets ?? []).map((group) => (
         <View key={group.key} style={styles.group}>
           <View>

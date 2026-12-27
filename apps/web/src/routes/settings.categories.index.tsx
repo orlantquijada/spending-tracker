@@ -10,7 +10,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useSubmit } from "@/lib/use-submit";
-import { subsOf, topLevel } from "@/shared/categories";
+import { KINDS, subsOf, topLevel } from "@/shared/categories";
 
 type Kind = "income" | "spending";
 
@@ -54,10 +54,7 @@ function Categories() {
             to: "/settings/categories",
           })
         }
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
+        options={[...KINDS]}
         value={kind}
       />
       <List>

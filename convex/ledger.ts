@@ -251,7 +251,7 @@ async function unpay(
 /** Keeps goals at ₱0 or more, and each loan to one transfer, then repayments
  * and write-offs of up to that much, with a schedule that adds up to it.
  * Otherwise what's owed, the original amount, and due dates go wrong. */
-export async function checkLoans(
+async function checkLoans(
   ctx: MutationCtx,
   changed: { accountId: Id<"accounts"> }[],
   removed = false

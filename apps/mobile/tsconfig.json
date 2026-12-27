@@ -3,7 +3,6 @@
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"],
-      "@/assets/*": ["./assets/*"],
       "@/convex/*": ["../../convex/*"],
       "@/shared/*": ["../../shared/*"]
     },

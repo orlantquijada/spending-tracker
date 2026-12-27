@@ -1,5 +1,5 @@
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -7,7 +7,7 @@ import { BalanceSheet } from "@/components/balance-sheet";
 import { GoalCard } from "@/components/goal-card";
 import { Screen } from "@/components/screen";
 import { StatementSheet } from "@/components/statement-sheet";
-import { TransactionRow } from "@/components/transaction-row";
+import { SavedRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -42,21 +42,18 @@ export default function AccountScreen() {
   const ink = { color: inkColor };
   const owed = account.type === "credit" && account.balance <= 0;
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton
-              icon="edit"
-              label={account.type === "goal" ? "Edit goal" : "Edit account"}
-              onPress={() =>
-                router.push({ params: { id }, pathname: "/accounts/[id]/edit" })
-              }
-            />
-          ),
-          title: account.name,
-        }}
-      />
+    <Screen
+      actions={
+        <IconButton
+          icon="edit"
+          label={account.type === "goal" ? "Edit goal" : "Edit account"}
+          onPress={() =>
+            router.push({ params: { id }, pathname: "/accounts/[id]/edit" })
+          }
+        />
+      }
+      title={account.name}
+    >
       {account.type === "goal" ? (
         <GoalCard goal={account} />
       ) : (
@@ -202,7 +199,7 @@ function History({
           </Text>
           <List>
             {day.rows.map((row) => (
-              <TransactionRow
+              <SavedRow
                 accounts={accounts}
                 after={row.after}
                 aside={
@@ -210,15 +207,6 @@ function History({
                 }
                 categories={categories}
                 key={row._id}
-                onPress={
-                  row.kind === "adjustment"
-                    ? undefined
-                    : () =>
-                        router.push({
-                          params: { id: row._id },
-                          pathname: "/transactions/[id]",
-                        })
-                }
                 row={row}
               />
             ))}
@@ -242,7 +230,6 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: theme.spacing.small,
   },
   balance: {
-    borderCurve: "continuous",
     borderRadius: theme.radiusTile,
     gap: 4,
     padding: theme.spacing.medium,

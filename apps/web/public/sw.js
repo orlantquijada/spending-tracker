@@ -26,14 +26,6 @@ async function save(page) {
   await Promise.all(old.map((request) => cache.delete(request)));
 }
 
-async function keep(page) {
-  try {
-    await save(page);
-  } catch {
-    // The last saved version stays.
-  }
-}
-
 /** Wifi that needs a login redirects to its own page. */
 const isOurs = (response) => response.ok && !response.redirected;
 
@@ -50,7 +42,8 @@ async function open(event) {
     if (isPage(page)) {
       // Waits for all of it, because a weak signal can stop halfway.
       await page.clone().text();
-      event.waitUntil(keep(page.clone()));
+      // If saving fails, the last saved version stays.
+      event.waitUntil(save(page.clone()).catch(() => undefined));
       return page;
     }
     return saved ?? page;

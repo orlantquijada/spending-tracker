@@ -5,22 +5,22 @@ import { useState } from "react";
 import { BudgetForm } from "@/components/budget-form";
 import { CategoryPicker } from "@/components/category-picker";
 import { ChooseCategory } from "@/components/choose-row";
-import { Page, useGoBack } from "@/components/page";
+import { Page } from "@/components/page";
 import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useSubmit } from "@/lib/use-submit";
+import { useSave } from "@/lib/use-save";
 import { subsOf } from "@/shared/categories";
+import { stack } from "@/styles/stack";
 import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/budgets/new")({ component: NewBudget });
 
 function NewBudget() {
-  const goBack = useGoBack();
   const create = useMutation(api.budgets.create);
   const categories = useQuery(api.categories.list) ?? [];
-  const { pending, run } = useSubmit();
+  const { pending, save } = useSave();
   const [picking, setPicking] = useState(false);
   const [categoryId, setCategoryId] = useState<Id<"categories">>();
   const [subId, setSubId] = useState<Id<"categories">>();
@@ -29,7 +29,7 @@ function NewBudget() {
   const chosen = subs.find(({ _id }) => _id === subId) ?? category;
   return (
     <Page title="New budget">
-      <div {...stylex.props(styles.group)}>
+      <div {...stylex.props(stack.small)}>
         <ChooseCategory category={category} onClick={() => setPicking(true)} />
         {subs.length > 0 ? (
           <>
@@ -54,13 +54,8 @@ function NewBudget() {
       <BudgetForm
         onSave={
           chosen
-            ? async (budget) => {
-                if (
-                  await run(() => create({ ...budget, categoryId: chosen._id }))
-                ) {
-                  goBack();
-                }
-              }
+            ? (budget) =>
+                save(() => create({ ...budget, categoryId: chosen._id }))
             : undefined
         }
         pending={pending}
@@ -86,10 +81,5 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-  },
-  group: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
   },
 });

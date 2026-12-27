@@ -1,6 +1,4 @@
-import { parsePeso } from "./format";
-
-// The entry keypad: what each key types, and what the typed math adds up to.
+import { parsePeso, whole } from "./format";
 
 export const OPERATORS = ["+", "−", "×", "÷"] as const;
 export const KEYS = [
@@ -96,13 +94,11 @@ export function evaluate(value: string) {
 /** True once there's math to show a result for. */
 export const hasMath = (value: string) => MATH.test(value);
 
-const grouped = new Intl.NumberFormat("en-PH");
-
 /** The typed math with commas: "₱1,250" or "1,250 + 75". */
 export function formatTyped(value: string) {
   const text = value
     .replace(/\d+/gu, (digits, at: number) =>
-      value[at - 1] === "." ? digits : grouped.format(Number(digits))
+      value[at - 1] === "." ? digits : whole.format(Number(digits))
     )
     .replace(/[+−×÷]/gu, " $& ")
     .trimEnd();

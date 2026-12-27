@@ -7,7 +7,7 @@ export const typography = {
   heading: { fontSize: 20, lineHeight: 28 },
   label: { fontSize: 14, lineHeight: 20 },
   medium: "Inter_500Medium",
-  // Rounded numerals for amounts, the same on iOS and Android.
+  // Rounded numerals for amounts, the same on web and Android.
   numericMedium: "Nunito_500Medium",
   numericSemibold: "Nunito_600SemiBold",
   regular: "Inter_400Regular",
@@ -18,7 +18,7 @@ export const typography = {
 
 export const layout = {
   buttonHeight: { default: 36, lg: 40, sm: 32 },
-  controlHeight: { default: 48, lg: 56, sm: 48 },
+  controlHeight: { default: 48, lg: 56 },
   radius: 8,
   // Category tiles and account cards.
   radiusTile: 18,
@@ -33,6 +33,37 @@ export const layout = {
 type C = string;
 /** One for each saved color number. */
 type Palette = [C, C, C, C, C, C, C, C, C, C, C, C];
+
+// Cards and fills are both step 5 in dark.
+const darkStep5: Palette = [
+  "#5e1a2e",
+  "#562800",
+  "#4d3000",
+  "#25482d",
+  "#004558",
+  "#004074",
+  "#3c2e69",
+  "#512454",
+  "#334423",
+  "#084843",
+  "#3b3330",
+  "#31312e",
+];
+
+// The same in both themes, but for sand.
+const bars = [
+  "#e54666",
+  "#f76b15",
+  "#ffc53d",
+  "#46a758",
+  "#00a2c7",
+  "#0090ff",
+  "#6e56cf",
+  "#ab4aba",
+  "#bdee63",
+  "#12a594",
+  "#a18072",
+] as const;
 
 export const themes = {
   dark: {
@@ -55,58 +86,16 @@ export const themes = {
       mutedForeground: "#b5b3ad",
       // Sheets and toasts sit a step above the page.
       popover: "#222221",
-      popoverForeground: "#eeeeec",
       primary: "#eeeeec",
       primaryForeground: "#111110",
       // Focus edges: 3:1 on popover without glaring like primary.
       ring: "#7c7b74",
-      secondary: "#2a2a28",
-      secondaryForeground: "#eeeeec",
       // The picked option in a segmented control. It must stand off `muted`.
       segment: "#494844",
       shades: {
-        bar: [
-          "#e54666",
-          "#f76b15",
-          "#ffc53d",
-          "#46a758",
-          "#00a2c7",
-          "#0090ff",
-          "#6e56cf",
-          "#ab4aba",
-          "#bdee63",
-          "#12a594",
-          "#a18072",
-          "#6f6d66",
-        ],
-        card: [
-          "#5e1a2e",
-          "#562800",
-          "#4d3000",
-          "#25482d",
-          "#004558",
-          "#004074",
-          "#3c2e69",
-          "#512454",
-          "#334423",
-          "#084843",
-          "#3b3330",
-          "#31312e",
-        ],
-        fill: [
-          "#5e1a2e",
-          "#562800",
-          "#4d3000",
-          "#25482d",
-          "#004558",
-          "#004074",
-          "#3c2e69",
-          "#512454",
-          "#334423",
-          "#084843",
-          "#3b3330",
-          "#31312e",
-        ],
+        bar: [...bars, "#6f6d66"],
+        card: darkStep5,
+        fill: darkStep5,
         icon: [
           "#ff949d",
           "#ffa057",
@@ -169,28 +158,12 @@ export const themes = {
       muted: "#e9e8e6",
       mutedForeground: "#63635e",
       popover: "#ffffff",
-      popoverForeground: "#21201c",
       primary: "#21201c",
       primaryForeground: "#fdfdfc",
       ring: "#21201c",
-      secondary: "#e9e8e6",
-      secondaryForeground: "#21201c",
       segment: "#ffffff",
       shades: {
-        bar: [
-          "#e54666",
-          "#f76b15",
-          "#ffc53d",
-          "#46a758",
-          "#00a2c7",
-          "#0090ff",
-          "#6e56cf",
-          "#ab4aba",
-          "#bdee63",
-          "#12a594",
-          "#a18072",
-          "#8d8d86",
-        ],
+        bar: [...bars, "#8d8d86"],
         card: [
           "#ffdce1",
           "#ffdfb5",

@@ -3,6 +3,5 @@ import { envConfig } from "./env-schema";
 
 export const env = createEnv({
   ...envConfig,
-  isServer: false,
   runtimeEnv: import.meta.env,
 });

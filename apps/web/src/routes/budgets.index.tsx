@@ -13,6 +13,7 @@ import { useBudgets } from "@/lib/use-budgets";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod, groupBudgets } from "@/shared/budgets";
 import { formatPeso } from "@/shared/format";
+import { stack } from "@/styles/stack";
 import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/budgets/")({ component: Budgets });
@@ -23,13 +24,11 @@ function Budgets() {
   const budgets = useBudgets();
   return (
     <Page
-      actions={
-        <IconLink icon={Plus} label="Add budget" size="lg" to="/budgets/new" />
-      }
+      actions={<IconLink icon={Plus} label="Add budget" to="/budgets/new" />}
       title="Budgets"
     >
       {groupBudgets(budgets ?? []).map((group) => (
-        <section key={group.key} {...stylex.props(styles.group)}>
+        <section key={group.key} {...stylex.props(stack.small)}>
           <div>
             <Text as="h2" tone="muted" variant="label">
               {formatPeriod(group, today)}
@@ -81,11 +80,6 @@ function Budgets() {
 }
 
 const styles = stylex.create({
-  group: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-  },
   total: {
     alignItems: "baseline",
     display: "flex",

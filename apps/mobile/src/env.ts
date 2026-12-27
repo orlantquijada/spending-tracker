@@ -9,10 +9,6 @@ export const env = createEnv({
     EXPO_PUBLIC_CONVEX_URL: z.url({ protocol: /^https$/u }),
   },
   clientPrefix: "EXPO_PUBLIC_",
-  isServer: false,
-  onValidationError: () => {
-    throw new Error("Missing or invalid public app configuration");
-  },
   runtimeEnv: {
     EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY:
       process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY,

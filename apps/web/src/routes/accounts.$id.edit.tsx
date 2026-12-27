@@ -8,10 +8,10 @@ import { Page, useGoBack } from "@/components/page";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
-import { useSubmit } from "@/lib/use-submit";
-import { toAccountDraft } from "@/shared/accounts";
+import { useSave } from "@/lib/use-save";
+import { cardFields, toAccountDraft } from "@/shared/accounts";
 import { toGoalDraft } from "@/shared/goals";
-import { layout } from "@/styles/tokens.stylex";
+import { stack } from "@/styles/stack";
 
 export const Route = createFileRoute("/accounts/$id/edit")({
   component: EditAccount,
@@ -25,16 +25,11 @@ function EditAccount() {
   const updateGoal = useMutation(api.goals.update);
   const setArchived = useMutation(api.accounts.setArchived);
   const remove = useMutation(api.accounts.remove);
-  const { pending, run } = useSubmit();
+  const { pending, save } = useSave();
   const account = useAccounts()?.find(({ _id }) => _id === id);
   if (!account) {
     return <Page title="Edit account">{null}</Page>;
   }
-  const save = async (task: () => Promise<unknown>) => {
-    if (await run(task)) {
-      goBack();
-    }
-  };
   return (
     <Page title={account.type === "goal" ? "Edit goal" : "Edit account"}>
       {account.type === "goal" ? (
@@ -52,14 +47,7 @@ function EditAccount() {
           onSave={(next, color) =>
             save(() =>
               update({
-                card:
-                  next.type === "credit"
-                    ? {
-                        dueDay: next.dueDay,
-                        limit: next.limit,
-                        statementDay: next.statementDay,
-                      }
-                    : undefined,
+                card: cardFields(next),
                 color,
                 id: account._id,
                 name: next.name,
@@ -70,7 +58,7 @@ function EditAccount() {
         />
       )}
       {account.archived ? null : (
-        <div {...stylex.props(styles.group)}>
+        <div {...stylex.props(stack.small)}>
           <ConfirmArchive
             disabled={account.balance !== 0}
             name={account.name}
@@ -84,7 +72,7 @@ function EditAccount() {
           </Text>
         </div>
       )}
-      <div {...stylex.props(styles.group)}>
+      <div {...stylex.props(stack.small)}>
         <ConfirmDelete
           name={account.name}
           onConfirm={() => remove({ id: account._id })}
@@ -105,11 +93,3 @@ function EditAccount() {
     </Page>
   );
 }
-
-const styles = stylex.create({
-  group: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-  },
-});

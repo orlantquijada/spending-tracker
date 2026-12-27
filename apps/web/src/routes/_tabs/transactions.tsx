@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { ChevronDown, X } from "lucide-react";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { AccountPicker } from "@/components/account-picker";
 import { CategoryPicker } from "@/components/category-picker";
@@ -71,7 +70,6 @@ function Transactions() {
   const shown = rows && filterRows(rows, search, accounts);
   // Search stops at 100 matches, so its total could be wrong.
   const spent = searching ? 0 : sumDays(shown ?? []).total.spending;
-  const nameOf = (id: string) => accounts.find(({ _id }) => _id === id)?.name;
   const filtered = search.account || search.category;
   return (
     <>
@@ -115,29 +113,29 @@ function Transactions() {
         />
         <FilterPill
           label="Account"
-          name={search.account && nameOf(search.account)}
+          name={accounts.find(({ _id }) => _id === search.account)?.name}
           onClear={() => show({ account: undefined })}
           onPick={() => setPicking("account")}
         />
       </div>
       <WaitingEntries accounts={accounts} categories={categories} />
-      {shown && shown.length > 0
-        ? groupByDay(shown).map((day) => (
-            <DaySection
-              accounts={accounts}
-              categories={categories}
-              date={day.date}
-              key={day.date}
-              rows={day.rows}
-            />
-          ))
-        : null}
+      {groupByDay(shown ?? []).map((day) => (
+        <DaySection
+          accounts={accounts}
+          categories={categories}
+          date={day.date}
+          key={day.date}
+          rows={day.rows}
+        />
+      ))}
       {shown?.length === 0 ? (
-        <Empty>
-          {searching || filtered
-            ? "Nothing matches."
-            : "Nothing logged this month."}
-        </Empty>
+        <div {...stylex.props(styles.empty)}>
+          <Text as="p" tone="muted" variant="small">
+            {searching || filtered
+              ? "Nothing matches."
+              : "Nothing logged this month."}
+          </Text>
+        </div>
       ) : null}
       <AccountPicker
         accounts={accounts.filter(({ archived }) => !archived)}
@@ -179,16 +177,6 @@ function FilterPill({
       <span {...stylex.props(styles.cut)}>{name ?? label}</span>
       <Icon aria-hidden size={16} />
     </Pill>
-  );
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return (
-    <div {...stylex.props(styles.empty)}>
-      <Text as="p" tone="muted" variant="small">
-        {children}
-      </Text>
-    </div>
   );
 }
 

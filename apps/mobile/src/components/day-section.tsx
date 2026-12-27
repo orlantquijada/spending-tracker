@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -6,7 +5,7 @@ import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { formatChange, formatDay } from "@/shared/format";
 import { dayTotal } from "@/shared/transactions";
-import { TransactionRow } from "./transaction-row";
+import { SavedRow } from "./transaction-row";
 import { List } from "./ui/list";
 import { Text } from "./ui/text";
 
@@ -37,20 +36,11 @@ export function DaySection({
       </View>
       <List>
         {rows.map((row) => (
-          <TransactionRow
+          <SavedRow
             account={accounts.find(({ _id }) => _id === row.accountId)?.name}
             accounts={accounts}
             categories={categories}
             key={row._id}
-            onPress={
-              row.kind === "adjustment"
-                ? undefined
-                : () =>
-                    router.push({
-                      params: { id: row._id },
-                      pathname: "/transactions/[id]",
-                    })
-            }
             row={row}
           />
         ))}

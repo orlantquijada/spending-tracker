@@ -18,11 +18,13 @@ import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useOffline } from "@/lib/use-offline";
 import { useToday } from "@/lib/use-today";
+import { KINDS } from "@/shared/categories";
 import { formatPeso } from "@/shared/format";
 import { sumDays, useTrend } from "@/shared/stats";
 import { useMonthSummary } from "@/shared/summary";
 import { filterRows } from "@/shared/transactions";
 import { useLatest } from "@/shared/use-latest";
+import { panel } from "@/styles/panel";
 
 export default function StatsScreen() {
   const thisMonth = useToday().slice(0, 7);
@@ -51,7 +53,7 @@ export default function StatsScreen() {
         />
       }
     >
-      <View style={styles.panel}>
+      <View style={[panel.base, styles.panel]}>
         <View style={styles.totals}>
           <Total amount={rows && total.spending} label="Spent" />
           <Total amount={rows && total.income} label="Earned" />
@@ -77,14 +79,7 @@ export default function StatsScreen() {
             : "Tap a day to see its transactions."}
         </Text>
       )}
-      <Segmented
-        onChange={setKind}
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
-        value={kind}
-      />
+      <Segmented onChange={setKind} options={[...KINDS]} value={kind} />
       <KindStats
         accounts={accounts}
         categories={categories}
@@ -197,13 +192,7 @@ function Section({ children, title }: { children: ReactNode; title: string }) {
 
 const styles = StyleSheet.create((theme) => ({
   hint: { textAlign: "center" },
-  panel: {
-    backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
-    borderRadius: theme.radiusTile,
-    gap: theme.spacing.medium,
-    padding: theme.spacing.medium,
-  },
+  panel: { gap: theme.spacing.medium },
   section: { gap: 12, marginTop: theme.spacing.small },
   total: { flex: 1 },
   totals: { flexDirection: "row", gap: theme.spacing.medium },

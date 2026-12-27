@@ -21,7 +21,7 @@ import { useBudgets } from "@/lib/use-budgets";
 import { useOffline } from "@/lib/use-offline";
 import { useToday } from "@/lib/use-today";
 import { budgetsText } from "@/shared/budgets";
-import { topLevel } from "@/shared/categories";
+import { KINDS, topLevel } from "@/shared/categories";
 import { formatPeso } from "@/shared/format";
 import { goalsText, openGoals } from "@/shared/goals";
 import type { By } from "@/shared/summary";
@@ -70,14 +70,7 @@ export default function HomeScreen() {
         </Animated.View>
         <HideButton />
       </View>
-      <Segmented
-        onChange={setKind}
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
-        value={kind}
-      />
+      <Segmented onChange={setKind} options={[...KINDS]} value={kind} />
       <View style={tileGrid.grid}>
         {topLevel(categories, kind).map((category) => {
           const amount =

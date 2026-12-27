@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { OfflineClient } from "./offline-client";
 
-/** Whether there's no connection. */
 export const useOffline = ({ isOffline, onStatus }: OfflineClient) =>
   useSyncExternalStore(onStatus, isOffline);
 

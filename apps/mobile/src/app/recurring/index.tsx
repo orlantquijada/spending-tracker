@@ -1,25 +1,23 @@
 import { useQuery } from "convex/react";
-import { router, Stack } from "expo-router";
-import { useState } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { CategoryBadge } from "@/components/category-tile";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { List, Row, RowText } from "@/components/ui/list";
+import { Folded, List, Row, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useToday } from "@/lib/use-today";
 import { formatChange } from "@/shared/format";
 import { itemText, splitItems } from "@/shared/recurring";
+import { panel } from "@/styles/panel";
 
 export default function RecurringScreen() {
   const items = useQuery(api.recurring.list);
   const categories = useQuery(api.categories.list) ?? [];
-  const [showEnded, setShowEnded] = useState(false);
   const { active, ended } = splitItems(items ?? []);
   const row = (item: Doc<"recurring">) => (
     <ItemRow
@@ -32,20 +30,17 @@ export default function RecurringScreen() {
     />
   );
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton
-              icon="add"
-              label="Add a recurring item"
-              onPress={() => router.push("/recurring/new")}
-            />
-          ),
-        }}
-      />
+    <Screen
+      actions={
+        <IconButton
+          icon="add"
+          label="Add a recurring item"
+          onPress={() => router.push("/recurring/new")}
+        />
+      }
+    >
       {items && active.length === 0 ? (
-        <View style={styles.empty}>
+        <View style={[panel.base, styles.empty]}>
           <Heading variant="dialogTitle">What repeats?</Heading>
           <Text tone="muted" variant="small">
             Add subscriptions and your salary. They're logged on their dates,
@@ -58,13 +53,7 @@ export default function RecurringScreen() {
       ) : null}
       {active.length > 0 ? <List>{active.map(row)}</List> : null}
       {ended.length > 0 ? (
-        <List>
-          <Row expanded={showEnded} onPress={() => setShowEnded(!showEnded)}>
-            <RowText title={`Ended (${ended.length})`} />
-            <Icon name={showEnded ? "expand_less" : "expand_more"} />
-          </Row>
-          {showEnded ? ended.map(row) : null}
-        </List>
+        <Folded title={`Ended (${ended.length})`}>{ended.map(row)}</Folded>
       ) : null}
     </Screen>
   );
@@ -97,10 +86,6 @@ function ItemRow({
 const styles = StyleSheet.create((theme) => ({
   empty: {
     alignItems: "flex-start",
-    backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
-    borderRadius: theme.radiusTile,
     gap: theme.spacing.medium,
-    padding: theme.spacing.medium,
   },
 }));

@@ -21,9 +21,7 @@ function Goals() {
   const goals = openGoals(accounts ?? []);
   return (
     <Page
-      actions={
-        <IconLink icon={Plus} label="Add goal" size="lg" to="/goals/new" />
-      }
+      actions={<IconLink icon={Plus} label="Add goal" to="/goals/new" />}
       title="Saving goals"
     >
       {goals.length > 0 ? (

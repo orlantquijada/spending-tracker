@@ -1,20 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { CategoryIcon } from "@/components/category-icon";
+import type { Category } from "@/components/category-tile";
 import { ColorPicker, option } from "@/components/color-picker";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/form";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { shadeOf } from "@/lib/category-color";
 import { ICONS, MAX_NAME } from "@/shared/categories";
-import { layout } from "@/styles/tokens.stylex";
-
-export interface CategoryLook {
-  color: number;
-  icon?: string;
-  name: string;
-}
+import { stack } from "@/styles/stack";
 
 /** Name, color, and icon, for a new or existing category. */
 export function CategoryForm({
@@ -22,30 +17,25 @@ export function CategoryForm({
   onSave,
   pending,
 }: {
-  initial: CategoryLook;
-  onSave: (look: CategoryLook) => void;
+  initial: Category;
+  onSave: (look: Category) => void;
   pending: boolean;
 }) {
   const [look, setLook] = useState(initial);
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave(look);
-      }}
-      {...stylex.props(styles.form)}
+    <Form
+      onSave={look.name.trim() ? () => onSave(look) : undefined}
+      pending={pending}
     >
-      <Field>
-        <FieldLabel>Name</FieldLabel>
+      <Field label="Name">
         <Input
-          autoComplete="off"
           enterKeyHint="done"
           maxLength={MAX_NAME}
           onValueChange={(name) => setLook({ ...look, name })}
           value={look.name}
         />
       </Field>
-      <div {...stylex.props(styles.group)}>
+      <div {...stylex.props(stack.small)}>
         <Text as="h2" variant="label">
           Color
         </Text>
@@ -54,7 +44,7 @@ export function CategoryForm({
           value={look.color}
         />
       </div>
-      <div {...stylex.props(styles.group)}>
+      <div {...stylex.props(stack.small)}>
         <Text as="h2" variant="label">
           Icon
         </Text>
@@ -70,7 +60,7 @@ export function CategoryForm({
                 type="button"
                 {...stylex.props(
                   option.option,
-                  styles.fill(shadeOf(selected ? "fill" : "tile", look.color)),
+                  option.fill(shadeOf(selected ? "fill" : "tile", look.color)),
                   selected && option.selected
                 )}
               >
@@ -80,29 +70,6 @@ export function CategoryForm({
           })}
         </div>
       </div>
-      <Button
-        disabled={!look.name.trim()}
-        fullWidth
-        loading={pending}
-        size="lg"
-        type="submit"
-      >
-        Save
-      </Button>
-    </form>
+    </Form>
   );
 }
-
-const styles = stylex.create({
-  fill: (backgroundColor: string) => ({ backgroundColor }),
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceLarge,
-  },
-  group: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-  },
-});

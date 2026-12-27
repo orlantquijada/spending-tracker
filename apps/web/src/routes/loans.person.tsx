@@ -4,13 +4,13 @@ import { Plus } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
 import { Page } from "@/components/page";
 import { IconLink } from "@/components/ui/icon-button";
-import { List, Row, RowText } from "@/components/ui/list";
+import { List, Row, RowEnd, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
 import { loanState, loansIn, loanTitle, peopleIn } from "@/shared/loans";
-import { colors, layout } from "@/styles/tokens.stylex";
+import { panel } from "@/styles/panel";
 
 export const Route = createFileRoute("/loans/person")({
   component: Person,
@@ -35,7 +35,6 @@ function Person() {
           icon={Plus}
           label="Add a loan"
           search={{ person: name }}
-          size="lg"
           to="/loans/new"
         />
       }
@@ -43,7 +42,7 @@ function Person() {
     >
       {person ? (
         <>
-          <section {...stylex.props(styles.panel)}>
+          <section {...stylex.props(panel.base)}>
             <Text tone="muted" variant="label">
               {person.settled ? "Settled" : person.way}
             </Text>
@@ -67,14 +66,14 @@ function Person() {
                     late={late}
                     title={loanTitle(loan, today)}
                   />
-                  <span {...stylex.props(styles.end)}>
+                  <RowEnd>
                     <Text numeric>{formatPeso(owed)}</Text>
                     {owed === 0 ? null : (
                       <Text tone="muted" variant="caption">
                         {loan.direction === "lent" ? "Owes you" : "You owe"}
                       </Text>
                     )}
-                  </span>
+                  </RowEnd>
                 </Row>
               );
             })}
@@ -84,20 +83,3 @@ function Person() {
     </Page>
   );
 }
-
-const styles = stylex.create({
-  end: {
-    alignItems: "flex-end",
-    display: "flex",
-    flexDirection: "column",
-    flexShrink: 0,
-  },
-  panel: {
-    backgroundColor: colors.card,
-    borderRadius: layout.radiusTile,
-    display: "flex",
-    flexDirection: "column",
-    gap: 4,
-    padding: layout.spaceMedium,
-  },
-});

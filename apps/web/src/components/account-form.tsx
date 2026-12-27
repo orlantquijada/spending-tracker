@@ -2,14 +2,15 @@ import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { AmountInput } from "@/components/amount-input";
 import { ColorPicker } from "@/components/color-picker";
-import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/form";
+import { Field, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import type { AccountDraft } from "@/shared/accounts";
 import { ACCOUNT_TYPES, EMPTY_ACCOUNT, readAccount } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
+import { stack } from "@/styles/stack";
 import { layout } from "@/styles/tokens.stylex";
 
 const HINTS = {
@@ -37,19 +38,12 @@ export function AccountForm({
   const account = readAccount(draft);
   const isCard = draft.type === "credit";
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        // The picker's sheet can sit inside another form.
-        event.stopPropagation();
-        if (account) {
-          onSave(account, draft.color);
-        }
-      }}
-      {...stylex.props(styles.form)}
+    <Form
+      onSave={account && (() => onSave(account, draft.color))}
+      pending={pending}
     >
       {initial ? null : (
-        <div {...stylex.props(styles.group)}>
+        <div {...stylex.props(stack.small)}>
           <Segmented
             label="Type"
             onChange={(type) => set({ type })}
@@ -61,20 +55,15 @@ export function AccountForm({
           </Field>
         </div>
       )}
-      <Field>
-        <FieldLabel>Name</FieldLabel>
+      <Field label="Name">
         <Input
-          autoComplete="off"
           maxLength={MAX_NAME}
           onValueChange={(name) => set({ name })}
           value={draft.name}
         />
       </Field>
       {initial ? null : (
-        <Field>
-          <FieldLabel>
-            {isCard ? "How much do you owe now?" : "Balance now"}
-          </FieldLabel>
+        <Field label={isCard ? "How much do you owe now?" : "Balance now"}>
           <AmountInput
             onValueChange={(balance) => set({ balance })}
             value={draft.balance}
@@ -83,18 +72,15 @@ export function AccountForm({
       )}
       {isCard ? (
         <>
-          <Field>
-            <FieldLabel>Credit limit</FieldLabel>
+          <Field label="Credit limit">
             <AmountInput
               onValueChange={(limit) => set({ limit })}
               value={draft.limit}
             />
           </Field>
           <div {...stylex.props(styles.days)}>
-            <Field>
-              <FieldLabel>Statement day</FieldLabel>
+            <Field label="Statement day">
               <Input
-                autoComplete="off"
                 inputMode="numeric"
                 maxLength={2}
                 onValueChange={(statementDay) => set({ statementDay })}
@@ -102,10 +88,8 @@ export function AccountForm({
                 value={draft.statementDay}
               />
             </Field>
-            <Field>
-              <FieldLabel>Due day</FieldLabel>
+            <Field label="Due day">
               <Input
-                autoComplete="off"
                 inputMode="numeric"
                 maxLength={2}
                 onValueChange={(dueDay) => set({ dueDay })}
@@ -117,7 +101,7 @@ export function AccountForm({
         </>
       ) : null}
       {initial ? (
-        <div {...stylex.props(styles.group)}>
+        <div {...stylex.props(stack.small)}>
           <Text as="h2" variant="label">
             Color
           </Text>
@@ -127,16 +111,7 @@ export function AccountForm({
           />
         </div>
       ) : null}
-      <Button
-        disabled={!account}
-        fullWidth
-        loading={pending}
-        size="lg"
-        type="submit"
-      >
-        Save
-      </Button>
-    </form>
+    </Form>
   );
 }
 
@@ -145,15 +120,5 @@ const styles = stylex.create({
     display: "grid",
     gap: layout.spaceMedium,
     gridTemplateColumns: "1fr 1fr",
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceLarge,
-  },
-  group: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
   },
 });

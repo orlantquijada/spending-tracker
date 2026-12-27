@@ -70,14 +70,12 @@ const styles = StyleSheet.create((theme) => ({
   cell: { width: "16.66%" },
   option: {
     alignItems: "center",
-    borderCurve: "continuous",
     borderRadius: 14,
     height: 48,
     justifyContent: "center",
   },
   ring: {
     borderColor: "transparent",
-    borderCurve: "continuous",
     borderRadius: 18,
     borderWidth: 2,
     padding: 2,

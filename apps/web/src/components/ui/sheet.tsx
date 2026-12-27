@@ -1,26 +1,19 @@
 import { Drawer } from "@base-ui/react/drawer";
 import * as stylex from "@stylexjs/stylex";
-import type { ComponentProps, ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { colors, fonts, layout, text } from "@/styles/tokens.stylex";
 
 interface SheetProps {
   children: ReactNode;
-  /** Where focus goes on close, when the opener is gone (e.g. a menu item). */
-  finalFocus?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  title: string;
 }
 
 /**
  * Mobile's bottom sheet: swipe down, tap outside, or press Escape to close.
- * Lay it out with SheetHeader, SheetBody, and SheetFooter.
  */
-export function Sheet({
-  finalFocus,
-  open,
-  onOpenChange,
-  children,
-}: SheetProps) {
+export function Sheet({ open, onOpenChange, title, children }: SheetProps) {
   return (
     <Drawer.Root onOpenChange={onOpenChange} open={open}>
       {/* Keeps a focused field above the software keyboard. */}
@@ -28,45 +21,21 @@ export function Sheet({
         <Drawer.Portal>
           <Drawer.Backdrop {...stylex.props(overlay.backdrop)} />
           <Drawer.Viewport {...stylex.props(overlay.viewport)}>
-            <Drawer.Popup
-              finalFocus={finalFocus}
-              {...stylex.props(overlay.popup, overlay.swipe)}
-            >
+            <Drawer.Popup {...stylex.props(overlay.popup, overlay.swipe)}>
               <div aria-hidden {...stylex.props(styles.handle)} />
-              {children}
+              <Drawer.Title {...stylex.props(overlay.title, styles.title)}>
+                {title}
+              </Drawer.Title>
+              {/* Scrolls on its own, so the title stays put. */}
+              <Drawer.Content {...stylex.props(styles.body)}>
+                {children}
+              </Drawer.Content>
             </Drawer.Popup>
           </Drawer.Viewport>
         </Drawer.Portal>
       </Drawer.VirtualKeyboardProvider>
     </Drawer.Root>
   );
-}
-
-export function SheetHeader(props: { children: ReactNode }) {
-  return <div {...props} {...stylex.props(styles.header)} />;
-}
-
-export function SheetTitle({
-  hidden = false,
-  ...props
-}: Omit<
-  ComponentProps<typeof Drawer.Title>,
-  "className" | "hidden" | "style"
-> & {
-  /** Names the sheet for screen readers only. */
-  hidden?: boolean;
-}) {
-  return (
-    <Drawer.Title
-      {...props}
-      {...stylex.props(overlay.title, hidden && styles.srOnly)}
-    />
-  );
-}
-
-/** Scrolls on its own, so the header and footer stay put. */
-export function SheetBody(props: { children: ReactNode }) {
-  return <Drawer.Content {...props} {...stylex.props(styles.body)} />;
 }
 
 // Base UI marks states with data attributes; StyleX reads them through :is().
@@ -113,7 +82,7 @@ export const overlay = stylex.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     boxShadow: "0 -8px 32px rgba(0, 0, 0, 0.12)",
-    color: colors.popoverForeground,
+    color: colors.foreground,
     display: "flex",
     flexDirection: "column",
     fontFamily: fonts.sans,
@@ -179,18 +148,5 @@ const styles = stylex.create({
     marginTop: layout.spaceSmall,
     width: 36,
   },
-  header: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-    padding: layout.spaceMedium,
-  },
-  srOnly: {
-    clipPath: "inset(50%)",
-    height: 1,
-    overflow: "hidden",
-    position: "absolute",
-    whiteSpace: "nowrap",
-    width: 1,
-  },
+  title: { padding: layout.spaceMedium },
 });

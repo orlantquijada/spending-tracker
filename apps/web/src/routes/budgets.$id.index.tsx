@@ -1,20 +1,17 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { ConfirmDelete } from "@/components/confirm-button";
 import { DaySection } from "@/components/day-section";
 import { Page, useGoBack } from "@/components/page";
-import { Dialog } from "@/components/ui/dialog";
 import { IconButton, IconLink } from "@/components/ui/icon-button";
 import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import { shadeOf } from "@/lib/category-color";
 import { toId } from "@/lib/to-id";
 import { useAccounts } from "@/lib/use-accounts";
-import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod } from "@/shared/budgets";
 import { dayAfter, dayBefore, isDate } from "@/shared/dates";
@@ -42,6 +39,8 @@ function BudgetPage() {
   const navigate = useNavigate();
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
+  const remove = useMutation(api.budgets.remove);
+  const goBack = useGoBack();
   const budget = useQuery(api.budgets.get, { day, id });
   if (!budget) {
     return (
@@ -64,12 +63,21 @@ function BudgetPage() {
     <Page
       actions={
         <>
-          <DeleteButton id={id} />
+          <ConfirmDelete
+            description="Its transactions stay."
+            look="icon"
+            name="this budget"
+            // Leaves first: the budget disappears before the delete finishes.
+            onConfirm={() => {
+              goBack();
+              return remove({ id });
+            }}
+            size="lg"
+          />
           <IconLink
             icon={Pencil}
             label="Edit budget"
             params={{ id }}
-            size="lg"
             to="/budgets/$id/edit"
           />
         </>
@@ -125,36 +133,6 @@ function BudgetPage() {
         </div>
       ) : null}
     </Page>
-  );
-}
-
-function DeleteButton({ id }: { id: Id<"budgets"> }) {
-  const goBack = useGoBack();
-  const remove = useMutation(api.budgets.remove);
-  const { run } = useSubmit();
-  const [asking, setAsking] = useState(false);
-  return (
-    <>
-      <IconButton
-        icon={Trash2}
-        label="Delete budget"
-        onClick={() => setAsking(true)}
-        size="lg"
-      />
-      <Dialog
-        actionLabel="Delete"
-        description="Its transactions stay."
-        destructive
-        // Leaves first: the budget disappears before the delete finishes.
-        onConfirm={async () => {
-          goBack();
-          await run(() => remove({ id }));
-        }}
-        onOpenChange={setAsking}
-        open={asking}
-        title="Delete this budget?"
-      />
-    </>
   );
 }
 

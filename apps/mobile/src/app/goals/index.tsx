@@ -1,4 +1,4 @@
-import { router, Stack } from "expo-router";
+import { router } from "expo-router";
 import { useUnistyles } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
 import { EmptyList } from "@/components/empty-list";
@@ -19,14 +19,7 @@ export default function GoalsScreen() {
   const accounts = useAccounts();
   const goals = openGoals(accounts ?? []);
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton icon="add" label="Add goal" onPress={add} />
-          ),
-        }}
-      />
+    <Screen actions={<IconButton icon="add" label="Add goal" onPress={add} />}>
       {goals.length > 0 ? (
         <List>
           {goals.map((goal) => {

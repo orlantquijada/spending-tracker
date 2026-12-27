@@ -50,7 +50,7 @@ export function DateField({
 const styles = stylex.create({
   field: {
     alignItems: "center",
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.muted,
     borderRadius: 999,
     display: "inline-flex",
     flexShrink: 0,
