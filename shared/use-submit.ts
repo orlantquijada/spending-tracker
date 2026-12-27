@@ -6,11 +6,11 @@ const newRequestId = () =>
 
 /** Runs a save, blocks repeat taps, and reports a failure. `run` is true once
  * it saved. `requestId` lets the server spot a retry of the same save.
- * `isOffline` is for a save that can't wait on the device: it would be lost if
+ * `isReady` is for a save that can't wait on the device: it would be lost if
  * the app closed. */
 export function useSubmit(
   onError: (message: string) => void,
-  isOffline?: () => boolean
+  isReady?: () => boolean
 ) {
   const [pending, setPending] = useState(false);
   const [requestId] = useState(newRequestId);
@@ -21,7 +21,7 @@ export function useSubmit(
     if (pending) {
       return false;
     }
-    if (isOffline?.()) {
+    if (isReady?.() === false) {
       onError("You're offline. Connect to the internet and try again.");
       return false;
     }

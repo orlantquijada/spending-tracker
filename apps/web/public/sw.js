@@ -13,9 +13,10 @@ async function save(page) {
   const cache = await caches.open(CACHE);
   const html = await page.clone().text();
   const files = Array.from(html.matchAll(ASSETS), ({ groups }) => groups.file);
-  await Promise.all(
-    files.map(async (file) => (await cache.match(file)) ?? cache.add(file))
-  );
+  if (!isPage(page) || files.length === 0) {
+    throw new Error("This isn't the app");
+  }
+  await Promise.all(files.map((file) => asset(file)));
   await cache.put("/", page);
   // Fonts stay, because the page doesn't name them.
   const old = (await cache.keys()).filter(({ url }) => {
@@ -33,10 +34,13 @@ async function keep(page) {
   }
 }
 
-const isPage = (response) =>
-  response.ok &&
-  !response.redirected &&
+/** Wifi that needs a login redirects to its own page. */
+const isOurs = (response) => response.ok && !response.redirected;
+
+const isHtml = (response) =>
   response.headers.get("Content-Type")?.startsWith("text/html");
+
+const isPage = (response) => isOurs(response) && isHtml(response);
 
 async function open(event) {
   const saved = await caches.match("/");
@@ -67,10 +71,11 @@ async function asset(request) {
   }
   const response = await fetch(request);
   // A missing file comes back as the page.
-  if (response.ok && !isPage(response)) {
-    const cache = await caches.open(CACHE);
-    await cache.put(request, response.clone());
+  if (!isOurs(response) || isHtml(response)) {
+    throw new Error("This file is missing");
   }
+  const cache = await caches.open(CACHE);
+  await cache.put(request, response.clone());
   return response;
 }
 

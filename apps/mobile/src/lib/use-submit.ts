@@ -4,4 +4,4 @@ import { convex } from "./convex";
 
 /** `worksOffline` is for what doesn't need the server right away. */
 export const useSubmit = ({ worksOffline = false } = {}) =>
-  useSharedSubmit(toastError, worksOffline ? undefined : convex.isOffline);
+  useSharedSubmit(toastError, worksOffline ? undefined : convex.isReady);

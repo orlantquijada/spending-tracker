@@ -14,6 +14,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { convex } from "@/lib/convex";
 import type { Account } from "@/lib/use-accounts";
 import { useWaiting } from "@/lib/use-offline";
+import { useSubmit } from "@/lib/use-submit";
 import type { Waiting } from "@/shared/outbox";
 import { refusedText, toRow } from "@/shared/outbox";
 
@@ -26,6 +27,7 @@ export function WaitingEntries({
   categories: Doc<"categories">[];
 }) {
   const waiting = useWaiting();
+  const { run } = useSubmit({ worksOffline: true });
   const [open, setOpen] = useState(false);
   // Kept after closing, so the text holds still while the sheet slides away.
   const [picked, setPicked] = useState<Waiting | null>(null);
@@ -77,7 +79,11 @@ export function WaitingEntries({
               onClick={() => {
                 setOpen(false);
                 if (picked) {
-                  convex.outbox.drop(picked.requestId);
+                  // Fails when the device is full.
+                  void run(
+                    async () => convex.outbox.drop(picked.requestId),
+                    "Couldn't delete it. Try again."
+                  );
                 }
               }}
               size="lg"
@@ -90,7 +96,7 @@ export function WaitingEntries({
               onClick={() => {
                 setOpen(false);
                 if (picked && refused !== undefined) {
-                  convex.retry(picked.requestId);
+                  void run(async () => convex.retry(picked.requestId));
                 }
               }}
               size="lg"

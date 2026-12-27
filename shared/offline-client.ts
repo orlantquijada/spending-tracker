@@ -10,7 +10,7 @@ import { ConvexError } from "convex/values";
 import { api } from "../convex/_generated/api";
 import { today } from "./dates";
 import type { NewEntry, Storage } from "./outbox";
-import { createOutbox } from "./outbox";
+import { createOutbox, Interrupted } from "./outbox";
 
 // Convex keeps nothing on the device, and gives up on signing in after a while
 // without internet. This client adds what offline entry needs: saved copies of
@@ -82,8 +82,18 @@ export class OfflineClient extends ConvexReactClient {
     super(url, { unsavedChangesWarning: false });
     this.#options = options;
     this.#copy = this.#readCopy();
-    this.outbox = createOutbox(options.storage, (save) =>
-      this.mutation(api.transactions.save, save)
+    this.outbox = createOutbox(
+      options.storage,
+      async ({ entry, requestId, userId }) => {
+        try {
+          await this.mutation(api.transactions.save, { entry, requestId });
+        } catch (error) {
+          // Convex can send it after this person signed out.
+          throw this.#stops && this.userId === userId
+            ? error
+            : new Interrupted();
+        }
+      }
     );
   }
 
@@ -99,7 +109,11 @@ export class OfflineClient extends ConvexReactClient {
   /** Forgets what this person's screens showed. Entries still wait. */
   readonly forget = () => {
     this.#copy = undefined;
-    this.#options.storage.set(COPY, "");
+    try {
+      this.#options.storage.set(COPY, "");
+    } catch {
+      // A full device must not stop someone from signing out.
+    }
   };
 
   readonly isOffline = () => {
@@ -110,6 +124,9 @@ export class OfflineClient extends ConvexReactClient {
     // One failure is normal when the app comes back into view.
     return !isWebSocketConnected && connectionRetries > 1;
   };
+
+  /** Whether the server can take something now. */
+  readonly isReady = () => this.#stops !== undefined && !this.isOffline();
 
   /** Calls back whenever `isOffline` may have changed. */
   readonly onStatus = (listener: () => void) => {
@@ -160,7 +177,7 @@ export class OfflineClient extends ConvexReactClient {
       throw new ConvexError("Sign in to save this.");
     }
     const item = { entry, requestId, userId };
-    const later = this.isOffline() || !this.#stops;
+    const later = !this.isReady();
     try {
       this.outbox.add(item);
     } catch (error) {
@@ -282,7 +299,7 @@ export class OfflineClient extends ConvexReactClient {
   /** Sends what's waiting, once there's a connection to send it on. Convex
    * would hold it in memory, and then nobody could delete it. */
   readonly #sync = () => {
-    if (this.#stops && this.userId && !this.isOffline()) {
+    if (this.userId && this.isReady()) {
       this.outbox.flush(this.userId);
     }
   };

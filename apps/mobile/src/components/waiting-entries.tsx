@@ -5,6 +5,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { convex } from "@/lib/convex";
 import type { Account } from "@/lib/use-accounts";
 import { useWaiting } from "@/lib/use-offline";
+import { useSubmit } from "@/lib/use-submit";
 import type { Waiting } from "@/shared/outbox";
 import { refusedText, toRow } from "@/shared/outbox";
 import { TransactionRow } from "./transaction-row";
@@ -22,38 +23,40 @@ export function WaitingEntries({
   categories: Doc<"categories">[];
 }) {
   const waiting = useWaiting();
+  const { run } = useSubmit({ worksOffline: true });
   const [open, setOpen] = useState(false);
   // Kept after closing, so the text holds still while the sheet slides away.
   const [picked, setPicked] = useState<Waiting | null>(null);
   const refused = picked?.refused;
-  if (waiting.length === 0 && !open) {
-    return null;
-  }
   return (
     <>
-      <ListGroup title="Waiting to save">
-        {waiting.map((item) => {
-          const row = toRow(item);
-          return (
-            <TransactionRow
-              account={accounts.find(({ _id }) => _id === row.accountId)?.name}
-              accounts={accounts}
-              aside={item.refused === undefined ? "Waiting" : "Not saved"}
-              categories={categories}
-              key={item.requestId}
-              onPress={
-                item.sending
-                  ? undefined
-                  : () => {
-                      setPicked(item);
-                      setOpen(true);
-                    }
-              }
-              row={row}
-            />
-          );
-        })}
-      </ListGroup>
+      {waiting.length > 0 ? (
+        <ListGroup title="Waiting to save">
+          {waiting.map((item) => {
+            const row = toRow(item);
+            return (
+              <TransactionRow
+                account={
+                  accounts.find(({ _id }) => _id === row.accountId)?.name
+                }
+                accounts={accounts}
+                aside={item.refused === undefined ? "Waiting" : "Not saved"}
+                categories={categories}
+                key={item.requestId}
+                onPress={
+                  item.sending
+                    ? undefined
+                    : () => {
+                        setPicked(item);
+                        setOpen(true);
+                      }
+                }
+                row={row}
+              />
+            );
+          })}
+        </ListGroup>
+      ) : null}
       <Sheet
         onOpenChange={setOpen}
         open={open}
@@ -71,7 +74,11 @@ export function WaitingEntries({
               onPress={() => {
                 setOpen(false);
                 if (picked) {
-                  convex.outbox.drop(picked.requestId);
+                  // Fails when the device is full.
+                  void run(
+                    async () => convex.outbox.drop(picked.requestId),
+                    "Couldn't delete it. Try again."
+                  );
                 }
               }}
               size="lg"
@@ -86,7 +93,7 @@ export function WaitingEntries({
               onPress={() => {
                 setOpen(false);
                 if (picked && refused !== undefined) {
-                  convex.retry(picked.requestId);
+                  void run(async () => convex.retry(picked.requestId));
                 }
               }}
               size="lg"

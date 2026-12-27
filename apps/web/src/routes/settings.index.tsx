@@ -29,6 +29,7 @@ function Settings() {
   const navigate = useNavigate();
   const { user } = useUser();
   const { signOut } = useClerk();
+  const { run: leave } = useSubmit();
   const { pending, run } = useSubmit();
   const waiting = useWaiting().length;
   const [leaving, setLeaving] = useState(false);
@@ -78,10 +79,12 @@ function Settings() {
       <Dialog
         actionLabel="Sign out"
         description={signOutText(waiting)}
-        onConfirm={async () => {
-          convex.forget();
-          await signOut();
-        }}
+        onConfirm={() =>
+          leave(async () => {
+            convex.forget();
+            await signOut();
+          }, "Couldn't sign out. Try again.")
+        }
         onOpenChange={setLeaving}
         open={leaving}
         title="Sign out?"
