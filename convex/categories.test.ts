@@ -1,25 +1,7 @@
 import { expect, test } from "bun:test";
-import { convexTest } from "convex-test";
 import { STARTERS } from "../shared/categories";
 import { api } from "./_generated/api";
-import type { MutationCtx } from "./_generated/server";
-import schema from "./schema";
-import { addBank, every } from "./testing.helpers";
-
-const modules = {
-  "./_generated/api.js": () => import("./_generated/api.js"),
-  "./categories.ts": () => import("./categories"),
-};
-
-const setup = () => {
-  const t = convexTest(schema, modules);
-  return {
-    run: <T>(step: (ctx: MutationCtx) => Promise<T>) =>
-      t.run((ctx) => step(ctx as MutationCtx)),
-    ana: t.withIdentity({ tokenIdentifier: "ana" }),
-    ben: t.withIdentity({ tokenIdentifier: "ben" }),
-  };
-};
+import { addBank, every, openApp } from "./testing.helpers";
 
 const food = {
   color: 1,
@@ -29,7 +11,7 @@ const food = {
 } as const;
 
 test("the starter list is added once, in order, for each person", async () => {
-  const { ana, ben } = setup();
+  const { me: ana, them: ben } = openApp();
   await ana.mutation(api.categories.ensureStarter, {});
   await ana.mutation(api.categories.ensureStarter, {});
   const saved = await ana.query(api.categories.list, {});
@@ -40,7 +22,7 @@ test("the starter list is added once, in order, for each person", async () => {
 });
 
 test("nobody can change or add to another person's category", async () => {
-  const { ana, ben } = setup();
+  const { me: ana, them: ben } = openApp();
   const id = await ana.mutation(api.categories.create, food);
   const steps = [
     ben.mutation(api.categories.update, { color: 2, id, name: "Mine" }),
@@ -57,7 +39,7 @@ test("nobody can change or add to another person's category", async () => {
 });
 
 test("a name is unique within its kind and parent, and adding an archived one restores it", async () => {
-  const { ana } = setup();
+  const { me: ana } = openApp();
   const id = await ana.mutation(api.categories.create, food);
   await expect(
     ana.mutation(api.categories.create, { ...food, name: " food " })
@@ -78,7 +60,7 @@ test("a name is unique within its kind and parent, and adding an archived one re
 });
 
 test("only a category that nothing uses can be deleted, with its sub-categories", async () => {
-  const { ana, run } = setup();
+  const { me: ana, run } = openApp();
   const id = await ana.mutation(api.categories.create, food);
   const addSub = (name: string) =>
     ana.mutation(api.categories.create, { ...food, name, parentId: id });
@@ -86,10 +68,10 @@ test("only a category that nothing uses can be deleted, with its sub-categories"
   const snacks = await addSub("Snacks");
   await ana.mutation(api.categories.create, { ...food, name: "Fun" });
   const link = {
-    accountId: await run((ctx) => addBank(ctx, "ana")),
+    accountId: await run((ctx) => addBank(ctx)),
     categoryId: id,
     subcategoryId: lunch,
-    userId: "ana",
+    userId: "me",
   };
   const remove = (category: typeof id) =>
     ana.mutation(api.categories.remove, { id: category });
@@ -124,7 +106,7 @@ test("only a category that nothing uses can be deleted, with its sub-categories"
       ...rule,
       amount: 100,
       categoryId: lunch,
-      userId: "ana",
+      userId: "me",
     })
   );
   await refuse("budget");

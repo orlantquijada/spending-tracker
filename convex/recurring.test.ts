@@ -170,6 +170,7 @@ test("a date paid early doesn't come up again when the bill moves back", async (
     nextDate: "2027-01-10",
   });
   await app.me.mutation(api.recurring.skip, { dueDate: "2027-01-10", id });
+  await expect(pay("2027-01-10")).rejects.toThrow("already paid");
   expect(await next()).toBe("2027-01-24");
 
   // Moving the bill again, then deleting its older payment, reopens nothing.

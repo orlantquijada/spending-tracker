@@ -7,8 +7,6 @@
   // A type a file exports and also uses itself is fine.
   "ignoreExportsUsedInFile": { "interface": true, "type": true },
   "workspaces": {
-    ".": {},
-    "apps/mobile": {},
     // Loading vite.config.ts needs addresses that a deploy sets later. The
     // browser loads sw.js by its address.
     "apps/web": { "entry": ["src/main.tsx", "public/sw.js"], "vite": false }

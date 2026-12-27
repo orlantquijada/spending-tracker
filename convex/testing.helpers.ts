@@ -3,16 +3,20 @@ import { sleep } from "bun";
 import { convexTest } from "convex-test";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
+import { findSaved } from "./ledger";
 import { postNext } from "./recurring";
 import schema from "./schema";
 
-// Setup the ledger's tests share. Convex skips files with two dots, so this
+// Setup the Convex tests share. Convex skips files with two dots, so this
 // never deploys.
 
 // convex-test finds functions by path; bun has no import.meta.glob.
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
   "./accounts.ts": () => import("./accounts"),
+  "./categories.ts": () => import("./categories"),
+  "./budgets.ts": () => import("./budgets"),
+  "./goals.ts": () => import("./goals"),
   "./loans.ts": () => import("./loans"),
   "./recurring.ts": () => import("./recurring"),
   "./todo.ts": () => import("./todo"),
@@ -40,37 +44,13 @@ export const history = (ctx: MutationCtx, id: Id<"accounts">) =>
 export const balanceOf = async (ctx: MutationCtx, id: Id<"accounts">) =>
   (await ctx.db.get("accounts", id))?.balance ?? Number.NaN;
 
-export const idOf = async (
-  ctx: MutationCtx,
-  requestId: string,
-  userId = ME
-) => {
-  const row = await ctx.db
-    .query("transactions")
-    .withIndex("by_user_request", (q) =>
-      q.eq("userId", userId).eq("requestId", requestId)
-    )
-    .first();
-  if (!row) {
-    throw new Error(`No ${requestId}`);
-  }
-  return row._id;
-};
-
-export type On = <T>(
-  date: string,
-  step: (ctx: MutationCtx) => Promise<T>
-) => Promise<T>;
+export const idOf = async (ctx: MutationCtx, requestId: string, userId = ME) =>
+  at(await findSaved(ctx, userId, requestId), 0)._id;
 
 /** An empty database. `on` runs a step as one transaction just after midnight
  * in Manila, while UTC is still a day behind. A step that throws saves nothing. */
-export function openLedger(): On {
-  const t = convexTest(schema, modules);
-  return (date, step) => {
-    setSystemTime(new Date(`${date}T00:30:00+08:00`));
-    return t.run((ctx) => step(ctx as MutationCtx));
-  };
-}
+export const openLedger = () => openApp().on;
+export type On = ReturnType<typeof openLedger>;
 
 /** An empty database with the app's functions and scheduled jobs. `me` owns the
  * helpers' records. */

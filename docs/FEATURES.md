@@ -13,7 +13,7 @@ The layout and flow follow [Spending Tracker by InnerGrow](https://apps.apple.co
 
 ## Tabs
 
-**Home, Accounts, To do, Transactions, Stats.** Settings, Budgets, and Saving open from Home. A tab appears when its feature ships.
+**Home, Accounts, To do, Transactions, Stats.** Settings, Budgets, and Saving open from Home.
 
 ## First version
 
@@ -75,8 +75,6 @@ Shows the month's spending, two ways:
 
 ## Later versions
 
-In build order.
-
 ### Recurring items and bills
 
 - Repeats daily, weekly, monthly, or on a custom interval.
@@ -99,7 +97,7 @@ Example: a ₱2,400 electric bill paid by card logs ₱2,400 of Utilities spendi
 | Budgets over or almost used up | Open the budget |
 | Saving goals falling behind | Add money |
 
-Items leave once handled. The tab icon shows how many are left. Each row above arrives with the feature it needs.
+Items leave once handled. The tab icon shows how many are left.
 
 ### Loans
 

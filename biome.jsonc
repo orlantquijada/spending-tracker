@@ -13,20 +13,12 @@
   ],
   // Biome pads Markdown tables, so one edited cell changes every row.
   "files": {
-    "includes": [
-      "!**/assets",
-      "!**/_generated",
-      "!**/*.gen.ts",
-      "!**/*.md",
-      "!.agents",
-      "!.claude"
-    ]
+    "includes": ["!**/*.md", "!.agents", "!.claude"]
   },
   // These break often in agents' hands, so only the files in the last override
   // may use them. To add one, change that list, not a biome-ignore comment.
   "linter": {
     "rules": {
-      // Catches window.setTimeout and React.useEffect.
       "nursery": {
         // These read types. A promise nobody waits for hides its errors.
         "noFloatingPromises": "error",
@@ -36,6 +28,7 @@
         "noConvexDuplicateIndexes": "error",
         "useAwaitThenable": "error",
         "useExhaustiveSwitchCases": "error",
+        // Catches window.setTimeout and React.useEffect.
         "noJsRestrictedProperties": {
           "level": "error",
           "options": {
@@ -119,18 +112,16 @@
   },
   "overrides": [
     {
-      // Unistyles and StyleX read as namespaces, and inline handlers are fine.
       "includes": ["apps/*/src/**"],
       "linter": {
         "rules": {
           // Our Label components aren't always form labels.
-          "a11y": { "noLabelWithoutControl": "off" },
-          "performance": { "noJsxPropsBind": "off", "noNamespaceImport": "off" }
+          "a11y": { "noLabelWithoutControl": "off" }
         }
       }
     },
     {
-      // TanStack Router names params with "$", as in transaction.$id.tsx.
+      // TanStack Router names params with "$", as in transactions.$id.tsx.
       "includes": ["apps/web/src/routes/**"],
       "linter": {
         "rules": { "style": { "useFilenamingConvention": "off" } }

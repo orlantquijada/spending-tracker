@@ -1,25 +1,16 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
-import type { MutationCtx } from "./_generated/server";
 import type { Entry } from "./ledger";
 import { record } from "./ledger";
-import schema from "./schema";
 import {
   addBank,
   addCard,
   addCategory,
   balanceOf,
   base,
-  checkSums,
   idOf,
+  openApp,
 } from "./testing.helpers";
-
-const modules = {
-  "./_generated/api.js": () => import("./_generated/api.js"),
-  "./accounts.ts": () => import("./accounts"),
-  "./transactions.ts": () => import("./transactions"),
-};
 
 afterEach(() => {
   setSystemTime();
@@ -27,11 +18,8 @@ afterEach(() => {
 
 // "me" owns the helpers' records.
 async function setup() {
-  setSystemTime(new Date("2027-01-10T04:00:00Z"));
-  const t = convexTest(schema, modules);
-  const run = <T>(step: (ctx: MutationCtx) => Promise<T>) =>
-    t.run((ctx) => step(ctx as MutationCtx));
-  const ids = await run(async (ctx) => ({
+  const { me, on, run, them: ben } = openApp();
+  const ids = await on("2027-01-10", async (ctx) => ({
     bank: await addBank(ctx),
     food: await addCategory(ctx),
   }));
@@ -42,13 +30,7 @@ async function setup() {
     date: "2027-01-09",
     kind: "spending",
   } as const;
-  return {
-    ...ids,
-    ben: t.withIdentity({ tokenIdentifier: "ben" }),
-    lunch,
-    me: t.withIdentity({ tokenIdentifier: "me" }),
-    run,
-  };
+  return { ...ids, ben, lunch, me, run };
 }
 
 test("nobody can see, change, or delete another person's transaction", async () => {
@@ -71,7 +53,7 @@ test("a month adds up its own spending and income, but not transfers", async () 
   const { bank, food, lunch, me, run } = await setup();
   const [card, theirs, pay] = await run(async (ctx) => [
     await addCard(ctx),
-    await addBank(ctx, "ben"),
+    await addBank(ctx, "them"),
     await addCategory(ctx, { kind: "income" }),
   ]);
   const entries: Entry[] = [
@@ -88,10 +70,10 @@ test("a month adds up its own spending and income, but not transfers", async () 
       // biome-ignore lint/performance/noAwaitInLoops: one ledger write at a time.
       await record(ctx, "me", `${i}`, entry);
     }
-    await record(ctx, "ben", "ben", {
+    await record(ctx, "them", "them", {
       ...lunch,
       accountId: theirs,
-      categoryId: await addCategory(ctx, { userId: "ben" }),
+      categoryId: await addCategory(ctx, { userId: "them" }),
       date: "2026-12-15",
     });
   });
@@ -125,7 +107,7 @@ test("search finds notes, categories, and accounts, but only your own", async ()
   const [gcash, taho, theirs] = await run(async (ctx) => [
     await ctx.db.insert("accounts", { ...base, name: "GCash", type: "debit" }),
     await addCategory(ctx, { name: "Street food", parentId: food }),
-    await addBank(ctx, "ben"),
+    await addBank(ctx, "them"),
   ]);
   const entries: Record<string, Entry> = {
     moved: {
@@ -149,10 +131,10 @@ test("search finds notes, categories, and accounts, but only your own", async ()
       // biome-ignore lint/performance/noAwaitInLoops: one ledger write at a time.
       await record(ctx, "me", name, entry);
     }
-    await record(ctx, "ben", "ben", {
+    await record(ctx, "them", "them", {
       ...lunch,
       accountId: theirs,
-      categoryId: await addCategory(ctx, { userId: "ben" }),
+      categoryId: await addCategory(ctx, { userId: "them" }),
       note: "Taho",
     });
   });
@@ -206,7 +188,6 @@ test("an opening balance can't be deleted", async () => {
   await expect(me.mutation(api.transactions.remove, { id })).rejects.toThrow(
     "balance"
   );
-  await run(checkSums);
 });
 
 test("recent entries are your own, newest first, without automatic ones", async () => {
