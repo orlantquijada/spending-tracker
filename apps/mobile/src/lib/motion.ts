@@ -23,3 +23,6 @@ export const PRESS = {
   scale: 0.96,
   spring: { damping: 30, mass: 1, stiffness: 300 },
 } as const;
+
+/** Spring for small things that settle, like digits rolling in. */
+export const SNAPPY = { damping: 30, mass: 1, stiffness: 400 } as const;

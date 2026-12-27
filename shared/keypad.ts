@@ -107,3 +107,22 @@ export function formatTyped(value: string) {
     .trimEnd();
   return OPERATORS.some((op) => value.includes(op)) ? text : `₱${text || "0"}`;
 }
+
+/** The typed math, one character at a time, for the rolling digits. A key says
+ * what the character is and how many come before it, not counting commas, so
+ * only the ones that change roll when "1,250" becomes "12,500". */
+export function typedGlyphs(value: string) {
+  let before = 0;
+  return [...formatTyped(value).replaceAll(" ", "")].map((char) => {
+    const glyph = {
+      char,
+      first: before === 0,
+      key: `${char}${before}`,
+      operator: isOperator(char),
+    };
+    if (char !== "₱" && char !== ",") {
+      before += 1;
+    }
+    return glyph;
+  });
+}
