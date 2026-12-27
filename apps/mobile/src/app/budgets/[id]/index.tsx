@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { DaySection } from "@/components/day-section";
 import { Screen } from "@/components/screen";
+import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
@@ -112,25 +113,28 @@ function DeleteButton({ id }: { id: Id<"budgets"> }) {
   const remove = useMutation(api.budgets.remove);
   const goBack = useGoBack();
   const { run } = useSubmit();
+  const [asking, setAsking] = useState(false);
   return (
-    <IconButton
-      icon="delete"
-      label="Delete budget"
-      onPress={() =>
-        Alert.alert("Delete this budget?", "Its transactions stay.", [
-          { style: "cancel", text: "Cancel" },
-          {
-            // Leaves first: the budget disappears before the delete finishes.
-            onPress: () => {
-              goBack();
-              run(() => remove({ id }));
-            },
-            style: "destructive",
-            text: "Delete",
-          },
-        ])
-      }
-    />
+    <>
+      <IconButton
+        icon="delete"
+        label="Delete budget"
+        onPress={() => setAsking(true)}
+      />
+      <Dialog
+        actionLabel="Delete"
+        description="Its transactions stay."
+        destructive
+        // Leaves first: the budget disappears before the delete finishes.
+        onConfirm={() => {
+          goBack();
+          run(() => remove({ id }));
+        }}
+        onOpenChange={setAsking}
+        open={asking}
+        title="Delete this budget?"
+      />
+    </>
   );
 }
 

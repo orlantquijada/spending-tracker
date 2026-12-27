@@ -9,11 +9,13 @@ import {
   reloadAsync,
   useUpdates,
 } from "expo-updates";
-import { ActivityIndicator, Alert } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { AccentPicker } from "@/components/accent-picker";
 import { Screen } from "@/components/screen";
 import { ThemePicker } from "@/components/theme-picker";
+import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
@@ -75,6 +77,7 @@ export default function SettingsScreen() {
   const convex = useConvex();
   const { theme } = useUnistyles();
   const { pending, run } = useSubmit();
+  const [leaving, setLeaving] = useState(false);
   return (
     <Screen>
       <List>
@@ -110,18 +113,7 @@ export default function SettingsScreen() {
       <AccentPicker />
       <List>
         <UpdateRow />
-        <Row
-          onPress={() =>
-            Alert.alert(
-              "Sign out?",
-              "Your data stays saved. Sign in again to see it.",
-              [
-                { style: "cancel", text: "Cancel" },
-                { onPress: () => signOut(), text: "Sign out" },
-              ]
-            )
-          }
-        >
+        <Row onPress={() => setLeaving(true)}>
           <Icon name="logout" />
           <RowText
             detail={user?.primaryEmailAddress?.emailAddress}
@@ -132,6 +124,14 @@ export default function SettingsScreen() {
       <Text tone="muted" variant="small">
         Amounts are in pesos, and days follow Manila time.
       </Text>
+      <Dialog
+        actionLabel="Sign out"
+        description="Your data stays saved. Sign in again to see it."
+        onConfirm={() => signOut()}
+        onOpenChange={setLeaving}
+        open={leaving}
+        title="Sign out?"
+      />
     </Screen>
   );
 }

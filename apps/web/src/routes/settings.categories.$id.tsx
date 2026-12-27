@@ -1,11 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { Archive, ArchiveRestore } from "lucide-react";
+import { ArchiveRestore } from "lucide-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { CategoryForm } from "@/components/category-form";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { ConfirmArchive, ConfirmDelete } from "@/components/confirm-button";
 import { Page, useGoBack } from "@/components/page";
 import { RenameInput } from "@/components/rename-input";
 import { Button } from "@/components/ui/button";
@@ -50,22 +50,13 @@ function EditCategory() {
             pending={pending}
           />
           <div {...stylex.props(styles.group)}>
-            <Button
-              fullWidth
-              onClick={async () => {
-                if (
-                  await run(() =>
-                    setArchived({ archived: true, id: category._id })
-                  )
-                ) {
-                  goBack();
-                }
-              }}
-              size="lg"
-              variant="outline"
-            >
-              Archive
-            </Button>
+            <ConfirmArchive
+              name={category.name}
+              onConfirm={() =>
+                setArchived({ archived: true, id: category._id })
+              }
+              onDone={goBack}
+            />
             <Text as="p" tone="muted" variant="small">
               Archiving hides it from entry. Old transactions keep it.
             </Text>
@@ -78,7 +69,7 @@ function EditCategory() {
                   : undefined
               }
               name={category.name}
-              onDelete={() => remove({ id: category._id })}
+              onConfirm={() => remove({ id: category._id })}
               onDone={goBack}
             />
             <Text as="p" tone="muted" variant="small">
@@ -134,17 +125,15 @@ function SubCategories({
                 )
               }
             />
-            <IconButton
-              icon={Archive}
-              label={`Archive ${sub.name}`}
-              onClick={() =>
-                run(() => setArchived({ archived: true, id: sub._id }))
-              }
+            <ConfirmArchive
+              look="icon"
+              name={sub.name}
+              onConfirm={() => setArchived({ archived: true, id: sub._id })}
             />
             <ConfirmDelete
-              icon
+              look="icon"
               name={sub.name}
-              onDelete={() => remove({ id: sub._id })}
+              onConfirm={() => remove({ id: sub._id })}
             />
           </PlainRow>
         ))}
@@ -161,9 +150,9 @@ function SubCategories({
               }
             />
             <ConfirmDelete
-              icon
+              look="icon"
               name={sub.name}
-              onDelete={() => remove({ id: sub._id })}
+              onConfirm={() => remove({ id: sub._id })}
             />
           </PlainRow>
         ))}

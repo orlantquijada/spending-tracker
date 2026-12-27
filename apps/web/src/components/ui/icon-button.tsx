@@ -163,14 +163,6 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     color: colors.foreground,
   },
-  outline: {
-    backgroundColor: {
-      ":hover": { default: null, [HOVER]: colors.muted },
-      default: colors.secondary,
-    },
-    borderColor: colors.input,
-    color: colors.foreground,
-  },
   secondary: {
     backgroundColor: {
       ":hover": {
@@ -180,6 +172,10 @@ const styles = stylex.create({
       default: colors.secondary,
     },
     color: colors.secondaryForeground,
+  },
+  soft: {
+    backgroundColor: "color-mix(in srgb, currentColor 12%, transparent)",
+    color: "inherit",
   },
 });
 

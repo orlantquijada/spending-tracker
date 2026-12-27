@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { useState } from "react";
 import { LoanForm } from "@/components/loan-form";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAccounts } from "@/lib/use-accounts";
@@ -48,29 +49,31 @@ function DeleteLoan({ id }: { id: Id<"accounts"> }) {
   );
   const remove = useMutation(api.transactions.remove);
   const { pending, run } = useSubmit();
-  const confirm = async () => {
-    if (start && (await run(() => remove({ id: start._id })))) {
-      router.dismissTo("/loans");
-    }
-  };
+  const [asking, setAsking] = useState(false);
   return (
-    <Button
-      fullWidth
-      loading={pending}
-      onPress={() =>
-        Alert.alert(
-          "Delete this loan?",
-          "The account goes back to what it was without it.",
-          [
-            { style: "cancel", text: "Cancel" },
-            { onPress: confirm, style: "destructive", text: "Delete" },
-          ]
-        )
-      }
-      size="lg"
-      variant="secondary"
-    >
-      Delete loan
-    </Button>
+    <>
+      <Button
+        fullWidth
+        loading={pending}
+        onPress={() => setAsking(true)}
+        size="lg"
+        variant="secondary"
+      >
+        Delete loan
+      </Button>
+      <Dialog
+        actionLabel="Delete"
+        description="The account goes back to what it was without it."
+        destructive
+        onConfirm={async () => {
+          if (start && (await run(() => remove({ id: start._id })))) {
+            router.dismissTo("/loans");
+          }
+        }}
+        onOpenChange={setAsking}
+        open={asking}
+        title="Delete this loan?"
+      />
+    </>
   );
 }

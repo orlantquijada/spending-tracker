@@ -42,4 +42,3 @@ Logs what repeats, such as a subscription, a salary, or a bill, on its dates.
 ## Gotchas
 
 - Dates before an account's last balance correction don't change today's balance. The correction takes the change instead.
-- On Android, the confirmation button is `STOP`.

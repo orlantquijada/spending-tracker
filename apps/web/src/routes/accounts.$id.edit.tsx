@@ -2,10 +2,9 @@ import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { AccountForm } from "@/components/account-form";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { ConfirmArchive, ConfirmDelete } from "@/components/confirm-button";
 import { GoalForm } from "@/components/goal-form";
 import { Page, useGoBack } from "@/components/page";
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
@@ -72,17 +71,12 @@ function EditAccount() {
       )}
       {account.archived ? null : (
         <div {...stylex.props(styles.group)}>
-          <Button
+          <ConfirmArchive
             disabled={account.balance !== 0}
-            fullWidth
-            onClick={() =>
-              save(() => setArchived({ archived: true, id: account._id }))
-            }
-            size="lg"
-            variant="outline"
-          >
-            Archive
-          </Button>
+            name={account.name}
+            onConfirm={() => setArchived({ archived: true, id: account._id })}
+            onDone={goBack}
+          />
           <Text as="p" tone="muted" variant="small">
             {account.balance === 0
               ? "Archiving hides it from entry. Old transactions keep it."
@@ -93,7 +87,7 @@ function EditAccount() {
       <div {...stylex.props(styles.group)}>
         <ConfirmDelete
           name={account.name}
-          onDelete={() => remove({ id: account._id })}
+          onConfirm={() => remove({ id: account._id })}
           onDone={() => {
             // Skips the deleted account's page, unless the person already left.
             if (router.state.location.pathname === `/accounts/${id}/edit`) {

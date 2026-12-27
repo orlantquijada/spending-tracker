@@ -34,7 +34,11 @@ export function CategoryTile({
       {...stylex.props(
         styles.tile,
         press.scale,
-        styles.tint(shadeOf("tile", color), shadeOf("ink", color))
+        // Sheets are lighter than the page, so tiles there are too.
+        styles.tint(
+          shadeOf(amount === undefined ? "card" : "tile", color),
+          shadeOf("ink", color)
+        )
       )}
     >
       <span
@@ -151,6 +155,7 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: 4,
     isolation: "isolate",
+    justifyContent: "center",
     minHeight: 72,
     outlineColor: colors.ring,
     outlineOffset: 2,

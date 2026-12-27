@@ -81,7 +81,7 @@ function AccountPage() {
                 onClick={() =>
                   run(() => setArchived({ archived: false, id: account._id }))
                 }
-                variant="outline"
+                variant="soft"
               >
                 Restore account
               </Button>
@@ -97,11 +97,11 @@ function AccountPage() {
                       to: "/transfer",
                     })
                   }
-                  variant="outline"
+                  variant="soft"
                 >
                   {account.type === "credit" ? "Pay card" : "Transfer"}
                 </Button>
-                <Button onClick={() => setUpdating(true)} variant="outline">
+                <Button onClick={() => setUpdating(true)} variant="soft">
                   Update balance
                 </Button>
               </>

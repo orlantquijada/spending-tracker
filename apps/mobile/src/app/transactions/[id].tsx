@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "convex/react";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { useState } from "react";
 import { EntryForm } from "@/components/entry-form";
 import { Screen } from "@/components/screen";
 import { TransferForm } from "@/components/transfer-form";
+import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
@@ -80,24 +81,27 @@ function DeleteButton({
   const remove = useMutation(api.transactions.remove);
   const goBack = useGoBack();
   const { run } = useSubmit();
+  const [asking, setAsking] = useState(false);
   return (
-    <IconButton
-      icon="delete"
-      label="Delete"
-      onPress={() =>
-        Alert.alert(`Delete this ${kind}?`, deleteText(kind, bill), [
-          { style: "cancel", text: "Cancel" },
-          {
-            // Leaves first: the entry disappears before the delete finishes.
-            onPress: () => {
-              goBack();
-              run(() => remove({ id }));
-            },
-            style: "destructive",
-            text: "Delete",
-          },
-        ])
-      }
-    />
+    <>
+      <IconButton
+        icon="delete"
+        label="Delete"
+        onPress={() => setAsking(true)}
+      />
+      <Dialog
+        actionLabel="Delete"
+        description={deleteText(kind, bill)}
+        destructive
+        // Leaves first: the entry disappears before the delete finishes.
+        onConfirm={() => {
+          goBack();
+          run(() => remove({ id }));
+        }}
+        onOpenChange={setAsking}
+        open={asking}
+        title={`Delete this ${kind}?`}
+      />
+    </>
   );
 }

@@ -62,7 +62,7 @@ export function Dialog({
             </div>
             <div {...stylex.props(styles.actions)}>
               <AlertDialog.Close
-                render={<Button fullWidth size="lg" variant="outline" />}
+                render={<Button fullWidth size="lg" variant="soft" />}
               >
                 Cancel
               </AlertDialog.Close>

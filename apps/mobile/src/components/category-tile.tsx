@@ -41,7 +41,13 @@ export function CategoryTile({
         onPress={onPress}
         style={[
           styles.tile,
-          { backgroundColor: shadeOf("tile", category.color) },
+          {
+            // Sheets are lighter than the page, so tiles there are too.
+            backgroundColor: shadeOf(
+              amount === undefined ? "card" : "tile",
+              category.color
+            ),
+          },
         ]}
       >
         <Animated.View
@@ -135,6 +141,7 @@ const styles = StyleSheet.create((theme) => ({
     borderCurve: "continuous",
     borderRadius: theme.radiusTile,
     gap: 4,
+    justifyContent: "center",
     minHeight: 72,
     overflow: "hidden",
     paddingHorizontal: 4,

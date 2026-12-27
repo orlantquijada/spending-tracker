@@ -3,7 +3,6 @@ import {
   Host,
   Button as NativeButton,
   Text as NativeText,
-  OutlinedButton,
 } from "@expo/ui/jetpack-compose";
 import {
   alpha,
@@ -19,6 +18,7 @@ export function Button({
   children,
   disabled = false,
   fullWidth = false,
+  ink,
   label,
   loading = false,
   onPress,
@@ -28,26 +28,29 @@ export function Button({
   children: string;
   disabled?: boolean;
   fullWidth?: boolean;
+  /** The text color of the card it's on, for a `soft` button. */
+  ink?: string;
   /** Read aloud instead of the text, when that isn't enough. */
   label?: string;
   loading?: boolean;
   onPress: () => void;
   size?: "default" | "lg";
-  variant?: "default" | "destructive" | "outline" | "secondary";
+  variant?: "default" | "destructive" | "secondary" | "soft";
 }) {
   const { theme } = useUnistyles();
   const { colors } = theme;
-  const Component = {
-    default: NativeButton,
-    destructive: NativeButton,
-    outline: OutlinedButton,
-    secondary: FilledTonalButton,
-  }[variant];
+  // Not Android's outlined button: its edge takes a color from the wallpaper.
+  const Component =
+    variant === "secondary" || variant === "soft"
+      ? FilledTonalButton
+      : NativeButton;
+  const softInk = ink ?? colors.foreground;
   const [background, foreground] = {
     default: [colors.accent, colors.accentForeground],
     destructive: [colors.destructive, colors.destructiveForeground],
-    outline: ["transparent", colors.foreground],
     secondary: [colors.secondary, colors.secondaryForeground],
+    // 12% of the text color, so it suits any card or sheet.
+    soft: [`${softInk}1f`, softInk],
   }[variant];
   const off = disabled && !loading;
   const content = off ? colors.mutedForeground : foreground;
@@ -62,8 +65,7 @@ export function Button({
           colors={{
             containerColor: background,
             contentColor: foreground,
-            disabledContainerColor:
-              off && variant !== "outline" ? colors.muted : background,
+            disabledContainerColor: off ? colors.muted : background,
             disabledContentColor: content,
           }}
           contentPadding={{

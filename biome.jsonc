@@ -83,6 +83,10 @@
                   "useLayoutEffect"
                 ],
                 "message": "Work it out while rendering, or do it in the event handler. To reset state, change the key. To follow something outside React, use useSyncExternalStore."
+              },
+              "react-native": {
+                "importNames": ["Alert"],
+                "message": "Ask in a sheet, with components/ui/dialog.tsx."
               }
             }
           }

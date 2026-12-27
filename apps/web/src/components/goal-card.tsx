@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
+import { ConfirmArchive } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
@@ -55,15 +56,23 @@ export function GoalCard({
             Add money
           </Button>
         )}
-        {balance === 0 ? (
+        {archived ? (
           <Button
             loading={pending}
-            onClick={() => run(() => setArchived({ archived: !archived, id }))}
+            onClick={() => run(() => setArchived({ archived: false, id }))}
             variant="secondary"
           >
-            {archived ? "Restore goal" : "Archive"}
+            Restore goal
           </Button>
-        ) : (
+        ) : null}
+        {archived || balance !== 0 ? null : (
+          <ConfirmArchive
+            look="small"
+            name={goal.name}
+            onConfirm={() => setArchived({ archived: true, id })}
+          />
+        )}
+        {balance === 0 ? null : (
           <Button
             onClick={() => navigate({ search: { from: id }, to: "/transfer" })}
             variant="secondary"
