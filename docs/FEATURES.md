@@ -132,6 +132,12 @@ Items leave once handled. The tab icon shows how many are left. Each row above a
 - Exports every transaction from Settings, with its category and account. Web downloads the file. Android opens the share sheet.
 - Adding up the amounts for one account gives its balance. So a transfer is two lines, one per account, and balance corrections are included.
 
+### Accent color
+
+- Settings offers six colors for main buttons, the open tab, this month's bar, and goal progress. It starts as green.
+- Income stays green whatever the choice, so it never looks like a warning.
+- Each device keeps its own choice, so it isn't in the database.
+
 ### App updates
 
 - Android Settings has **Check for updates**. It downloads a new version, then offers to restart into it. The web app doesn't need it, because it loads the newest version each time.

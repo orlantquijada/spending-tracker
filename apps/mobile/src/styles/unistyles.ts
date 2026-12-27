@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native-unistyles";
-import { themes } from "@/shared/tokens";
+import { savedThemes } from "@/lib/accent";
+import type { themes } from "@/shared/tokens";
 
 type AppThemes = typeof themes;
 
@@ -7,4 +8,7 @@ declare module "react-native-unistyles" {
   export interface UnistylesThemes extends AppThemes {}
 }
 
-StyleSheet.configure({ settings: { adaptiveThemes: true }, themes });
+StyleSheet.configure({
+  settings: { adaptiveThemes: true },
+  themes: savedThemes(),
+});

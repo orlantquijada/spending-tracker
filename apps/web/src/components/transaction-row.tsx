@@ -58,7 +58,7 @@ export function TransactionRow({
         wrap
       />
       <span {...stylex.props(styles.end)}>
-        <Text numeric tone={row.kind === "income" ? "accent" : "default"}>
+        <Text numeric tone={row.kind === "income" ? "income" : "default"}>
           {"recurring" in row && row.recurring ? (
             <Repeat
               aria-label="Recurring"

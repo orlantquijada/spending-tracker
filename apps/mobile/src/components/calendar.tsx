@@ -84,7 +84,7 @@ export function Calendar({
                   <Text
                     numberOfLines={1}
                     numeric
-                    tone="accent"
+                    tone="income"
                     variant="caption"
                   >
                     +{formatCompact(income)}

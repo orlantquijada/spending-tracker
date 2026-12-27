@@ -60,6 +60,7 @@ export const colors = stylex.defineVars({
   icon9: { default: "#008573", [DARK]: "#0bd8b6" },
   icon10: { default: "#7d5e54", [DARK]: "#d4b3a5" },
   icon11: { default: "#63635e", [DARK]: "#b5b3ad" },
+  income: { default: "#2a7e3b", [DARK]: "#71d083" },
   ink0: { default: "#64172b", [DARK]: "#fed2e1" },
   ink1: { default: "#582d1d", [DARK]: "#ffe0c2" },
   ink2: { default: "#4f3422", [DARK]: "#ffe7b3" },

@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useConvex } from "convex/react";
 import { ChevronRight, FileDown, LogOut, Repeat, Shapes } from "lucide-react";
 import { useState } from "react";
+import { AccentPicker } from "@/components/accent-picker";
 import { Page } from "@/components/page";
 import { Dialog } from "@/components/ui/dialog";
 import { List, Row, RowText } from "@/components/ui/list";
@@ -57,6 +58,7 @@ function Settings() {
           {pending ? <Spinner size={18} /> : null}
         </Row>
       </List>
+      <AccentPicker />
       <List>
         <Row onClick={() => setLeaving(true)}>
           <LogOut aria-hidden size={20} />
