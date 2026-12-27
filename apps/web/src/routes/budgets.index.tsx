@@ -30,14 +30,23 @@ function Budgets() {
     >
       {groupBudgets(budgets ?? []).map((group) => (
         <section key={group.key} {...stylex.props(styles.group)}>
-          <div {...stylex.props(styles.title)}>
+          <div>
             <Text as="h2" tone="muted" variant="label">
               {formatPeriod(group, today)}
             </Text>
             {group.budgets.length > 1 ? (
-              <Text numeric tone="muted" variant="small">
-                {budgetState(group).text} of {formatPeso(group.amount)}
-              </Text>
+              <div {...stylex.props(styles.total)}>
+                <Text
+                  numeric
+                  tone={budgetState(group).over ? "destructive" : "default"}
+                  variant="heading"
+                >
+                  {budgetState(group).text}
+                </Text>
+                <Text numeric tone="muted" variant="small">
+                  of {formatPeso(group.amount)}
+                </Text>
+              </div>
             ) : null}
           </div>
           <List>
@@ -87,9 +96,10 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: layout.spaceSmall,
   },
-  title: {
+  total: {
+    alignItems: "baseline",
     display: "flex",
+    flexWrap: "wrap",
     gap: layout.spaceSmall,
-    justifyContent: "space-between",
   },
 });

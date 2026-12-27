@@ -64,7 +64,7 @@ const styles = StyleSheet.create((theme) => ({
   focused: { borderColor: theme.colors.ring },
   input: {
     // Takes the surface it sits on: page, card or sheet.
-    backgroundColor: "transparent",
+    backgroundColor: theme.colors.card,
     borderColor: theme.colors.input,
     borderCurve: "continuous",
     borderRadius: 12,

@@ -12,7 +12,7 @@ import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
-import { loansIn, loansText, peopleIn } from "@/shared/loans";
+import { loansIn, loanTotals, peopleIn } from "@/shared/loans";
 
 const add = () => router.push("/loans/new");
 
@@ -53,7 +53,20 @@ export default function LoansScreen() {
           ),
         }}
       />
-      {loans.length > 0 ? <Text tone="muted">{loansText(loans)}</Text> : null}
+      {loans.length > 0 ? (
+        <View style={styles.totals}>
+          {loanTotals(loans).map(({ amount, label }) => (
+            <View key={label}>
+              <Text tone="muted" variant="label">
+                {label}
+              </Text>
+              <Text numeric variant="title">
+                {formatPeso(amount)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {open.length > 0 ? <List>{show(open)}</List> : null}
       {settled.length > 0 ? (
         <List>
@@ -88,4 +101,10 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.large,
   },
   end: { alignItems: "flex-end" },
+  totals: {
+    columnGap: theme.spacing.large,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: theme.spacing.small,
+  },
 }));

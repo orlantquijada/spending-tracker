@@ -31,14 +31,23 @@ export default function BudgetsScreen() {
       />
       {groupBudgets(budgets ?? []).map((group) => (
         <View key={group.key} style={styles.group}>
-          <View style={styles.title}>
+          <View>
             <Text tone="muted" variant="label">
               {formatPeriod(group, today)}
             </Text>
             {group.budgets.length > 1 ? (
-              <Text numeric tone="muted" variant="small">
-                {budgetState(group).text} of {formatPeso(group.amount)}
-              </Text>
+              <View style={styles.total}>
+                <Text
+                  numeric
+                  tone={budgetState(group).over ? "destructive" : "default"}
+                  variant="heading"
+                >
+                  {budgetState(group).text}
+                </Text>
+                <Text numeric tone="muted" variant="small">
+                  of {formatPeso(group.amount)}
+                </Text>
+              </View>
             ) : null}
           </View>
           <List>
@@ -83,9 +92,10 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.large,
   },
   group: { gap: theme.spacing.small },
-  title: {
+  total: {
+    alignItems: "baseline",
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: theme.spacing.small,
-    justifyContent: "space-between",
   },
 }));

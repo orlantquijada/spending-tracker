@@ -48,6 +48,7 @@ export function CategoryTile({
             {...stylex.props(
               styles.name,
               styles.amount,
+              formatWhole(amount).length > 7 && styles.long,
               amount === 0 && styles.none
             )}
           >
@@ -95,7 +96,14 @@ export const tileGrid = stylex.create({
 });
 
 const styles = stylex.create({
-  amount: { fontFamily: fonts.numeric, fontVariantNumeric: "tabular-nums" },
+  amount: {
+    fontFamily: fonts.numeric,
+    fontSize: text.labelSize,
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: 600,
+    // With the name's 16px, as tall as two captions and a gap.
+    lineHeight: "18px",
+  },
   badge: (size: number) => ({
     alignItems: "center",
     borderRadius: size * 0.3,
@@ -119,6 +127,8 @@ const styles = stylex.create({
     transitionTimingFunction: ease.out,
     zIndex: -1,
   }),
+  // From ₱100,000, or narrow phones cut it off.
+  long: { fontSize: text.captionSize },
   name: {
     fontSize: text.captionSize,
     fontWeight: 500,
@@ -128,7 +138,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  none: { color: colors.mutedForeground },
+  none: { color: colors.mutedForeground, fontWeight: 500 },
   tile: {
     alignItems: "center",
     borderRadius: layout.radiusTile,
@@ -156,7 +166,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     flexDirection: "column",
-    gap: 2,
     maxWidth: "100%",
   },
 });

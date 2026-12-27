@@ -81,6 +81,15 @@ function wayText(total: number) {
 }
 
 /** One line about all the loans. */
+/** What the open loans come to, each way. One way shows even at ₱0. */
+export function loanTotals(loans: Loan[]) {
+  const { have, owe } = netWorth(loans);
+  return [
+    { amount: have, label: "Owed to you" },
+    { amount: owe, label: "You owe" },
+  ].filter(({ amount }, i) => amount > 0 || (i === 0 && owe === 0));
+}
+
 export function loansText(loans: Loan[]) {
   if (loans.length === 0) {
     return "Money you lend or borrow";

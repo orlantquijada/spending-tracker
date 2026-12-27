@@ -7,7 +7,7 @@ import {
   property,
 } from "fast-check";
 import type { LoanDraft } from "./loans";
-import { readLoan, readLoanPay, toLoanDraft, toLog } from "./loans";
+import { loanTotals, readLoan, readLoanPay, toLoanDraft, toLog } from "./loans";
 
 const today = "2027-01-31";
 const form: LoanDraft<string> = {
@@ -28,6 +28,17 @@ test("a schedule splits the whole loan, from a month after it", () => {
     { amount: 3333, date: "2027-03-28" },
     { amount: 3334, date: "2027-04-28" },
   ]);
+});
+
+test("the totals name each way there's money, and never go blank", () => {
+  const totals = (...balances: number[]) =>
+    loanTotals(balances.map((balance) => ({ balance })) as never);
+  expect(totals(300, -200, 100)).toEqual([
+    { amount: 400, label: "Owed to you" },
+    { amount: 200, label: "You owe" },
+  ]);
+  expect(totals(-200)).toEqual([{ amount: 200, label: "You owe" }]);
+  expect(totals(0)).toEqual([{ amount: 0, label: "Owed to you" }]);
 });
 
 test("saving a loan's form again without changes keeps its schedule", () => {

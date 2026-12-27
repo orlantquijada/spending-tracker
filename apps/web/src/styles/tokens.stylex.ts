@@ -83,6 +83,7 @@ export const colors = stylex.defineVars({
   ring: { default: "#21201c", [DARK]: "#7c7b74" },
   secondary: { default: "#e9e8e6", [DARK]: "#2a2a28" },
   secondaryForeground: { default: "#21201c", [DARK]: "#eeeeec" },
+  segment: { default: "#ffffff", [DARK]: "#494844" },
   tile0: { default: "#feeaed", [DARK]: "#3a141e" },
   tile1: { default: "#ffefd6", [DARK]: "#331e0b" },
   tile2: { default: "#fff7c2", [DARK]: "#302008" },

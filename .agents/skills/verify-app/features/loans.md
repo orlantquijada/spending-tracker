@@ -5,6 +5,7 @@ Keeps track of money lent or borrowed: who it's with, what's still owed, and whe
 ## Sub-features
 
 - Add a loan, lent or borrowed, with no due date, one date, or even payments.
+- See what you're owed and what you owe, in total. Only the ways that have money show.
 - See everyone with a loan, and what all of theirs come to. Settled ones fold away.
 - See a loan's due dates, what's paid of each, and its payment log.
 - Record a payment, whole or partial, with or without interest.
