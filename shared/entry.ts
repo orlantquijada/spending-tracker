@@ -201,12 +201,13 @@ export function useEntry<A extends Account, C extends Category>({
     recent.filter((row) => usual.some(({ _id }) => _id === row.accountId)),
     draft
   );
-  const account =
-    accounts.find(({ _id }) => _id === draft.accountId) ??
-    usual.find(({ _id }) => _id === usualId) ??
-    usual.find(({ _id }) => _id === lastAccountId) ??
-    usual.at(0) ??
-    open.at(0);
+  // One the person chose is never swapped, even if it's deleted meanwhile.
+  const account = draft.accountId
+    ? accounts.find(({ _id }) => _id === draft.accountId)
+    : (usual.find(({ _id }) => _id === usualId) ??
+      usual.find(({ _id }) => _id === lastAccountId) ??
+      usual.at(0) ??
+      open.at(0));
   const { asked, counted } = useCounted(accounts, [account], initial, form);
   const subs = categories.filter(
     (sub) =>

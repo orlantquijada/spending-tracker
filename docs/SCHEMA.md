@@ -199,6 +199,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Any entry | Tapping Save right after midnight can keep yesterday's date | Edit the date |
 | Any entry | Amounts above about ₱80 trillion can be off by a centavo | Nothing |
 | Any screen | One left open past midnight shows yesterday's period until you leave the app and come back | Come back to it |
+| Any screen | Something deleted on another device while this one has it open or picked. A filter shows `Nothing matches`, a bill's `Pay` goes blank, and a new recurring item says `Not found` | Go back, or choose again |
 | Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
 | Goal | An Android build from before goals shows them under `Cash and debit`, and offers them for spending and income | Saving says to move the money out first. Update the app |
 | Goal | A create that's sent again after the goal was renamed adds a second one | Archive the extra one |
