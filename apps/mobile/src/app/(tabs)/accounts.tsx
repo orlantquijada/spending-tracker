@@ -7,14 +7,13 @@ import { TabScreen } from "@/components/tab-screen";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { List, Row, RowText } from "@/components/ui/list";
+import { List, ListGroup, Row, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { cardDue, netWorth } from "@/shared/accounts";
+import { cardDue, groupAccounts, netWorth } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
-import { openGoals } from "@/shared/goals";
 import { loansIn, loansText } from "@/shared/loans";
 
 const openAccount = (id: string) =>
@@ -77,17 +76,15 @@ export default function AccountsScreen() {
           </View>
         </View>
       ) : null}
-      <Group
-        accounts={open.filter(
-          ({ type }) => type === "cash" || type === "debit"
-        )}
-        title="Cash and debit"
-      />
-      <Group
-        accounts={open.filter(({ type }) => type === "credit")}
-        title="Credit cards"
-      />
-      <Group accounts={openGoals(open)} title="Saving goals" />
+      {groupAccounts(open.filter(({ type }) => type !== "loan")).map(
+        ({ accounts, title }) => (
+          <ListGroup key={title} title={title}>
+            {accounts.map((account) => (
+              <AccountRow account={account} key={account._id} />
+            ))}
+          </ListGroup>
+        )
+      )}
       {open.length > 0 ? (
         <List>
           <Row onPress={() => router.push("/loans")}>
@@ -120,22 +117,6 @@ export default function AccountsScreen() {
   );
 }
 
-function Group({ accounts, title }: { accounts: Account[]; title: string }) {
-  if (accounts.length === 0) {
-    return null;
-  }
-  return (
-    <View style={styles.group}>
-      <Text variant="label">{title}</Text>
-      <List>
-        {accounts.map((account) => (
-          <AccountRow account={account} key={account._id} />
-        ))}
-      </List>
-    </View>
-  );
-}
-
 function AccountRow({ account }: { account: Account }) {
   const { _id: id, balance, card, name, type } = account;
   const today = useToday();
@@ -162,7 +143,6 @@ function AccountRow({ account }: { account: Account }) {
 const styles = StyleSheet.create((theme) => ({
   empty: { alignItems: "flex-start", gap: theme.spacing.medium },
   end: { alignItems: "flex-end" },
-  group: { gap: theme.spacing.small },
   panel: {
     backgroundColor: theme.colors.card,
     borderCurve: "continuous",

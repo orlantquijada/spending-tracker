@@ -36,6 +36,7 @@ The layout and flow follow [Spending Tracker by InnerGrow](https://apps.apple.co
 ### Accounts
 
 - Types: cash, debit (banks and e-wallets), and credit.
+- Lists of accounts are grouped by kind: cash and debit, credit cards, saving goals, then loans.
 - Any form that asks for an account can add one without leaving. The form keeps what you typed, and picks the new account.
 - On the day you type a balance, the entry and transfer forms ask if it already includes what you're logging. If you added the account from that form, the answer starts as yes. Earlier days always count as included.
 - Every account has a balance and a history showing the balance after each entry.

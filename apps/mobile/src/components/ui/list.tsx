@@ -19,6 +19,22 @@ export function List({ children }: { children: ReactNode }) {
   );
 }
 
+/** A list under a heading. */
+export function ListGroup({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  return (
+    <View style={styles.group}>
+      <Text variant="label">{title}</Text>
+      <List>{children}</List>
+    </View>
+  );
+}
+
 /** A row that does something when tapped. */
 export function Row({
   children,
@@ -83,6 +99,7 @@ export function RowText({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  group: { gap: theme.spacing.small },
   line: { backgroundColor: theme.colors.border, height: 1 },
   list: {
     backgroundColor: theme.colors.card,
