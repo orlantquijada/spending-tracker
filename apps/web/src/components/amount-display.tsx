@@ -71,7 +71,7 @@ export function AmountDisplay({
                 move === "out" && (first ? styles.firstOut : styles.out)
               )}
             >
-              <span {...stylex.props(styles.char)}>{char}</span>
+              {char}
             </span>
           ))}
         </span>
@@ -88,10 +88,10 @@ export function AmountDisplay({
 const REDUCED_MOTION = "@media (prefers-reduced-motion: reduce)";
 
 // Digits rise in from below. Deleted ones drop back down, except the first,
-// which leaves upward as the next one replaces it. The column opens and closes
-// with them, so the others slide over to make room.
+// which leaves upward as the next one replaces it. Their width opens and closes
+// too, so the others slide over to make room.
 const below = {
-  gridTemplateColumns: "0fr",
+  maxWidth: 0,
   opacity: 0,
   transform: "translateY(0.7em)",
 };
@@ -99,7 +99,7 @@ const rollIn = stylex.keyframes({ from: below });
 const rollOut = stylex.keyframes({ to: below });
 const rollUp = stylex.keyframes({
   to: {
-    gridTemplateColumns: "0fr",
+    maxWidth: 0,
     opacity: 0,
     transform: "translateY(-0.7em)",
   },
@@ -117,15 +117,14 @@ const styles = stylex.create({
     justifyContent: "center",
     minHeight: 104,
   },
-  char: { minWidth: 0 },
   firstOut: { animationName: rollUp },
   glyph: {
     // 0ms still ends, which is what removes a deleted digit.
     animationDuration: { default: "250ms", [REDUCED_MOTION]: "0ms" },
     animationFillMode: "both",
     animationTimingFunction: ease.out,
-    display: "inline-grid",
-    gridTemplateColumns: "1fr",
+    // The width of a digit, which nothing on the keypad is wider than.
+    maxWidth: "1ch",
   },
   in: { animationName: rollIn },
   muted: { color: colors.mutedForeground },
