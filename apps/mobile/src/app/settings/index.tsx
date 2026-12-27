@@ -3,6 +3,12 @@ import { useConvex } from "convex/react";
 import { File, Paths } from "expo-file-system";
 import { router } from "expo-router";
 import { shareAsync } from "expo-sharing";
+import {
+  checkForUpdateAsync,
+  fetchUpdateAsync,
+  reloadAsync,
+  useUpdates,
+} from "expo-updates";
 import { ActivityIndicator, Alert } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { Screen } from "@/components/screen";
@@ -17,6 +23,48 @@ async function share({ name, text }: { name: string; text: string }) {
   file.create({ overwrite: true });
   file.write(text);
   await shareAsync(file.uri, { mimeType: "text/csv" });
+}
+
+async function downloadUpdate() {
+  const { isAvailable, isRollBackToEmbedded } = await checkForUpdateAsync();
+  if (isAvailable || isRollBackToEmbedded) {
+    await fetchUpdateAsync();
+  }
+}
+
+/** Android only: the web app is up to date each time it loads. */
+function UpdateRow() {
+  const { theme } = useUnistyles();
+  const { pending, run } = useSubmit();
+  const {
+    checkError,
+    isUpdateAvailable,
+    isUpdatePending,
+    lastCheckForUpdateTimeSinceRestart: checked,
+  } = useUpdates();
+  const latest = checked && !checkError && !isUpdateAvailable;
+  return (
+    <Row
+      onPress={() =>
+        isUpdatePending
+          ? run(reloadAsync, "Couldn't restart. Close the app and open it.")
+          : run(downloadUpdate, "Couldn't check for updates. Try again.")
+      }
+    >
+      <Icon name={isUpdatePending ? "restart_alt" : "system_update"} />
+      {isUpdatePending ? (
+        <RowText detail="A new version is ready" title="Restart to update" />
+      ) : (
+        <RowText
+          detail={latest ? "You have the latest version" : undefined}
+          title="Check for updates"
+        />
+      )}
+      {pending ? (
+        <ActivityIndicator color={theme.colors.mutedForeground} />
+      ) : null}
+    </Row>
+  );
 }
 
 export default function SettingsScreen() {
@@ -57,6 +105,7 @@ export default function SettingsScreen() {
         </Row>
       </List>
       <List>
+        <UpdateRow />
         <Row
           onPress={() =>
             Alert.alert(
