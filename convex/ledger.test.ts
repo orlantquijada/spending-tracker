@@ -417,3 +417,30 @@ ledgerTest("entries reject details that don't belong together", (on) =>
     expect(await record(ctx, ME, "r", good)).toBe(true);
   })
 );
+
+ledgerTest(
+  "an entry the typed balance already includes doesn't change it",
+  async (on) => {
+    await on("2027-01-10", async (ctx) => {
+      const accountId = await addBank(ctx);
+      const lunch = {
+        accountId,
+        amount: 18_500,
+        categoryId: await addCategory(ctx),
+        date: "2027-01-10",
+        kind: "spending",
+      } as const;
+      await adjust(ctx, ME, "open", accountId, 250_000);
+      await adjust(ctx, ME, "again", accountId, 240_000);
+      await record(ctx, ME, "lunch", { ...lunch, counted: [accountId] });
+      await record(ctx, ME, "dinner", { ...lunch, amount: 10_000 });
+      expect(await balanceOf(ctx, accountId)).toBe(230_000);
+      const amounts = (await history(ctx, accountId)).map((row) => row.amount);
+      expect(amounts).toEqual([250_000, -18_500, 8500, -10_000]);
+      // Fixing a typo later doesn't change what was counted.
+      const id = await idOf(ctx, "lunch");
+      await edit(ctx, ME, id, { ...lunch, amount: 20_000 });
+      expect(await balanceOf(ctx, accountId)).toBe(230_000);
+    });
+  }
+);

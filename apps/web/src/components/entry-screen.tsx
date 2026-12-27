@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { AmountDisplay } from "@/components/amount-display";
+import { Counted } from "@/components/counted";
 import { DateField } from "@/components/date-field";
 import { Keypad } from "@/components/keypad";
 import { useGoBack } from "@/components/page";
@@ -16,7 +17,7 @@ export function EntryScreen({
   account,
   actions,
   children,
-  form: { amount, date, draft, set },
+  form: { amount, asked, date, draft, set },
   onSave,
   saving,
   title,
@@ -27,6 +28,7 @@ export function EntryScreen({
   children: ReactNode;
   form: {
     amount: number | undefined;
+    asked: ComponentProps<typeof Counted>["asked"];
     date: string;
     draft: BaseDraft;
     set: (patch: Partial<BaseDraft>) => void;
@@ -47,6 +49,7 @@ export function EntryScreen({
       <AmountDisplay amount={amount} value={draft.amount} />
       {children}
       {account}
+      <Counted asked={asked} />
       <div {...stylex.props(styles.fields)}>
         <input
           aria-label="Note"

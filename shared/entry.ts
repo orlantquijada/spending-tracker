@@ -1,18 +1,15 @@
 import { useState } from "react";
 import { isEveryday } from "./accounts";
 import { subsOf } from "./categories";
-import { toTyped } from "./format";
+import { formatPeso, toTyped } from "./format";
 import { evaluate } from "./keypad";
 
 // The entry form's state, the same on both apps.
 
 export const MAX_NOTE = 200;
 
-interface Account {
-  _id: string;
+interface Account extends Counted {
   archived: boolean;
-  name: string;
-  type: string;
 }
 
 interface Category {
@@ -84,6 +81,8 @@ export function shownAccounts<A extends { _id: string; name: string }>(
 export interface BaseDraft {
   /** The typed math, such as "4+7". */
   amount: string;
+  /** Each account's answer to `useCounted`, once someone gives one. */
+  counted?: Record<string, boolean>;
   /** Missing means today, even when the form stays open past midnight. */
   date?: string;
   note: string;
@@ -104,6 +103,52 @@ export function useDraft<D extends BaseDraft>(initial: D, today: string) {
     draft,
     set: (patch: Partial<D>) =>
       setDraft((current) => ({ ...current, ...patch })),
+  };
+}
+
+interface Counted {
+  _id: string;
+  balance: number;
+  correctedOn?: string;
+  name: string;
+  type: string;
+}
+
+/** Asks if a balance typed the same day already includes a new entry, because
+ * the app can't tell. Older entries always count as included. */
+export function useCounted<A extends Counted>(
+  accounts: A[],
+  chosen: (A | undefined)[],
+  initial: BaseDraft,
+  {
+    date,
+    draft,
+    set,
+  }: Pick<ReturnType<typeof useDraft>, "date" | "draft" | "set">
+) {
+  const [before] = useState(accounts);
+  const asked = chosen.flatMap((account) => {
+    if (!account || initial.date || account.correctedOn !== date) {
+      return [];
+    }
+    const { _id: id, balance, name, type } = account;
+    return [
+      {
+        // Someone who adds an account to log a purchase has usually paid.
+        checked: draft.counted?.[id] ?? !before.some(({ _id }) => _id === id),
+        id: id as A["_id"],
+        label:
+          type === "credit"
+            ? `${formatPeso(0 - balance)} owed on ${name} already includes this`
+            : `${formatPeso(balance)} in ${name} already includes this`,
+        onChange: (checked: boolean) =>
+          set({ counted: { ...draft.counted, [id]: checked } }),
+      },
+    ];
+  });
+  return {
+    asked,
+    counted: asked.filter(({ checked }) => checked).map(({ id }) => id),
   };
 }
 
@@ -162,9 +207,11 @@ export function useEntry<A extends Account, C extends Category>({
     usual.find(({ _id }) => _id === lastAccountId) ??
     usual.at(0) ??
     open.at(0);
+  const { asked, counted } = useCounted(accounts, [account], initial, form);
   return {
     ...form,
     account,
+    asked,
     category,
     /** What to save, or undefined while something is missing. */
     entry:
@@ -173,6 +220,7 @@ export function useEntry<A extends Account, C extends Category>({
             accountId: account._id as A["_id"],
             amount,
             categoryId: category._id as C["_id"],
+            counted,
             date,
             kind: category.kind,
             note: draft.note,

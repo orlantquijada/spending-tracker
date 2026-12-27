@@ -7,6 +7,7 @@ Logs what someone spent or earned, and fixes it later.
 - Type an amount, or math such as `125+47.5`.
 - Pick a sub-category, account, and date, and add a note.
 - Change the category without starting over.
+- Say if a balance typed that day already includes the entry.
 - Edit or delete a saved entry.
 
 ## How to get to it
@@ -18,6 +19,7 @@ Logs what someone spent or earned, and fixes it later.
 
 - **Log spending.** On Home, choose `Food`. Press `1`, `2`, `5`, `Plus`, `4`, `7`, `Decimal point`, `5`. It shows `= ₱172.50`. Choose `Snacks`, tap `GCash` in the account row, type a `Note`, then `Save`. Home comes back. GCash's history starts with `Food: Snacks`, −₱172.50, and its balance is ₱172.50 lower.
 - **Change the account.** The row shows up to three accounts. `More accounts` opens the full list, and the account you pick there joins the row.
+- **Already included.** Add an account with ₱2,500 from the form. `₱2,500 in GCash already includes this` shows, ticked. `Save` leaves GCash at ₱2,500. Log another entry the same day: the box starts empty, and `Save` lowers the balance unless you tick it. The box is gone for other dates and when you edit an entry. A transfer shows one box for each account whose balance was typed that day.
 - **Usual account.** Log `Lunch` with one account and `Delivery` with another. Next time, choosing each one switches the account, until you pick an account yourself.
 - **Log income.** Choose `Income` on Home, then a tile. The amount shows with a plus sign in the history.
 - **Edit.** Choose the entry in the history, press `Minus`, `2`, `2`, `Decimal point`, `5`, then `Save`. The entry shows −₱150, and the balance moves by the difference.

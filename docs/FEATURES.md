@@ -37,6 +37,7 @@ The layout and flow follow [Spending Tracker by InnerGrow](https://apps.apple.co
 
 - Types: cash, debit (banks and e-wallets), and credit.
 - Any form that asks for an account can add one without leaving. The form keeps what you typed, and picks the new account.
+- On the day you type a balance, the entry and transfer forms ask if it already includes what you're logging. If you added the account from that form, the answer starts as yes. Earlier days always count as included.
 - Every account has a balance and a history showing the balance after each entry.
 - Correcting a balance logs the old amount, new amount, and a note.
 - Net worth sits at the top.

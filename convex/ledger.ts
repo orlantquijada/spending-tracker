@@ -18,6 +18,8 @@ type Row =
 interface Shared {
   /** Whole centavos, always positive. The kind decides the direction. */
   amount: number;
+  /** Accounts whose balance, corrected that day, already includes this. */
+  counted?: Id<"accounts">[];
   date: string;
   note?: string;
 }
@@ -56,6 +58,10 @@ export async function record(
       requestId,
       userId,
     })
+  );
+  await inOrder(
+    rows.filter(({ accountId }) => entry.counted?.includes(accountId)),
+    (row) => recount(ctx, row)
   );
   await checkLoans(ctx, rows);
   return true;
@@ -320,6 +326,28 @@ async function shift(
     await ctx.db.patch("accounts", accountId, {
       balance: account.balance + delta,
     });
+  }
+}
+
+// Undoes what a new row did to its account's balance, by moving that day's last
+// correction after it. Then later edits to the row don't change the balance
+// either.
+async function recount(
+  ctx: MutationCtx,
+  { accountId, amount, date }: Pick<Row, "accountId" | "amount" | "date">
+) {
+  const correction = await ctx.db
+    .query("transactions")
+    .withIndex("by_account_kind_date", (q) =>
+      q.eq("accountId", accountId).eq("kind", "adjustment").eq("date", date)
+    )
+    .order("desc")
+    .first();
+  if (correction) {
+    const { _creationTime, _id, ...fields } = correction;
+    await ctx.db.delete("transactions", _id);
+    await shift(ctx, correction, -correction.amount);
+    await insert(ctx, { ...fields, amount: correction.amount - amount });
   }
 }
 
