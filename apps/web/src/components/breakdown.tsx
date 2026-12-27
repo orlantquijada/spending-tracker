@@ -12,6 +12,7 @@ import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 import type { By, Group } from "@/shared/summary";
 import { formatShare } from "@/shared/summary";
+import { ease } from "@/styles/motion.stylex";
 import { colors } from "@/styles/tokens.stylex";
 
 /** Where the money went, largest first. Each row opens to show the other way. */
@@ -85,7 +86,11 @@ export function Breakdown({
             <ChevronDown
               aria-hidden
               size={18}
-              {...stylex.props(styles.chevron, expanded && styles.flipped)}
+              {...stylex.props(
+                styles.chevron,
+                styles.turns,
+                expanded && styles.flipped
+              )}
             />
           </Row>,
           ...(expanded
@@ -96,6 +101,7 @@ export function Breakdown({
                 );
                 return (
                   <Row
+                    fadeIn
                     key={`${id} ${part.id}`}
                     onClick={() =>
                       onOpen(
@@ -141,4 +147,12 @@ const styles = stylex.create({
     minWidth: 0,
   },
   share: { minWidth: 32, textAlign: "end" },
+  turns: {
+    transitionDuration: {
+      "@media (prefers-reduced-motion: reduce)": "0ms",
+      default: "200ms",
+    },
+    transitionProperty: "transform",
+    transitionTimingFunction: ease.out,
+  },
 });

@@ -1,5 +1,6 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
+import { press } from "@/styles/press";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 import { Spinner } from "./spinner";
 
@@ -38,6 +39,7 @@ export function Button({
       {...props}
       {...stylex.props(
         styles.base,
+        press.scale,
         styles[variant],
         sizes[size],
         fullWidth && styles.fullWidth,
@@ -77,9 +79,6 @@ const styles = stylex.create({
     outlineWidth: 2,
     // Also rendered as a link.
     textDecorationLine: "none",
-    transform: { ":active": "scale(0.97)", default: "none" },
-    transitionDuration: "150ms",
-    transitionProperty: "background-color, color, transform",
     userSelect: "none",
     whiteSpace: "nowrap",
   },

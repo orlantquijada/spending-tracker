@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useCategoryColor } from "@/lib/category-color";
+import { useMove } from "@/lib/motion";
 import type { Account } from "@/lib/use-accounts";
 import { formatPeso } from "@/shared/format";
 import type { By, Group } from "@/shared/summary";
@@ -13,6 +15,8 @@ import { Icon } from "./ui/icon";
 import { List, Row, RowText } from "./ui/list";
 import { Progress } from "./ui/progress";
 import { Text } from "./ui/text";
+
+const FADE = FadeIn.duration(150);
 
 /** Where the money went, largest first. Each row opens to show the other way. */
 export function Breakdown({
@@ -34,6 +38,7 @@ export function Breakdown({
 }) {
   const { theme } = useUnistyles();
   const colorOf = useCategoryColor();
+  const move = useMove(200);
   const [open, setOpen] = useState<string>();
   const total = groups.reduce((sum, { amount }) => sum + amount, 0);
   const full = shares ? total : (groups.at(0)?.amount ?? 0);
@@ -87,7 +92,14 @@ export function Breakdown({
                 ) : null}
               </View>
             </View>
-            <Icon name={expanded ? "expand_less" : "expand_more"} size={20} />
+            <Animated.View
+              style={[
+                move,
+                { transform: [{ rotate: expanded ? "180deg" : "0deg" }] },
+              ]}
+            >
+              <Icon name="expand_more" size={20} />
+            </Animated.View>
           </Row>,
           ...(expanded
             ? parts.map((part) => {
@@ -96,23 +108,24 @@ export function Breakdown({
                   by === "account" ? "category" : "account"
                 );
                 return (
-                  <Row
-                    key={`${id} ${part.id}`}
-                    onPress={() =>
-                      onOpen(
-                        by === "account"
-                          ? { account: id, category: part.id }
-                          : { account: part.id, category: id }
-                      )
-                    }
-                  >
-                    <View style={styles.inset}>{other.badge(28)}</View>
-                    <RowText title={other.name} />
-                    <Text numeric tone="muted">
-                      {formatPeso(part.amount)}
-                    </Text>
-                    <Icon name="chevron_right" size={20} />
-                  </Row>
+                  <Animated.View entering={FADE} key={`${id} ${part.id}`}>
+                    <Row
+                      onPress={() =>
+                        onOpen(
+                          by === "account"
+                            ? { account: id, category: part.id }
+                            : { account: part.id, category: id }
+                        )
+                      }
+                    >
+                      <View style={styles.inset}>{other.badge(28)}</View>
+                      <RowText title={other.name} />
+                      <Text numeric tone="muted">
+                        {formatPeso(part.amount)}
+                      </Text>
+                      <Icon name="chevron_right" size={20} />
+                    </Row>
+                  </Animated.View>
                 );
               })
             : []),

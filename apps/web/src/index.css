@@ -50,6 +50,12 @@ textarea {
   color: inherit;
 }
 
+/* Quick repeat taps would otherwise zoom the page on iOS. */
+a,
+button {
+  touch-action: manipulation;
+}
+
 h1,
 h2,
 h3,

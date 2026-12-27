@@ -2,6 +2,7 @@ import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import Animated from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
 import { Breakdown } from "@/components/breakdown";
@@ -23,6 +24,7 @@ import { formatPeso } from "@/shared/format";
 import { goalsText, openGoals } from "@/shared/goals";
 import type { By } from "@/shared/summary";
 import { groupSums } from "@/shared/summary";
+import { useLatest } from "@/shared/use-latest";
 
 export default function HomeScreen() {
   const thisMonth = useToday().slice(0, 7);
@@ -34,7 +36,9 @@ export default function HomeScreen() {
 
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
-  const summary = useQuery(api.transactions.summary, { month });
+  const loaded = useQuery(api.transactions.summary, { month });
+  // The last month's numbers stay, dimmed, until the picked month's load.
+  const summary = useLatest(loaded);
   const sums = summary?.filter((sum) => sum.kind === kind);
   const byCategory = groupSums(sums ?? [], "category");
   const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
@@ -56,14 +60,14 @@ export default function HomeScreen() {
         />
       }
     >
-      <View>
+      <Animated.View style={[styles.total, !loaded && styles.stale]}>
         <Text tone="muted" variant="label">
           {spending ? "Spent" : "Earned"}
         </Text>
         <Text numeric variant="title">
           {sums ? formatPeso(total) : ""}
         </Text>
-      </View>
+      </Animated.View>
       <Segmented
         onChange={setKind}
         options={[
@@ -92,7 +96,7 @@ export default function HomeScreen() {
           );
         })}
       </View>
-      {sums && sums.length === 0 ? (
+      {loaded && sums?.length === 0 ? (
         <Text style={styles.empty} tone="muted" variant="small">
           {spending
             ? "Nothing spent this month. Tap a category to log something."
@@ -162,4 +166,6 @@ function Planning() {
 const styles = StyleSheet.create((theme) => ({
   breakdown: { gap: 12, marginTop: theme.spacing.small },
   empty: { paddingVertical: theme.spacing.small, textAlign: "center" },
+  stale: { opacity: 0.4 },
+  total: { transitionDuration: 150, transitionProperty: "opacity" },
 }));

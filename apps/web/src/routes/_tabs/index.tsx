@@ -21,6 +21,7 @@ import { formatPeso } from "@/shared/format";
 import { goalsText, openGoals } from "@/shared/goals";
 import type { By } from "@/shared/summary";
 import { groupSums } from "@/shared/summary";
+import { useLatest } from "@/shared/use-latest";
 import { layout } from "@/styles/tokens.stylex";
 
 interface Search {
@@ -50,7 +51,9 @@ function Home() {
 
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
-  const summary = useQuery(api.transactions.summary, { month });
+  const loaded = useQuery(api.transactions.summary, { month });
+  // The last month's numbers stay, dimmed, until the picked month's load.
+  const summary = useLatest(loaded);
   const sums = summary?.filter((sum) => sum.kind === kind);
   const byCategory = groupSums(sums ?? [], "category");
   const total = byCategory.reduce((sum, { amount }) => sum + amount, 0);
@@ -67,7 +70,7 @@ function Home() {
         />
         <IconLink icon={Settings} label="Settings" size="lg" to="/settings" />
       </header>
-      <section {...stylex.props(styles.total)}>
+      <section {...stylex.props(styles.total, !loaded && styles.stale)}>
         <Text as="h2" tone="muted" variant="label">
           {spending ? "Spent" : "Earned"}
         </Text>
@@ -103,7 +106,7 @@ function Home() {
           );
         })}
       </div>
-      {sums && sums.length === 0 ? (
+      {loaded && sums?.length === 0 ? (
         <div {...stylex.props(styles.empty)}>
           <Text as="p" tone="muted" variant="small">
             {spending
@@ -193,5 +196,12 @@ const styles = stylex.create({
     display: "flex",
     justifyContent: "space-between",
   },
-  total: { display: "flex", flexDirection: "column", overflowWrap: "anywhere" },
+  stale: { opacity: 0.4 },
+  total: {
+    display: "flex",
+    flexDirection: "column",
+    overflowWrap: "anywhere",
+    transitionDuration: "150ms",
+    transitionProperty: "opacity",
+  },
 });
