@@ -128,6 +128,16 @@ export class OfflineClient extends ConvexReactClient {
   /** Whether the server can take something now. */
   readonly isReady = () => this.#stops !== undefined && !this.isOffline();
 
+  /** Starts a new connection, for when the device's network changed. Convex can
+   * take a minute to notice that the old one is dead, and 24 seconds to try
+   * again. Its methods for this are private, so tests check they're still there. */
+  readonly reconnect = () => {
+    const client: object = this;
+    const { webSocketManager } = Reflect.get(client, "sync");
+    webSocketManager.closeAndReconnect("NetworkChanged");
+    webSocketManager.tryReconnectImmediately();
+  };
+
   /** Calls back whenever `isOffline` may have changed. */
   readonly onStatus = (listener: () => void) => {
     const stops = [
