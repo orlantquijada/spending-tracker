@@ -28,4 +28,5 @@ Opens the less common screens, and signs out.
 
 - Settings itself shows no accent, so go back to a tab to see the change.
 - A new person's export has only the heading line.
+- With a [waiting entry](offline.md), `Sign out?` says it can't save until you sign in again.
 - Signing out does nothing here, because Clerk is replaced. Test it on the live site.

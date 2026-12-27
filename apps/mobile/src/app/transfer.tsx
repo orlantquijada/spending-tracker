@@ -1,8 +1,7 @@
-import { useMutation } from "convex/react";
 import { useLocalSearchParams } from "expo-router";
 import { TransferForm } from "@/components/transfer-form";
-import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { convex } from "@/lib/convex";
 import { useAccounts } from "@/lib/use-accounts";
 import { firstTyped } from "@/shared/transfer";
 
@@ -13,7 +12,6 @@ export default function NewTransferScreen() {
     to?: Id<"accounts">;
   }>();
   const accounts = useAccounts();
-  const save = useMutation(api.transactions.save);
   return accounts ? (
     <TransferForm
       accounts={accounts}
@@ -26,7 +24,8 @@ export default function NewTransferScreen() {
         note: "",
         to,
       }}
-      onSave={(entry, requestId) => save({ entry, requestId })}
+      onSave={convex.saveEntry}
+      worksOffline
     />
   ) : null;
 }

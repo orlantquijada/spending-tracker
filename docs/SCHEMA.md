@@ -81,7 +81,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 ### Saving once
 
-9. ✓ The client makes a UUID `requestId` for each save. Saving it again changes nothing.
+9. ✓ The client makes a UUID `requestId` for each save. Saving it again changes nothing. That is what lets a waiting entry be sent more than once (`shared/outbox.ts`).
 10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`.
 11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two. Restoring a goal checks its name again.
 12. ✓ Paying, skipping, or posting a recurring item moves its `nextDate` in the same mutation, and only if `nextDate` is still the date being handled. A retry, a late job, or a second phone finds it already moved.
@@ -203,7 +203,10 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
 | Goal | An Android build from before goals shows them under `Cash and debit`, and offers them for spending and income | Saving says to move the money out first. Update the app |
 | Goal | A create that's sent again after the goal was renamed adds a second one | Archive the extra one |
-| Any form | Saving with no connection, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
+| Any form except a new entry | Saving just as the connection drops, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
+| Waiting entry | If another device corrects the balance that same day, before the entry syncs, the entry counts on top of the correction | Correct the balance again |
+| Waiting entry | It exists only on its device. Removing the app or clearing its data loses it | Go online before removing the app |
+| Offline start | The first start after an app update, or in a new month, has no saved numbers for the new version or month | Go online once |
 | Recurring item | Deleting an automatic installment payment, or an older bill payment, doesn't add it back to `unbilled` | Add it again by hand |
 | Loan | An Android build from before loans shows them under `Cash and debit`. Editing the first transfer there leaves the loan's own note as it was | Update the app |
 | Loan | A schedule of two payments, four weeks apart from Feb 1, reads as monthly when it's edited. Its dates stay the same unless the number of payments changes | Check the dates before saving |

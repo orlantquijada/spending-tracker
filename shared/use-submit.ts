@@ -5,8 +5,13 @@ const newRequestId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /** Runs a save, blocks repeat taps, and reports a failure. `run` is true once
- * it saved. `requestId` lets the server spot a retry of the same save. */
-export function useSubmit(onError: (message: string) => void) {
+ * it saved. `requestId` lets the server spot a retry of the same save.
+ * `isOffline` is for a save that can't wait on the device: it would be lost if
+ * the app closed. */
+export function useSubmit(
+  onError: (message: string) => void,
+  isOffline?: () => boolean
+) {
   const [pending, setPending] = useState(false);
   const [requestId] = useState(newRequestId);
   const run = async (
@@ -14,6 +19,10 @@ export function useSubmit(onError: (message: string) => void) {
     failed = "Couldn't save. Try again."
   ) => {
     if (pending) {
+      return false;
+    }
+    if (isOffline?.()) {
+      onError("You're offline. Connect to the internet and try again.");
       return false;
     }
     setPending(true);

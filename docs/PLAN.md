@@ -34,6 +34,11 @@ Two agents can work side by side, one on each list. Each list goes in order.
 - [x] Budgets
 - [x] Saving goals
 
+**Offline**
+
+- [x] New spending, income, and transfers on Android
+- [ ] The same on web
+
 ## Accounts and keys
 
 | Service | What it does | Where |

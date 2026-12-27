@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ConfigEnv, UserConfig } from "vite";
 import base from "../../../apps/web/vite.config.ts";
-import { ROOT, token } from "./session.ts";
+import { env as convexUrl, ROOT, testUser, token } from "./session.ts";
 
 const frame = (value: string) => {
   const split = value.indexOf(":");
@@ -14,7 +14,11 @@ export default (env: ConfigEnv) => {
   const config = (base as (env: ConfigEnv) => UserConfig)(env);
   config.root = path.join(ROOT, "apps/web");
   config.cacheDir = path.join(ROOT, ".verify/vite");
-  config.define = { "process.env.EXPO_PUBLIC_VERIFY_TOKEN_URL": '"/__token"' };
+  config.define = {
+    "process.env.EXPO_PUBLIC_VERIFY_CONVEX_URL": JSON.stringify(convexUrl("apps/web/.env.local", "VITE_CONVEX_URL")),
+    "process.env.EXPO_PUBLIC_VERIFY_TOKEN_URL": '"/__token"',
+    "process.env.EXPO_PUBLIC_VERIFY_USER": JSON.stringify(testUser()),
+  };
   config.resolve = {
     ...config.resolve,
     alias: { "@clerk/react": path.join(import.meta.dirname, "clerk-stub.js") },

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
+import { OfflineNotice } from "./offline-notice";
 
 /** A scrolling tab: its title and actions, then its content. */
 export function TabScreen({
@@ -26,6 +27,7 @@ export function TabScreen({
           {title}
           <View style={styles.actions}>{actions}</View>
         </View>
+        <OfflineNotice />
         {children}
       </ScrollView>
     </View>

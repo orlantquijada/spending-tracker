@@ -202,7 +202,9 @@ async function android(serial?: string) {
       "/status",
       {
         EXPO_OVERRIDE_METRO_CONFIG: path.join(import.meta.dirname, "metro.config.js"),
+        EXPO_PUBLIC_VERIFY_CONVEX_URL: env("apps/mobile/.env.local", "EXPO_PUBLIC_CONVEX_URL"),
         EXPO_PUBLIC_VERIFY_TOKEN_URL: `${address(state.web)}/__token`,
+        EXPO_PUBLIC_VERIFY_USER: state.user,
       }
     );
     state.metro = metro;

@@ -1,4 +1,4 @@
-import { ClerkProvider, useAuth } from "@clerk/expo";
+import { ClerkProvider } from "@clerk/expo";
 import { resourceCache } from "@clerk/expo/resource-cache";
 import { tokenCache } from "@clerk/expo/token-cache";
 import {
@@ -11,7 +11,6 @@ import {
   Nunito_500Medium,
   Nunito_600SemiBold,
 } from "@expo-google-fonts/nunito";
-import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { hideAsync, preventAutoHideAsync } from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -19,11 +18,9 @@ import type { PropsWithChildren } from "react";
 import { StyleSheet, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { env } from "@/env";
+import { convex, useSession } from "@/lib/convex";
 import { Toaster } from "./ui/toast";
 
-const convex = new ConvexReactClient(env.EXPO_PUBLIC_CONVEX_URL, {
-  unsavedChangesWarning: false,
-});
 const ignore = () => {
   /* The splash may already be hidden during a reload. */
 };
@@ -47,7 +44,7 @@ export function Providers({ children }: PropsWithChildren) {
       publishableKey={env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY}
       tokenCache={tokenCache}
     >
-      <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+      <ConvexProviderWithClerk client={convex} useAuth={useSession}>
         <KeyboardProvider>
           <StatusBar style="auto" />
           <View onLayout={() => hideAsync().catch(ignore)} style={styles.app}>
