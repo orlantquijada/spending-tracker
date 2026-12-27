@@ -1,5 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import { File, Paths } from "expo-file-system";
+import { addNetworkStateListener } from "expo-network";
 import { updateId } from "expo-updates";
 import { env } from "@/env";
 import { OfflineClient } from "@/shared/offline-client";
@@ -36,6 +37,16 @@ const storage: Storage = {
 export const convex = new OfflineClient(env.EXPO_PUBLIC_CONVEX_URL, {
   storage,
   version: updateId ?? "none",
+});
+
+// It also fires when only the signal strength changed.
+let network = "";
+addNetworkStateListener(({ isInternetReachable, type }) => {
+  const next = `${type} ${isInternetReachable}`;
+  if (next !== network) {
+    network = next;
+    convex.reconnect();
+  }
 });
 
 /** Clerk's sign-in, for Convex. */
