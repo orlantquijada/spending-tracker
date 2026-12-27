@@ -25,11 +25,15 @@ export interface Waiting extends Kept {
   sending: boolean;
 }
 
+/** Sending stopped for a reason that isn't about the entry. */
+export class Interrupted extends Error {}
+
 const NAME = "outbox";
 
 function parse(text: string | null): Kept[] {
   try {
-    return text ? JSON.parse(text) : [];
+    const items = JSON.parse(text || "[]");
+    return Array.isArray(items) ? items : [];
   } catch {
     // One bad file must not stop the app from opening.
     return [];
@@ -38,7 +42,7 @@ function parse(text: string | null): Kept[] {
 
 export function createOutbox(
   storage: Storage,
-  send: (save: Save) => Promise<unknown>
+  send: (item: Kept) => Promise<unknown>
 ) {
   const listeners = new Set<() => void>();
   const sending = new Set<string>();
@@ -61,22 +65,27 @@ export function createOutbox(
     read().filter((item) => item.requestId !== requestId);
 
   /** Sends one. Resolves with the server's reason if it said no. */
-  const post = async ({ entry, requestId }: Kept) => {
+  const post = async (item: Kept) => {
+    const { requestId } = item;
+    let saved = false;
     let refused: string | undefined;
     sending.add(requestId);
     show();
     try {
-      await send({ entry, requestId });
+      await send(item);
+      saved = true;
     } catch (error) {
-      refused = errorMessage(error, "Something went wrong. Try again.");
+      if (!(error instanceof Interrupted)) {
+        refused = errorMessage(error, "Something went wrong. Try again.");
+      }
     }
     sending.delete(requestId);
     try {
       write(
-        refused === undefined
+        saved
           ? without(requestId)
-          : read().map((item) =>
-              item.requestId === requestId ? { ...item, refused } : item
+          : read().map((other) =>
+              other.requestId === requestId ? { ...other, refused } : other
             )
       );
     } catch {
@@ -88,7 +97,12 @@ export function createOutbox(
 
   return {
     add: (item: Kept) => write([...without(item.requestId), item]),
-    drop: (requestId: string) => write(without(requestId)),
+    drop: (requestId: string) => {
+      // Too late once it's on its way: it would save anyway.
+      if (!sending.has(requestId)) {
+        write(without(requestId));
+      }
+    },
     /** Sends everything of this person's that isn't refused or on its way. */
     flush: (userId: string) => {
       for (const item of read()) {
@@ -104,6 +118,8 @@ export function createOutbox(
     },
     list: () => shown,
     post,
+    /** Shows what another tab changed. */
+    refresh: show,
     /** Lets a refused one be sent again. */
     reopen: (requestId: string) =>
       write(

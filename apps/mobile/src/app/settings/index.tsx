@@ -78,6 +78,7 @@ export default function SettingsScreen() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const { theme } = useUnistyles();
+  const { run: leave } = useSubmit();
   const { pending, run } = useSubmit();
   const waiting = useWaiting().length;
   const [leaving, setLeaving] = useState(false);
@@ -130,10 +131,12 @@ export default function SettingsScreen() {
       <Dialog
         actionLabel="Sign out"
         description={signOutText(waiting)}
-        onConfirm={async () => {
-          convex.forget();
-          await signOut();
-        }}
+        onConfirm={() =>
+          leave(async () => {
+            convex.forget();
+            await signOut();
+          }, "Couldn't sign out. Try again.")
+        }
         onOpenChange={setLeaving}
         open={leaving}
         title="Sign out?"

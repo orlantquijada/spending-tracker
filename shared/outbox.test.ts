@@ -3,7 +3,7 @@ import { sleep } from "bun";
 import { ConvexError } from "convex/values";
 import type { Id } from "../convex/_generated/dataModel";
 import type { NewEntry, Storage } from "./outbox";
-import { createOutbox } from "./outbox";
+import { createOutbox, Interrupted } from "./outbox";
 
 const entry = (amount: number): NewEntry => ({
   accountId: "cash" as Id<"accounts">,
@@ -81,12 +81,37 @@ test("a refused entry stays with its reason, and waits for someone to retry", as
   expect(ids(box)).toEqual([]);
 });
 
-test("a damaged file doesn't stop the app or the next entry", () => {
-  const { files, open } = phone();
-  files.set("outbox", '[{"entry":');
-  const box = open();
+test.each(['[{"entry":', "{}"])(
+  "a damaged file doesn't stop the app or the next entry: %s",
+  (text) => {
+    const { files, open } = phone();
+    files.set("outbox", text);
+    const box = open();
+    box.add(item("a"));
+    expect(ids(open())).toEqual(["a"]);
+  }
+);
+
+test("an entry stopped by signing out is sent again, not refused", async () => {
+  const { storage } = phone();
+  const problems = [new Interrupted()];
+  const box = createOutbox(storage, async () => {
+    await Promise.resolve();
+    const problem = problems.pop();
+    if (problem) {
+      throw problem;
+    }
+  });
   box.add(item("a"));
-  expect(ids(open())).toEqual(["a"]);
+  box.flush("me");
+  // It may still save, so deleting it now would be a lie.
+  box.drop("a");
+  await settle();
+  expect(ids(box)).toEqual(["a"]);
+
+  box.flush("me");
+  await settle();
+  expect(ids(box)).toEqual([]);
 });
 
 test("an entry can still be sent or deleted when the device is full", async () => {

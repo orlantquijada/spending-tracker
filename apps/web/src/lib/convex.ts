@@ -23,15 +23,14 @@ export const convex = new OfflineClient(env.VITE_CONVEX_URL, {
   version: import.meta.url,
 });
 
-/** Clerk's sign-in, for Convex and the auth guard. Clerk downloads itself each
- * time, so until it has, a saved copy means this person was signed in. */
+// Tabs share one queue.
+window.addEventListener("storage", convex.outbox.refresh);
+
+/** Clerk's sign-in, for Convex. */
 export function useSession() {
   const auth = useAuth();
-  const saved = convex.hasCopy();
   return {
     ...auth,
     getToken: convex.patiently(auth.getToken, auth.userId),
-    isLoaded: auth.isLoaded || saved,
-    isSignedIn: auth.isLoaded ? auth.isSignedIn : saved,
   };
 }

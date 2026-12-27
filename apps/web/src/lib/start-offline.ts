@@ -3,6 +3,8 @@ import type { AnyRouter } from "@tanstack/react-router";
 // Clerk downloads itself once per page, and doesn't try again. So a page that
 // opened without internet reloads once it can, but not while someone is typing.
 
+/** Clerk gives up on its download after 15 seconds. */
+const CLERK_MS = 15_000;
 const FORMS = /^\/(?:entry|transfer)/u;
 
 const hasClerk = () =>
@@ -27,13 +29,19 @@ export function startOffline(router: AnyRouter) {
       window.location.reload();
     }
   };
-  const check = () => {
-    if (document.visibilityState === "visible") {
-      stuck = true;
-      recover();
-    }
+  const retry = () => {
+    stuck = true;
+    recover();
   };
-  window.addEventListener("online", check);
-  document.addEventListener("visibilitychange", check);
+  window.addEventListener("online", retry);
+  // A weak signal can stop Clerk too, and then nothing says that it's back.
+  document.addEventListener("visibilitychange", () => {
+    if (
+      document.visibilityState === "visible" &&
+      performance.now() > CLERK_MS
+    ) {
+      retry();
+    }
+  });
   router.subscribe("onResolved", recover);
 }

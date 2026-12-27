@@ -26,6 +26,9 @@ Saves new spending, income, and transfers on the device without internet, and se
 - **Reconnect while typing, on web.** Open `/transfer` offline and type an amount, then reconnect. The amount stays. After `Close`, the page reloads once and syncs.
 - **New version, on web.** Build again while the page is open, then open it once. It shows the new version, and offline it still does.
 - **Weak signal, on web.** Stop the server with `kill -STOP`. The page opens in about 3 seconds from its saved copy.
+- **Sign-in blocked, on web.** Block Clerk's address, but stay online. Entries wait, and other saves say that you're offline. After 15 seconds, unblock it and come back to the tab: the page reloads once.
+- **Broken page, on web.** Replace the served `index.html` with any other page, and open the app. Then go offline: the saved app still opens.
+- **Sign out offline.** Choose `Sign out` in Settings. It says to connect first, and the saved numbers stay.
 - **Needs internet.** Offline, delete a sub-category in Settings. `You're offline. Connect to the internet and try again.` shows, and nothing changes.
 
 ## Gotchas
