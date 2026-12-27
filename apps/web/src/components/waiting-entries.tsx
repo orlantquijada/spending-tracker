@@ -96,7 +96,7 @@ export function WaitingEntries({
               onClick={() => {
                 setOpen(false);
                 if (picked && refused !== undefined) {
-                  void run(async () => convex.retry(picked.requestId));
+                  void run(async () => convex.outbox.retry(picked.requestId));
                 }
               }}
               size="lg"
