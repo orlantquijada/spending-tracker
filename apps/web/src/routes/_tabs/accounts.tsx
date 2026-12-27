@@ -5,14 +5,13 @@ import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
-import { List, Row, RowText } from "@/components/ui/list";
+import { List, ListGroup, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { cardDue, netWorth } from "@/shared/accounts";
+import { cardDue, groupAccounts, netWorth } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
-import { openGoals } from "@/shared/goals";
 import { loansIn, loansText } from "@/shared/loans";
 import { colors, layout } from "@/styles/tokens.stylex";
 
@@ -84,17 +83,15 @@ function Accounts() {
           </div>
         </section>
       ) : null}
-      <Group
-        accounts={open.filter(
-          ({ type }) => type === "cash" || type === "debit"
-        )}
-        title="Cash and debit"
-      />
-      <Group
-        accounts={open.filter(({ type }) => type === "credit")}
-        title="Credit cards"
-      />
-      <Group accounts={openGoals(open)} title="Saving goals" />
+      {groupAccounts(open.filter(({ type }) => type !== "loan")).map(
+        ({ accounts, title }) => (
+          <ListGroup key={title} title={title}>
+            {accounts.map((account) => (
+              <AccountRow account={account} key={account._id} />
+            ))}
+          </ListGroup>
+        )
+      )}
       {open.length > 0 ? (
         <List>
           <Row onClick={() => navigate({ to: "/loans" })}>
@@ -136,24 +133,6 @@ function Accounts() {
   );
 }
 
-function Group({ accounts, title }: { accounts: Account[]; title: string }) {
-  if (accounts.length === 0) {
-    return null;
-  }
-  return (
-    <section {...stylex.props(styles.group)}>
-      <Text as="h2" variant="label">
-        {title}
-      </Text>
-      <List>
-        {accounts.map((account) => (
-          <AccountRow account={account} key={account._id} />
-        ))}
-      </List>
-    </section>
-  );
-}
-
 function AccountRow({ account }: { account: Account }) {
   const { _id: id, balance, card, name, type } = account;
   const navigate = useNavigate();
@@ -188,11 +167,6 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   flipped: { transform: "rotate(180deg)" },
-  group: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
-  },
   header: {
     alignItems: "center",
     display: "flex",

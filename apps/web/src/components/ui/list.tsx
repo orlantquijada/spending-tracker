@@ -1,10 +1,29 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+import { Text } from "@/components/ui/text";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
 /** Rows on one card, with a line between them. */
 export function List({ children }: { children: ReactNode }) {
   return <div {...stylex.props(styles.list)}>{children}</div>;
+}
+
+/** A list under a heading. */
+export function ListGroup({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  return (
+    <section {...stylex.props(styles.group)}>
+      <Text as="h2" variant="label">
+        {title}
+      </Text>
+      <List>{children}</List>
+    </section>
+  );
 }
 
 /** A row that does something when tapped. */
@@ -87,6 +106,11 @@ const styles = stylex.create({
     color: colors.mutedForeground,
     fontSize: text.smallSize,
     lineHeight: text.smallLine,
+  },
+  group: {
+    display: "flex",
+    flexDirection: "column",
+    gap: layout.spaceSmall,
   },
   late: { color: colors.destructive },
   line: {

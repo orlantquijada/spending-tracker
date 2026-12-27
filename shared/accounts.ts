@@ -15,6 +15,20 @@ export const isEveryday = ({ type }: { type: string }) =>
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
 
+const GROUPS = [
+  { title: "Cash and debit", types: ["cash", "debit"] },
+  { title: "Credit cards", types: ["credit"] },
+  { title: "Saving goals", types: ["goal"] },
+  { title: "Loans", types: ["loan"] },
+];
+
+/** Accounts under a heading for each kind, without empty headings. */
+export const groupAccounts = <T extends { type: string }>(accounts: T[]) =>
+  GROUPS.map(({ title, types }) => ({
+    accounts: accounts.filter(({ type }) => types.includes(type)),
+    title,
+  })).filter((group) => group.accounts.length > 0);
+
 /** What you have, what you owe, and the difference. */
 export function netWorth(accounts: { balance: number }[]) {
   const sum = (sign: number) =>

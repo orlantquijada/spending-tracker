@@ -2,11 +2,12 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { Account } from "@/lib/use-accounts";
+import { groupAccounts } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 import { AccountBadge } from "./account-badge";
 import { NewAccount } from "./new-account";
 import { Icon } from "./ui/icon";
-import { List, Row, RowText } from "./ui/list";
+import { List, ListGroup, Row, RowText } from "./ui/list";
 import { Sheet } from "./ui/sheet";
 
 /** Picks one of the accounts, or adds one. */
@@ -44,23 +45,29 @@ export function AccountPicker({
       {isNew ? (
         <NewAccount onCreated={pick} />
       ) : (
-        <List>
-          {accounts.map(({ _id: id, balance, name, type }) => (
-            <Row key={id} onPress={() => pick(id)} selected={id === value}>
-              <AccountBadge type={type} />
-              <RowText detail={formatPeso(balance)} title={name} />
-              {id === value ? <Icon name="check" /> : null}
-            </Row>
+        <>
+          {groupAccounts(accounts).map((group) => (
+            <ListGroup key={group.title} title={group.title}>
+              {group.accounts.map(({ _id: id, balance, name, type }) => (
+                <Row key={id} onPress={() => pick(id)} selected={id === value}>
+                  <AccountBadge type={type} />
+                  <RowText detail={formatPeso(balance)} title={name} />
+                  {id === value ? <Icon name="check" /> : null}
+                </Row>
+              ))}
+            </ListGroup>
           ))}
           {canAdd ? (
-            <Row onPress={() => setAdding(true)}>
-              <View style={styles.add}>
-                <Icon name="add" />
-              </View>
-              <RowText title="Add an account" />
-            </Row>
+            <List>
+              <Row onPress={() => setAdding(true)}>
+                <View style={styles.add}>
+                  <Icon name="add" />
+                </View>
+                <RowText title="Add an account" />
+              </Row>
+            </List>
           ) : null}
-        </List>
+        </>
       )}
     </Sheet>
   );

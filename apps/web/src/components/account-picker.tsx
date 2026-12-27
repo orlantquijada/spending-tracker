@@ -3,7 +3,7 @@ import { Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { NewAccount } from "@/components/new-account";
-import { List, Row, RowText } from "@/components/ui/list";
+import { List, ListGroup, Row, RowText } from "@/components/ui/list";
 import {
   Sheet,
   SheetBody,
@@ -11,6 +11,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import type { Account } from "@/lib/use-accounts";
+import { groupAccounts } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 
 /** Picks one of the accounts, or adds one. */
@@ -52,25 +53,31 @@ export function AccountPicker({
         {isNew ? (
           <NewAccount onCreated={pick} />
         ) : (
-          <List>
-            {accounts.map(({ _id: id, balance, name, type }) => (
-              <Row key={id} onClick={() => pick(id)}>
-                <AccountBadge type={type} />
-                <RowText detail={formatPeso(balance)} title={name} />
-                {id === value ? (
-                  <Check aria-label="Selected" size={20} />
-                ) : null}
-              </Row>
+          <>
+            {groupAccounts(accounts).map((group) => (
+              <ListGroup key={group.title} title={group.title}>
+                {group.accounts.map(({ _id: id, balance, name, type }) => (
+                  <Row key={id} onClick={() => pick(id)}>
+                    <AccountBadge type={type} />
+                    <RowText detail={formatPeso(balance)} title={name} />
+                    {id === value ? (
+                      <Check aria-label="Selected" size={20} />
+                    ) : null}
+                  </Row>
+                ))}
+              </ListGroup>
             ))}
             {canAdd ? (
-              <Row onClick={() => setAdding(true)}>
-                <span {...stylex.props(styles.add)}>
-                  <Plus aria-hidden size={20} />
-                </span>
-                <RowText title="Add an account" />
-              </Row>
+              <List>
+                <Row onClick={() => setAdding(true)}>
+                  <span {...stylex.props(styles.add)}>
+                    <Plus aria-hidden size={20} />
+                  </span>
+                  <RowText title="Add an account" />
+                </Row>
+              </List>
             ) : null}
-          </List>
+          </>
         )}
       </SheetBody>
     </Sheet>

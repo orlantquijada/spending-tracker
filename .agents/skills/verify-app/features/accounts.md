@@ -24,6 +24,7 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 
 - **Add a card.** Open `/accounts/new`, choose `Credit`, and type a `Name`. Set `How much do you owe now?` to 12500.50, `Credit limit` to 50000, `Statement day` to 25, and `Due day` to 15, then `Save`. `/accounts` shows the card at −₱12,500.50 with ₱37,499.50 available.
 - **Add one from a form.** On `/entry`, type an amount, then add an account. The amount stays, and the new account is picked. In a bill that is ready to save, adding an account must not save the bill.
+- **Pick one.** On `/loans/new`, choose `Choose an account`. The sheet lists `Cash and debit`, then `Credit cards`. The `Account` filter on `/transactions` also has `Saving goals` and `Loans`.
 - **Correct the balance.** Open the card, choose `Update balance`, set `How much do you really owe?` to 13000, then `Save`. `Owed` shows ₱13,000, and the history gains `Balance corrected`, −₱499.50.
 - **Enter a statement.** Choose the row that says `Enter your last statement`, `Nothing to pay`, or `Pay …`. Set `Statement balance` to 8000 and `Minimum due` to 500, then `Save`. The row shows `Pay ₱8,000 by` the due date.
 - **Edit.** Choose `Edit account`, change the `Name`, then `Save`. The account's screen shows the new name.
