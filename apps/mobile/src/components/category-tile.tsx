@@ -5,6 +5,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { useShadeOf } from "@/lib/category-color";
 import { useMove } from "@/lib/motion";
 import { formatWhole } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { CategoryIcon } from "./category-icon";
 import { PressableScale } from "./ui/pressable-scale";
 import { Text } from "./ui/text";
@@ -28,13 +29,13 @@ export function CategoryTile({
   const shadeOf = useShadeOf();
   const ink = { color: shadeOf("ink", category.color) };
   const move = useMove(300);
+  const hide = useHideMoney();
+  const money = amount === undefined ? undefined : hide(formatWhole(amount));
   return (
     <View style={tileGrid.cell}>
       <PressableScale
         accessibilityLabel={
-          amount === undefined
-            ? category.name
-            : `${category.name}, ${formatWhole(amount)}`
+          money === undefined ? category.name : `${category.name}, ${money}`
         }
         accessibilityRole="button"
         onPress={onPress}
@@ -58,16 +59,16 @@ export function CategoryTile({
           <Text numberOfLines={1} style={[styles.name, ink]} variant="caption">
             {category.name}
           </Text>
-          {amount === undefined ? null : (
+          {money === undefined ? null : (
             <Text
               numberOfLines={1}
               numeric
               style={[styles.amount, amount !== 0 && [styles.some, ink]]}
               tone="muted"
               // From ₱100,000 it's smaller, or narrow phones cut it off.
-              variant={formatWhole(amount).length > 7 ? "caption" : "small"}
+              variant={money.length > 7 ? "caption" : "small"}
             >
-              {formatWhole(amount)}
+              {money}
             </Text>
           )}
         </View>

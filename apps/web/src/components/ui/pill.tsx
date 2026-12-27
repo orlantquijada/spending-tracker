@@ -1,5 +1,6 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
+import { useHiddenText } from "@/shared/hide-amounts";
 import { press } from "@/styles/press";
 import { colors, text } from "@/styles/tokens.stylex";
 
@@ -16,8 +17,10 @@ export interface PillProps
 export function Pill({
   selected = false,
   variant = "outline",
+  children,
   ...props
 }: PillProps) {
+  const shown = useHiddenText(children);
   return (
     <BaseButton
       {...props}
@@ -27,7 +30,9 @@ export function Pill({
         styles[variant],
         selected && styles.selected
       )}
-    />
+    >
+      {shown}
+    </BaseButton>
   );
 }
 

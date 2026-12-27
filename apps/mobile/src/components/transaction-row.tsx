@@ -3,6 +3,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { formatChange } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { describe } from "@/shared/transactions";
 import { AccountBadge } from "./account-badge";
 import { CategoryBadge } from "./category-tile";
@@ -33,6 +34,7 @@ export function TransactionRow({
 }) {
   const { theme } = useUnistyles();
   const from = accounts.find(({ _id }) => _id === row.accountId);
+  const hide = useHideMoney();
   const { detail, title } = describe(row, accounts, categories, after);
   const content = (
     <>
@@ -48,7 +50,7 @@ export function TransactionRow({
           account ? (
             <>
               <Text variant="label">{account}</Text>
-              {detail ? ` · ${detail}` : null}
+              {detail ? hide(` · ${detail}`) : null}
             </>
           ) : (
             detail

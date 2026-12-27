@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native-unistyles";
 import { selection } from "@/lib/haptics";
 import type { useCounted } from "@/shared/entry";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { Icon } from "./ui/icon";
 import { PressableScale } from "./ui/pressable-scale";
 import { Text } from "./ui/text";
@@ -9,9 +10,10 @@ import { Text } from "./ui/text";
 export function Counted({
   asked,
 }: Pick<ReturnType<typeof useCounted>, "asked">) {
+  const hide = useHideMoney();
   return asked.map(({ checked, id, label, onChange }) => (
     <PressableScale
-      accessibilityLabel={label}
+      accessibilityLabel={hide(label)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       key={id}

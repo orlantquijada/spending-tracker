@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { HTMLAttributes } from "react";
+import { useHiddenText } from "@/shared/hide-amounts";
 import { colors, fonts, text } from "@/styles/tokens.stylex";
 
 export type TextVariant =
@@ -23,8 +24,10 @@ export function Text({
   variant = "body",
   tone = "default",
   numeric = false,
+  children,
   ...props
 }: TextProps) {
+  const shown = useHiddenText(children);
   return (
     <Element
       {...props}
@@ -34,7 +37,9 @@ export function Text({
         numeric && variant === "title" && styles.big,
         tones[tone]
       )}
-    />
+    >
+      {shown}
+    </Element>
   );
 }
 

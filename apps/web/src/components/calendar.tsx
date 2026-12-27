@@ -7,6 +7,7 @@ import {
   formatPeso,
   WEEKDAYS,
 } from "@/shared/format";
+import { useHidden, useHideMoney } from "@/shared/hide-amounts";
 import type { DaySums } from "@/shared/stats";
 import { weeksOf } from "@/shared/stats";
 import { colors, layout } from "@/styles/tokens.stylex";
@@ -24,6 +25,10 @@ export function Calendar({
   picked: string | undefined;
 }) {
   const today = useToday();
+  const hidden = useHidden();
+  const hide = useHideMoney();
+  const short = (centavos: number) =>
+    hidden ? "•••" : formatCompact(centavos);
   return (
     <div {...stylex.props(styles.weeks)}>
       <div aria-hidden {...stylex.props(styles.week)}>
@@ -47,8 +52,8 @@ export function Calendar({
               <button
                 aria-label={[
                   formatDate(date, today),
-                  income > 0 && `earned ${formatPeso(income)}`,
-                  spending > 0 && `spent ${formatPeso(spending)}`,
+                  income > 0 && hide(`earned ${formatPeso(income)}`),
+                  spending > 0 && hide(`spent ${formatPeso(spending)}`),
                 ]
                   .filter(Boolean)
                   .join(", ")}
@@ -73,12 +78,12 @@ export function Calendar({
                 </span>
                 {income > 0 ? (
                   <Text numeric tone="income" variant="caption">
-                    +{formatCompact(income)}
+                    +{short(income)}
                   </Text>
                 ) : null}
                 {spending > 0 ? (
                   <Text numeric variant="caption">
-                    −{formatCompact(spending)}
+                    −{short(spending)}
                   </Text>
                 ) : null}
               </button>

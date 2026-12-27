@@ -1,6 +1,7 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import * as stylex from "@stylexjs/stylex";
 import { createContext, use } from "react";
+import { useHiddenText } from "@/shared/hide-amounts";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
 // Base UI wires the label, description, and error to the control by id. This
@@ -31,11 +32,15 @@ export function FieldLabel(
   return <BaseField.Label {...props} {...stylex.props(styles.label)} />;
 }
 
-export function FieldDescription(
-  props: Omit<BaseField.Description.Props, "className" | "style">
-) {
+export function FieldDescription({
+  children,
+  ...props
+}: Omit<BaseField.Description.Props, "className" | "style">) {
+  const shown = useHiddenText(children);
   return (
-    <BaseField.Description {...props} {...stylex.props(styles.description)} />
+    <BaseField.Description {...props} {...stylex.props(styles.description)}>
+      {shown}
+    </BaseField.Description>
   );
 }
 

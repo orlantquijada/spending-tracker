@@ -4,7 +4,7 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 
 ## Sub-features
 
-- See net worth, split into `Have` and `Owe`.
+- See net worth, split into `Have` and `Owe`. The eye beside it [hides every amount](home.md).
 - Add a cash, debit, or credit account.
 - Correct a balance. The history keeps the change.
 - Enter a card's statement balance and minimum due.

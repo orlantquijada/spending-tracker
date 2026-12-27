@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { Text } from "@/components/ui/text";
+import { useHiddenText } from "@/shared/hide-amounts";
 import { ease } from "@/styles/motion.stylex";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
@@ -72,9 +73,13 @@ export function RowText({
   /** Gives the title and the detail a second line each, for long ones. */
   wrap?: boolean;
 }) {
+  const shownDetail = useHiddenText(detail);
+  const shownTitle = useHiddenText(title);
   return (
     <span {...stylex.props(styles.text)}>
-      <span {...stylex.props(styles.line, wrap && styles.wrap)}>{title}</span>
+      <span {...stylex.props(styles.line, wrap && styles.wrap)}>
+        {shownTitle}
+      </span>
       {detail ? (
         <span
           {...stylex.props(
@@ -84,7 +89,7 @@ export function RowText({
             late && styles.late
           )}
         >
-          {detail}
+          {shownDetail}
         </span>
       ) : null}
     </span>

@@ -7,6 +7,7 @@ import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { cardDue } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { press } from "@/styles/press";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
@@ -16,7 +17,8 @@ export function AccountCard({ account }: { account: Account }) {
   const navigate = useNavigate();
   const today = useToday();
   const due = card && cardDue(card, today);
-  const money = formatPeso(balance);
+  const hide = useHideMoney();
+  const money = hide(formatPeso(balance));
   const fill = shadeOf("card", color);
   const ink = shadeOf("ink", color);
   return (
@@ -31,7 +33,7 @@ export function AccountCard({ account }: { account: Account }) {
       </span>
       {due ? (
         <span {...stylex.props(styles.due, due.late && styles.late(ink, fill))}>
-          {due.text}
+          {hide(due.text)}
         </span>
       ) : null}
       <span {...stylex.props(styles.money)}>

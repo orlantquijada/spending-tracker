@@ -6,6 +6,7 @@ import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { cardDue } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
+import { useHideMoney } from "@/shared/hide-amounts";
 import { AccountIcon } from "./account-badge";
 import { PressableScale } from "./ui/pressable-scale";
 import { Text } from "./ui/text";
@@ -25,7 +26,8 @@ export function AccountCard({
   const due = card && cardDue(card, today);
   const fill = shadeOf("card", color);
   const ink = shadeOf("ink", color);
-  const money = formatPeso(balance);
+  const hide = useHideMoney();
+  const money = hide(formatPeso(balance));
   return (
     <View style={[accountGrid.cell, wide && accountGrid.wide]}>
       <PressableScale

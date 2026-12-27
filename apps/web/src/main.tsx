@@ -6,8 +6,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { env } from "@/env";
 import { accent } from "@/lib/accent";
+import { hideAmounts } from "@/lib/hide-amounts";
 import { theme } from "@/lib/theme";
 import { routeTree } from "@/routeTree.gen";
+import { setHidden } from "@/shared/hide-amounts";
 import "@/index.css";
 
 const router = createRouter({ routeTree });
@@ -27,6 +29,7 @@ if (!root) {
 
 accent.show(accent.get());
 theme.show(theme.get());
+setHidden(hideAmounts.get());
 
 createRoot(root).render(
   <StrictMode>

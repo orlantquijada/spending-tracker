@@ -85,7 +85,13 @@ export function AmountDisplay({
           ))}
         </LayoutAnimationConfig>
       </View>
-      <Text allowFontScaling={false} numeric style={styles.result} tone="muted">
+      <Text
+        allowFontScaling={false}
+        numeric
+        style={styles.result}
+        tone="muted"
+        typed
+      >
         {hasMath(value) && amount !== undefined
           ? `= ${formatPeso(amount)}`
           : ""}
