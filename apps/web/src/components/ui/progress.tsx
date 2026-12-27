@@ -34,7 +34,7 @@ const styles = stylex.create({
     width,
   }),
   thick: { height: 8 },
-  thin: { height: 4 },
+  thin: { height: 6 },
   track: {
     backgroundColor: colors.muted,
     borderRadius: 999,

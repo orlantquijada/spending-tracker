@@ -3,10 +3,11 @@ import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { BudgetForm } from "@/components/budget-form";
-import { CategoryIcon } from "@/components/category-icon";
 import { CategoryPicker } from "@/components/category-picker";
+import { CategoryBadge } from "@/components/category-tile";
 import { Screen } from "@/components/screen";
 import { Icon } from "@/components/ui/icon";
+import { List, Row, RowText } from "@/components/ui/list";
 import { Pill } from "@/components/ui/pill";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
@@ -29,26 +30,16 @@ export default function NewBudgetScreen() {
   return (
     <Screen>
       <View style={styles.group}>
-        <Text variant="label">Category</Text>
-        <View style={styles.chips}>
-          <Pill
-            accessibilityLabel={`Category: ${category?.name ?? "none"}. Change`}
-            onPress={() => setPicking(true)}
-            variant="secondary"
-          >
-            {category ? (
-              <CategoryIcon
-                color={category.color}
-                name={category.icon}
-                size={18}
-              />
-            ) : null}
-            <Text numberOfLines={1} style={styles.cut} variant="label">
-              {category?.name ?? "Choose a category"}
-            </Text>
-            <Icon name="expand_more" size={18} />
-          </Pill>
-        </View>
+        <List>
+          <Row onPress={() => setPicking(true)}>
+            <CategoryBadge category={category} />
+            <RowText
+              detail="Category"
+              title={category?.name ?? "Choose a category"}
+            />
+            <Icon name="chevron_right" />
+          </Row>
+        </List>
         {subs.length > 0 ? (
           <>
             <Text tone="muted" variant="small">
@@ -99,6 +90,5 @@ export default function NewBudgetScreen() {
 
 const styles = StyleSheet.create((theme) => ({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.small },
-  cut: { flexShrink: 1 },
   group: { gap: theme.spacing.small },
 }));

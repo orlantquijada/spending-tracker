@@ -62,9 +62,10 @@ export function CategoryTile({
             <Text
               numberOfLines={1}
               numeric
-              style={amount !== 0 && ink}
+              style={[styles.amount, amount !== 0 && [styles.some, ink]]}
               tone="muted"
-              variant="caption"
+              // From ₱100,000 it's smaller, or narrow phones cut it off.
+              variant={formatWhole(amount).length > 7 ? "caption" : "small"}
             >
               {formatWhole(amount)}
             </Text>
@@ -114,6 +115,8 @@ export const tileGrid = StyleSheet.create({
 });
 
 const styles = StyleSheet.create((theme) => ({
+  // With the name's 16, as tall as two captions and a gap.
+  amount: { lineHeight: 18 },
   badge: { alignItems: "center", justifyContent: "center" },
   // Scaled, because a percent height leaves out the tile's padding.
   fill: {
@@ -125,6 +128,7 @@ const styles = StyleSheet.create((theme) => ({
     transformOrigin: "bottom",
   },
   name: { fontFamily: theme.typography.medium },
+  some: { fontFamily: theme.typography.numericSemibold },
   tile: {
     alignItems: "center",
     borderCurve: "continuous",
@@ -135,5 +139,5 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 4,
     paddingVertical: 8,
   },
-  words: { alignItems: "center", gap: 2, maxWidth: "100%" },
+  words: { alignItems: "center", maxWidth: "100%" },
 }));

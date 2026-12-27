@@ -58,6 +58,8 @@ export const themes = {
       ring: "#7c7b74",
       secondary: "#2a2a28",
       secondaryForeground: "#eeeeec",
+      // The picked option in a segmented control. It must stand off `muted`.
+      segment: "#494844",
       shades: {
         bar: [
           "#e54666",
@@ -169,6 +171,7 @@ export const themes = {
       ring: "#21201c",
       secondary: "#e9e8e6",
       secondaryForeground: "#21201c",
+      segment: "#ffffff",
       shades: {
         bar: [
           "#e54666",

@@ -73,7 +73,7 @@ const styles = stylex.create({
   selected: { color: colors.foreground },
   /** Slides under the picked option. */
   thumb: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.segment,
     borderRadius: 999,
     boxShadow: "0 1px 2px rgba(0, 0, 0, 0.12)",
     insetBlock: 3,

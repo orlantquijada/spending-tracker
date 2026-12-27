@@ -64,7 +64,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   /** Slides under the picked option. */
   thumb: {
-    backgroundColor: theme.colors.card,
+    backgroundColor: theme.colors.segment,
     borderRadius: 24,
     boxShadow: "0 1px 2px rgba(0, 0, 0, 0.12)",
   },

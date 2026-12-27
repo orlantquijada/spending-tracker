@@ -29,19 +29,16 @@ const ONCE = { day: "Daily", month: "Monthly", week: "Weekly" };
 export const everyText = ({ count, unit }: Every) =>
   count === 1 ? ONCE[unit] : `Every ${count} ${unit}s`;
 
-/** "Monthly. Next Jan 5. 9 left", or that it's over. */
+/** "Monthly, 9 left. Next Jan 5", or that it's over. The date's spaces don't
+ * break, so a second line starts at "Next". */
 export const itemText = (
   item: { every: Every; installment?: Installment; nextDate?: string },
   today: string
 ) =>
   isActive(item) && item.nextDate
-    ? [
-        everyText(item.every),
-        `Next ${formatDate(item.nextDate, today)}`,
-        item.installment && `${item.installment.left} left`,
-      ]
-        .filter(Boolean)
-        .join(". ")
+    ? `${everyText(item.every)}${
+        item.installment ? `, ${item.installment.left} left` : ""
+      }. ${`Next ${formatDate(item.nextDate, today)}`.replaceAll(" ", "\u00A0")}`
     : everyText(item.every);
 
 interface Installment {

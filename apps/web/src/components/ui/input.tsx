@@ -76,7 +76,7 @@ const styles = stylex.create({
   control: {
     "::placeholder": { color: colors.mutedForeground },
     // Takes the surface it sits on: page, card, or sheet.
-    backgroundColor: "transparent",
+    backgroundColor: colors.card,
     borderColor: { ":focus": colors.ring, default: colors.input },
     borderRadius: 12,
     borderStyle: "solid",

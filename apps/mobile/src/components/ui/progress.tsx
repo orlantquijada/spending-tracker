@@ -34,7 +34,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.muted,
     borderRadius: 4,
     flexGrow: 1,
-    height: 4,
+    height: 6,
     overflow: "hidden",
   },
 }));

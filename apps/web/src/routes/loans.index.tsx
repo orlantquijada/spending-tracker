@@ -11,7 +11,7 @@ import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
-import { loansIn, loansText, peopleIn } from "@/shared/loans";
+import { loansIn, loanTotals, peopleIn } from "@/shared/loans";
 import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/loans/")({ component: Loans });
@@ -51,9 +51,18 @@ function Loans() {
       title="Loans"
     >
       {loans.length > 0 ? (
-        <Text as="p" tone="muted">
-          {loansText(loans)}
-        </Text>
+        <div {...stylex.props(styles.totals)}>
+          {loanTotals(loans).map(({ amount, label }) => (
+            <div key={label}>
+              <Text as="h2" tone="muted" variant="label">
+                {label}
+              </Text>
+              <Text as="p" numeric variant="title">
+                {formatPeso(amount)}
+              </Text>
+            </div>
+          ))}
+        </div>
       ) : null}
       {open.length > 0 ? <List>{show(open)}</List> : null}
       {settled.length > 0 ? (
@@ -103,4 +112,10 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   flipped: { transform: "rotate(180deg)" },
+  totals: {
+    columnGap: layout.spaceLarge,
+    display: "flex",
+    flexWrap: "wrap",
+    rowGap: layout.spaceSmall,
+  },
 });
