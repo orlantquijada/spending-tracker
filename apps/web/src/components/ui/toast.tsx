@@ -1,24 +1,14 @@
 import { Toast } from "@base-ui/react/toast";
 import * as stylex from "@stylexjs/stylex";
-import { CircleCheck, Info, OctagonX, X } from "lucide-react";
+import { OctagonX, X } from "lucide-react";
 import { colors, fonts, text } from "@/styles/tokens.stylex";
 import { IconButton } from "./icon-button";
 
-export interface ToastMessage {
-  description?: string;
-  title: string;
-  variant?: "info" | "success" | "error";
-}
-
 const manager = Toast.createToastManager();
-const icons: Record<string, typeof Info> = {
-  error: OctagonX,
-  info: Info,
-  success: CircleCheck,
-};
 
-export function toast({ description, title, variant = "info" }: ToastMessage) {
-  return manager.add({ description, title, type: variant });
+/** Says that something went wrong, over any screen. */
+export function toastError(title: string) {
+  manager.add({ title });
 }
 
 export function Toaster() {
@@ -34,41 +24,26 @@ function Notifications() {
   return (
     <Toast.Portal>
       <Toast.Viewport {...stylex.props(styles.viewport)}>
-        {toasts.map((message) => {
-          const Icon = icons[message.type ?? "info"] ?? Info;
-          return (
-            <Toast.Root
-              key={message.id}
-              swipeDirection={["up", "right"]}
-              toast={message}
-              {...stylex.props(styles.toast)}
-            >
-              <Toast.Content {...stylex.props(styles.content)}>
-                <Icon
-                  aria-hidden
-                  size={16}
-                  {...stylex.props(
-                    styles.icon,
-                    message.type === "error" && styles.error
-                  )}
-                />
-                <div {...stylex.props(styles.message)}>
-                  <Toast.Title {...stylex.props(styles.title)} />
-                  <Toast.Description {...stylex.props(styles.description)} />
-                </div>
-                <Toast.Close
-                  render={
-                    <IconButton
-                      icon={X}
-                      label="Dismiss notification"
-                      size="sm"
-                    />
-                  }
-                />
-              </Toast.Content>
-            </Toast.Root>
-          );
-        })}
+        {toasts.map((message) => (
+          <Toast.Root
+            key={message.id}
+            swipeDirection={["up", "right"]}
+            toast={message}
+            {...stylex.props(styles.toast)}
+          >
+            <Toast.Content {...stylex.props(styles.content)}>
+              <OctagonX aria-hidden size={16} {...stylex.props(styles.icon)} />
+              <div {...stylex.props(styles.message)}>
+                <Toast.Title {...stylex.props(styles.title)} />
+              </div>
+              <Toast.Close
+                render={
+                  <IconButton icon={X} label="Dismiss notification" size="sm" />
+                }
+              />
+            </Toast.Content>
+          </Toast.Root>
+        ))}
       </Toast.Viewport>
     </Toast.Portal>
   );
@@ -96,14 +71,9 @@ const styles = stylex.create({
     transitionDuration: { default: "250ms", [REDUCED_MOTION]: "0ms" },
     transitionProperty: "opacity",
   },
-  description: { color: colors.mutedForeground },
-  error: { color: colors.destructive },
-  icon: { flexShrink: 0 },
+  icon: { color: colors.destructive, flexShrink: 0 },
   message: {
-    display: "flex",
     flex: 1,
-    flexDirection: "column",
-    gap: 4,
     maxHeight: "35dvh",
     minWidth: 0,
     overflowWrap: "anywhere",
@@ -130,7 +100,7 @@ const styles = stylex.create({
     borderWidth: 1,
     boxShadow:
       "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
-    color: colors.popoverForeground,
+    color: colors.foreground,
     fontFamily: fonts.sans,
     fontSize: text.smallSize,
     height: { [EXPANDED]: "var(--toast-height)", default: HEIGHT },

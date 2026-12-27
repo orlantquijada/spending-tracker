@@ -1,12 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Plus } from "lucide-react";
-import { useState } from "react";
+import { Plus } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
 import { EmptyList } from "@/components/empty-list";
 import { Page } from "@/components/page";
 import { IconLink } from "@/components/ui/icon-button";
-import { List, Row, RowText } from "@/components/ui/list";
+import { Folded, List, Row, RowEnd, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
@@ -20,7 +19,6 @@ function Loans() {
   const navigate = useNavigate();
   const today = useToday();
   const accounts = useAccounts();
-  const [showSettled, setShowSettled] = useState(false);
   const loans = loansIn(accounts ?? []);
   const people = peopleIn(loans, today);
   const open = people.filter((person) => !person.settled);
@@ -33,21 +31,19 @@ function Loans() {
       >
         <AccountBadge type="loan" />
         <RowText detail={text} late={late} title={name} />
-        <span {...stylex.props(styles.end)}>
+        <RowEnd>
           <Text numeric>{formatPeso(Math.abs(total))}</Text>
           {total === 0 ? null : (
             <Text tone="muted" variant="caption">
               {way}
             </Text>
           )}
-        </span>
+        </RowEnd>
       </Row>
     ));
   return (
     <Page
-      actions={
-        <IconLink icon={Plus} label="Add a loan" size="lg" to="/loans/new" />
-      }
+      actions={<IconLink icon={Plus} label="Add a loan" to="/loans/new" />}
       title="Loans"
     >
       {loans.length > 0 ? (
@@ -66,20 +62,7 @@ function Loans() {
       ) : null}
       {open.length > 0 ? <List>{show(open)}</List> : null}
       {settled.length > 0 ? (
-        <List>
-          <Row
-            expanded={showSettled}
-            onClick={() => setShowSettled(!showSettled)}
-          >
-            <RowText title={`Settled (${settled.length})`} />
-            <ChevronDown
-              aria-hidden
-              size={18}
-              {...stylex.props(showSettled && styles.flipped)}
-            />
-          </Row>
-          {showSettled ? show(settled) : null}
-        </List>
+        <Folded title={`Settled (${settled.length})`}>{show(settled)}</Folded>
       ) : null}
       {accounts && loans.length === 0 ? (
         <EmptyList
@@ -95,13 +78,6 @@ function Loans() {
 }
 
 const styles = stylex.create({
-  end: {
-    alignItems: "flex-end",
-    display: "flex",
-    flexDirection: "column",
-    flexShrink: 0,
-  },
-  flipped: { transform: "rotate(180deg)" },
   totals: {
     columnGap: layout.spaceLarge,
     display: "flex",

@@ -21,7 +21,7 @@ import { Pill } from "./ui/pill";
 import { PressableScale } from "./ui/pressable-scale";
 import { Text } from "./ui/text";
 
-type Form = ReturnType<typeof useEntry<Account, Doc<"categories">>>;
+type Form = ReturnType<typeof useEntry<Account>>;
 
 /** One screen to type an amount and say what it was for. */
 export function EntryForm({

@@ -4,8 +4,8 @@ import { AccountPicker } from "@/components/account-picker";
 import { AmountInput } from "@/components/amount-input";
 import { ChooseAccount } from "@/components/choose-row";
 import { DateField } from "@/components/date-field";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/form";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import { Segmented } from "@/components/ui/segmented";
@@ -13,7 +13,7 @@ import { Text } from "@/components/ui/text";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { isEveryday } from "@/shared/accounts";
+import { openEveryday } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
 import { MAX_NOTE } from "@/shared/entry";
 import type { LoanDraft } from "@/shared/loans";
@@ -54,14 +54,9 @@ export function LoanForm({
   const account = accounts.find(({ _id }) => _id === draft.accountId);
   const people = new Set(loansIn(accounts).map(({ person }) => person));
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (loan) {
-          onSave(loan, draft.direction);
-        }
-      }}
-      {...stylex.props(styles.form)}
+    <Form
+      onSave={loan && (() => onSave(loan, draft.direction))}
+      pending={pending}
     >
       {saved ? null : (
         <Segmented
@@ -72,10 +67,8 @@ export function LoanForm({
         />
       )}
       <div {...stylex.props(styles.group)}>
-        <Field>
-          <FieldLabel>{lent ? "Who owes you?" : "Who do you owe?"}</FieldLabel>
+        <Field label={lent ? "Who owes you?" : "Who do you owe?"}>
           <Input
-            autoComplete="off"
             maxLength={MAX_NAME}
             onValueChange={(person) => set({ person })}
             placeholder="Ana"
@@ -97,8 +90,7 @@ export function LoanForm({
           </div>
         ) : null}
       </div>
-      <Field>
-        <FieldLabel>Amount</FieldLabel>
+      <Field label="Amount">
         <AmountInput
           onValueChange={(amount) => set({ amount })}
           value={draft.amount}
@@ -127,34 +119,21 @@ export function LoanForm({
         />
         <Due draft={draft} set={set} />
       </div>
-      <Field>
-        <FieldLabel>Note (optional)</FieldLabel>
+      <Field label="Note (optional)">
         <Input
-          autoComplete="off"
           maxLength={MAX_NOTE}
           onValueChange={(note) => set({ note })}
           value={draft.note}
         />
       </Field>
-      <Button
-        disabled={!loan}
-        fullWidth
-        loading={pending}
-        size="lg"
-        type="submit"
-      >
-        Save
-      </Button>
       <AccountPicker
-        accounts={accounts.filter(
-          (choice) => !choice.archived && isEveryday(choice)
-        )}
+        accounts={openEveryday(accounts)}
         onChange={(accountId) => set({ accountId })}
         onOpenChange={setPicking}
         open={picking}
         value={draft.accountId}
       />
-    </form>
+    </Form>
   );
 }
 
@@ -181,7 +160,6 @@ function Due({
           <div {...stylex.props(styles.pair)}>
             <Input
               aria-label="How many payments"
-              autoComplete="off"
               inputMode="numeric"
               maxLength={3}
               onValueChange={(payments) => set({ payments })}
@@ -197,7 +175,6 @@ function Due({
           <div {...stylex.props(styles.pair)}>
             <Input
               aria-label="How many"
-              autoComplete="off"
               inputMode="numeric"
               maxLength={3}
               onValueChange={(count) => set({ count })}
@@ -224,7 +201,6 @@ function Due({
 }
 
 const styles = stylex.create({
-  form: { display: "flex", flexDirection: "column", gap: layout.spaceLarge },
   group: {
     alignItems: "stretch",
     display: "flex",

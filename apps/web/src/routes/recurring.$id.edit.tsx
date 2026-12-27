@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { Page, useGoBack } from "@/components/page";
+import { Page } from "@/components/page";
 import { RecurringForm } from "@/components/recurring-form";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
-import { useSubmit } from "@/lib/use-submit";
+import { useSave } from "@/lib/use-save";
 import { toRecurringDraft } from "@/shared/recurring";
 
 export const Route = createFileRoute("/recurring/$id/edit")({
@@ -13,12 +13,11 @@ export const Route = createFileRoute("/recurring/$id/edit")({
 
 function EditRecurring() {
   const { id } = Route.useParams();
-  const goBack = useGoBack();
   const accounts = useAccounts();
   const categories = useQuery(api.categories.list);
   const item = useQuery(api.recurring.list)?.find(({ _id }) => _id === id);
   const update = useMutation(api.recurring.update);
-  const { pending, run } = useSubmit();
+  const { pending, save } = useSave();
   const kind = categories?.find(({ _id }) => _id === item?.categoryId)?.kind;
   return (
     <Page title="Edit recurring item">
@@ -29,15 +28,9 @@ function EditRecurring() {
           initial={toRecurringDraft(item, kind)}
           installment={item.installment !== undefined}
           nextDate={item.nextDate}
-          onSave={async (saved, nextDate) => {
-            if (
-              await run(() =>
-                update({ id: item._id, item: saved.item, nextDate })
-              )
-            ) {
-              goBack();
-            }
-          }}
+          onSave={(saved, nextDate) =>
+            save(() => update({ id: item._id, item: saved.item, nextDate }))
+          }
           pending={pending}
         />
       ) : null}

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { router, Stack } from "expo-router";
+import { router } from "expo-router";
 import { useState } from "react";
 import { CategoryBadge } from "@/components/category-tile";
 import { ConfirmDelete } from "@/components/confirm-button";
@@ -12,7 +12,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import { useSubmit } from "@/lib/use-submit";
-import { subsOf, topLevel } from "@/shared/categories";
+import { KINDS, subsOf, topLevel } from "@/shared/categories";
 
 export default function CategoriesScreen() {
   const [kind, setKind] = useState<"income" | "spending">("spending");
@@ -24,31 +24,21 @@ export default function CategoriesScreen() {
     (c) => c.kind === kind && c.archived && !c.parentId
   );
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton
-              icon="add"
-              label="Add a category"
-              onPress={() =>
-                router.push({
-                  params: { kind },
-                  pathname: "/settings/categories/new",
-                })
-              }
-            />
-          ),
-        }}
-      />
-      <Segmented
-        onChange={setKind}
-        options={[
-          { label: "Spending", value: "spending" },
-          { label: "Income", value: "income" },
-        ]}
-        value={kind}
-      />
+    <Screen
+      actions={
+        <IconButton
+          icon="add"
+          label="Add a category"
+          onPress={() =>
+            router.push({
+              params: { kind },
+              pathname: "/settings/categories/new",
+            })
+          }
+        />
+      }
+    >
+      <Segmented onChange={setKind} options={[...KINDS]} value={kind} />
       <List>
         {topLevel(all, kind).map((category) => (
           <Row

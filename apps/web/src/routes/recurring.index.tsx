@@ -1,13 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { ChevronDown, Plus } from "lucide-react";
-import { useState } from "react";
+import { Plus } from "lucide-react";
 import { CategoryBadge } from "@/components/category-tile";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
-import { List, Row, RowText } from "@/components/ui/list";
+import { Folded, List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -22,7 +21,6 @@ function Recurring() {
   const navigate = useNavigate();
   const items = useQuery(api.recurring.list);
   const categories = useQuery(api.categories.list) ?? [];
-  const [showEnded, setShowEnded] = useState(false);
   const { active, ended } = splitItems(items ?? []);
   const row = (item: Doc<"recurring">) => (
     <ItemRow
@@ -40,7 +38,6 @@ function Recurring() {
         <IconLink
           icon={Plus}
           label="Add a recurring item"
-          size="lg"
           to="/recurring/new"
         />
       }
@@ -62,17 +59,7 @@ function Recurring() {
       ) : null}
       {active.length > 0 ? <List>{active.map(row)}</List> : null}
       {ended.length > 0 ? (
-        <List>
-          <Row expanded={showEnded} onClick={() => setShowEnded(!showEnded)}>
-            <RowText title={`Ended (${ended.length})`} />
-            <ChevronDown
-              aria-hidden
-              size={18}
-              {...stylex.props(showEnded && styles.flipped)}
-            />
-          </Row>
-          {showEnded ? ended.map(row) : null}
-        </List>
+        <Folded title={`Ended (${ended.length})`}>{ended.map(row)}</Folded>
       ) : null}
     </Page>
   );
@@ -112,5 +99,4 @@ const styles = stylex.create({
     gap: layout.spaceMedium,
     padding: layout.spaceMedium,
   },
-  flipped: { transform: "rotate(180deg)" },
 });

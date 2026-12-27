@@ -1,9 +1,17 @@
 import * as stylex from "@stylexjs/stylex";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Text } from "@/components/ui/text";
 import { useHiddenText } from "@/shared/hide-amounts";
 import { ease } from "@/styles/motion.stylex";
+import { stack } from "@/styles/stack";
 import { colors, layout, text } from "@/styles/tokens.stylex";
+
+/** The amount at the end of a row. */
+export function RowEnd({ children }: { children: ReactNode }) {
+  return <span {...stylex.props(styles.end)}>{children}</span>;
+}
 
 /** Rows on one card, with a line between them. */
 export function List({ children }: { children: ReactNode }) {
@@ -19,7 +27,7 @@ export function ListGroup({
   title: string;
 }) {
   return (
-    <section {...stylex.props(styles.group)}>
+    <section {...stylex.props(stack.small)}>
       <Text as="h2" variant="label">
         {title}
       </Text>
@@ -96,11 +104,36 @@ export function RowText({
   );
 }
 
+/** Rows that stay folded away until someone opens them. */
+export function Folded({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <List>
+      <Row expanded={open} onClick={() => setOpen(!open)}>
+        <RowText title={title} />
+        <ChevronDown
+          aria-hidden
+          size={18}
+          {...stylex.props(open && styles.flipped)}
+        />
+      </Row>
+      {open ? children : null}
+    </List>
+  );
+}
+
 const HOVER = "@media (hover: hover)";
 
 const fade = stylex.keyframes({ from: { opacity: 0 } });
 
 const styles = stylex.create({
+  flipped: { transform: "rotate(180deg)" },
   button: {
     backgroundColor: {
       ":active": colors.muted,
@@ -123,10 +156,11 @@ const styles = stylex.create({
     animationName: fade,
     animationTimingFunction: ease.out,
   },
-  group: {
+  end: {
+    alignItems: "flex-end",
     display: "flex",
     flexDirection: "column",
-    gap: layout.spaceSmall,
+    flexShrink: 0,
   },
   late: { color: colors.destructive },
   line: {

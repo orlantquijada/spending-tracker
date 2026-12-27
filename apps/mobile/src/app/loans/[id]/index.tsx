@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { Screen } from "@/components/screen";
@@ -20,6 +20,7 @@ import {
   toLog,
   writeOffTitle,
 } from "@/shared/loans";
+import { panel } from "@/styles/panel";
 
 type Loan = Extract<Account, { type: "loan" }>;
 
@@ -39,22 +40,19 @@ export default function LoanScreen() {
   const pay = (writeOff?: "true") =>
     router.push({ params: { id, writeOff }, pathname: "/loans/[id]/pay" });
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton
-              icon="edit"
-              label="Edit loan"
-              onPress={() =>
-                router.push({ params: { id }, pathname: "/loans/[id]/edit" })
-              }
-            />
-          ),
-          title: loan.person,
-        }}
-      />
-      <View style={styles.panel}>
+    <Screen
+      actions={
+        <IconButton
+          icon="edit"
+          label="Edit loan"
+          onPress={() =>
+            router.push({ params: { id }, pathname: "/loans/[id]/edit" })
+          }
+        />
+      }
+      title={loan.person}
+    >
+      <View style={panel.base}>
         <Text tone="muted" variant="label">
           {loan.direction === "lent" ? "Owes you" : "You owe"}
         </Text>
@@ -92,9 +90,8 @@ function Schedule({ loan }: { loan: Loan }) {
     <View style={styles.section}>
       <Heading variant="dialogTitle">Due dates</Heading>
       <List>
-        {scheduleRows(loan, today).map(({ amount, date, late, text }, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: two can share a date, and they never move.
-          <PlainRow key={i}>
+        {scheduleRows(loan, today).map(({ amount, date, late, text }) => (
+          <PlainRow key={date}>
             <RowText detail={text} late={late} title={formatDay(date, today)} />
             <Text numeric>{formatPeso(amount)}</Text>
           </PlainRow>
@@ -151,12 +148,5 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: theme.spacing.small,
   },
   end: { alignItems: "flex-end" },
-  panel: {
-    backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
-    borderRadius: theme.radiusTile,
-    gap: 4,
-    padding: theme.spacing.medium,
-  },
   section: { gap: theme.spacing.medium },
 }));

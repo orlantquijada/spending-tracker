@@ -18,7 +18,7 @@ import { useToday } from "@/lib/use-today";
 import { useEntry } from "@/shared/entry";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
-type Form = ReturnType<typeof useEntry<Account, Doc<"categories">>>;
+type Form = ReturnType<typeof useEntry<Account>>;
 
 /** One screen to type an amount and say what it was for. */
 export function EntryForm({

@@ -1,20 +1,13 @@
-import * as stylex from "@stylexjs/stylex";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { AmountInput } from "@/components/amount-input";
-import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import {
-  Sheet,
-  SheetBody,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Form } from "@/components/form";
+import { Field, FieldDescription } from "@/components/ui/field";
+import { Sheet } from "@/components/ui/sheet";
 import { api } from "@/convex/_generated/api";
 import type { Account } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { readStatement, toStatementDraft } from "@/shared/accounts";
-import { layout } from "@/styles/tokens.stylex";
 
 /** Takes the bank's figures for a card's last statement. */
 export function StatementSheet({
@@ -29,13 +22,8 @@ export function StatementSheet({
   title: string;
 }) {
   return (
-    <Sheet onOpenChange={onOpenChange} open={open}>
-      <SheetHeader>
-        <SheetTitle>{title}</SheetTitle>
-      </SheetHeader>
-      <SheetBody>
-        <StatementForm account={account} onDone={() => onOpenChange(false)} />
-      </SheetBody>
+    <Sheet onOpenChange={onOpenChange} open={open} title={title}>
+      <StatementForm account={account} onDone={() => onOpenChange(false)} />
     </Sheet>
   );
 }
@@ -54,22 +42,22 @@ function StatementForm({
   const [draft, setDraft] = useState(() => toStatementDraft(account));
   const statement = readStatement(draft);
   return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (
-          statement &&
-          (await run(() =>
-            setStatement({ ...statement, closedOn, id: account._id })
-          ))
-        ) {
-          onDone();
-        }
-      }}
-      {...stylex.props(styles.form)}
+    <Form
+      onSave={
+        statement &&
+        (async () => {
+          if (
+            await run(() =>
+              setStatement({ ...statement, closedOn, id: account._id })
+            )
+          ) {
+            onDone();
+          }
+        })
+      }
+      pending={pending}
     >
-      <Field>
-        <FieldLabel>Statement balance</FieldLabel>
+      <Field label="Statement balance">
         <AmountInput
           onValueChange={(balance) => setDraft({ ...draft, balance })}
           placeholder=""
@@ -77,31 +65,13 @@ function StatementForm({
         />
         <FieldDescription>Leave it empty to use our estimate.</FieldDescription>
       </Field>
-      <Field>
-        <FieldLabel>Minimum due (optional)</FieldLabel>
+      <Field label="Minimum due (optional)">
         <AmountInput
           onValueChange={(minimum) => setDraft({ ...draft, minimum })}
           placeholder=""
           value={draft.minimum}
         />
       </Field>
-      <Button
-        disabled={!statement}
-        fullWidth
-        loading={pending}
-        size="lg"
-        type="submit"
-      >
-        Save
-      </Button>
-    </form>
+    </Form>
   );
 }
-
-const styles = stylex.create({
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceLarge,
-  },
-});

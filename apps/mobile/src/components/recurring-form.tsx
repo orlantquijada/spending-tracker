@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type { Doc } from "@/convex/_generated/dataModel";
 import { selection } from "@/lib/haptics";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { isEveryday } from "@/shared/accounts";
-import { MAX_NAME, subsOf } from "@/shared/categories";
-import type { RecurringDraft } from "@/shared/recurring";
+import { openEveryday } from "@/shared/accounts";
+import { KINDS, MAX_NAME, subsOf } from "@/shared/categories";
+import type { RecurringDraft, SavedRecurring } from "@/shared/recurring";
 import {
   amountLabel,
   autoText,
@@ -24,17 +24,12 @@ import { AmountInput } from "./amount-input";
 import { CategoryPicker } from "./category-picker";
 import { ChooseAccount, ChooseCategory } from "./choose-row";
 import { DateField } from "./date-field";
-import { Button } from "./ui/button";
-import { Field, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Pill } from "./ui/pill";
 import { Segmented } from "./ui/segmented";
 import { Text } from "./ui/text";
-
-type Draft = RecurringDraft<Id<"accounts">, Id<"categories">>;
-type Saved = NonNullable<
-  ReturnType<typeof readRecurring<Id<"accounts">, Id<"categories">>>
->;
 
 /** A new recurring item, or the rule of a saved one. */
 export function RecurringForm({
@@ -48,19 +43,20 @@ export function RecurringForm({
 }: {
   accounts: Account[];
   categories: Doc<"categories">[];
-  initial?: Draft;
+  initial?: RecurringDraft;
   /** A saved installment, whose price can't change. */
   installment?: boolean;
   /** A saved item's next date. */
   nextDate?: string;
   /** `date` is missing when the next date didn't change. */
-  onSave: (saved: Saved, date: string | undefined) => void;
+  onSave: (saved: SavedRecurring, date: string | undefined) => void;
   pending: boolean;
 }) {
   const today = useToday();
-  const [draft, setDraft] = useState<Draft>(initial);
+  const [draft, setDraft] = useState<RecurringDraft>(initial);
   const [picking, setPicking] = useState<"account" | "category" | null>(null);
-  const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+  const set = (patch: Partial<RecurringDraft>) =>
+    setDraft({ ...draft, ...patch });
   const saved = readRecurring(draft);
   const plan = readPlan(draft);
   const account = accounts.find(({ _id }) => _id === draft.accountId);
@@ -79,15 +75,11 @@ export function RecurringForm({
               subcategoryId: undefined,
             })
           }
-          options={[
-            { label: "Spending", value: "spending" },
-            { label: "Income", value: "income" },
-          ]}
+          options={[...KINDS]}
           value={draft.kind}
         />
       )}
       <Field label="Name">
-        <FieldLabel />
         <Input
           maxLength={MAX_NAME}
           onChangeText={(name) => set({ name })}
@@ -97,7 +89,6 @@ export function RecurringForm({
       </Field>
       {installment ? null : (
         <Field label={amountLabel(draft)}>
-          <FieldLabel />
           <AmountInput
             onChangeText={(amount) => set({ amount })}
             value={draft.amount}
@@ -196,23 +187,12 @@ export function RecurringForm({
           {autoText(draft.auto)}
         </Text>
       </View>
-      <Button
-        disabled={!saved}
-        fullWidth
-        loading={pending}
-        onPress={() => {
-          if (saved) {
-            onSave(saved, draft.date);
-          }
-        }}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton
+        onSave={saved && (() => onSave(saved, draft.date))}
+        pending={pending}
+      />
       <AccountPicker
-        accounts={accounts.filter(
-          (choice) => !choice.archived && isEveryday(choice)
-        )}
+        accounts={openEveryday(accounts)}
         onChange={(accountId) => set({ accountId })}
         onOpenChange={(open) => setPicking(open ? "account" : null)}
         open={picking === "account"}

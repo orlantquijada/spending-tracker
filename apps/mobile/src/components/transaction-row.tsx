@@ -1,3 +1,5 @@
+import { router } from "expo-router";
+import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -87,6 +89,21 @@ export function TransactionRow({
     <Row onPress={onPress}>{content}</Row>
   ) : (
     <PlainRow>{content}</PlainRow>
+  );
+}
+
+/** One the server has. It opens for editing, unless it's a correction. */
+export function SavedRow(
+  props: ComponentProps<typeof TransactionRow> & { row: Doc<"transactions"> }
+) {
+  const { _id: id, kind } = props.row;
+  const open = () =>
+    router.push({ params: { id }, pathname: "/transactions/[id]" });
+  return (
+    <TransactionRow
+      {...props}
+      onPress={kind === "adjustment" ? undefined : open}
+    />
   );
 }
 

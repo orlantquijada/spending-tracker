@@ -2,10 +2,7 @@ import type { Every } from "./dates";
 import { periodOf } from "./dates";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
-// What the Budgets screens and To do work out, and the budget form's draft.
-
 interface Budget {
-  _id: string;
   amount: number;
   categoryId: string;
   /** The current period's first and last day. */
@@ -151,11 +148,7 @@ export function startOf({ period, startDate }: BudgetDraft, today: string) {
 }
 
 /** How often a draft repeats, or undefined when the number isn't valid. */
-export function readEvery({
-  count,
-  period,
-  unit,
-}: BudgetDraft): Every | undefined {
+function readEvery({ count, period, unit }: BudgetDraft): Every | undefined {
   if (period !== "custom") {
     return { count: 1, unit: period };
   }
@@ -165,6 +158,14 @@ export function readEvery({
 
 export const isEvery = ({ count, unit }: Every) =>
   Number.isInteger(count) && count >= 1 && count <= MAX_COUNT[unit];
+
+/** The form's line about the draft's current period. */
+export function periodText(draft: BudgetDraft, today: string) {
+  const every = readEvery(draft);
+  return every
+    ? `This period: ${formatPeriod(periodOf(startOf(draft, today), every, today), today)}`
+    : `Enter a number from 1 to ${MAX_COUNT[draft.unit]}.`;
+}
 
 /** What the draft would save, or undefined while something is missing. */
 export function readBudget(draft: BudgetDraft, today: string) {

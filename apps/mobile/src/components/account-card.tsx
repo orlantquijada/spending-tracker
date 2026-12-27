@@ -91,7 +91,6 @@ export const accountGrid = StyleSheet.create({
 
 const styles = StyleSheet.create((theme) => ({
   card: {
-    borderCurve: "continuous",
     borderRadius: theme.radiusTile,
     flexGrow: 1,
     gap: theme.spacing.small,

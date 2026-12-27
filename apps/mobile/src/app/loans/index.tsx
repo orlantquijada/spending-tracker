@@ -1,13 +1,11 @@
-import { router, Stack } from "expo-router";
-import { useState } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { AccountBadge } from "@/components/account-badge";
 import { EmptyList } from "@/components/empty-list";
 import { Screen } from "@/components/screen";
-import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { List, Row, RowText } from "@/components/ui/list";
+import { Folded, List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
@@ -19,7 +17,6 @@ const add = () => router.push("/loans/new");
 export default function LoansScreen() {
   const today = useToday();
   const accounts = useAccounts();
-  const [showSettled, setShowSettled] = useState(false);
   const loans = loansIn(accounts ?? []);
   const people = peopleIn(loans, today);
   const open = people.filter((person) => !person.settled);
@@ -45,14 +42,9 @@ export default function LoansScreen() {
       </Row>
     ));
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton icon="add" label="Add a loan" onPress={add} />
-          ),
-        }}
-      />
+    <Screen
+      actions={<IconButton icon="add" label="Add a loan" onPress={add} />}
+    >
       {loans.length > 0 ? (
         <View style={styles.totals}>
           {loanTotals(loans).map(({ amount, label }) => (
@@ -69,16 +61,7 @@ export default function LoansScreen() {
       ) : null}
       {open.length > 0 ? <List>{show(open)}</List> : null}
       {settled.length > 0 ? (
-        <List>
-          <Row
-            expanded={showSettled}
-            onPress={() => setShowSettled(!showSettled)}
-          >
-            <RowText title={`Settled (${settled.length})`} />
-            <Icon name={showSettled ? "expand_less" : "expand_more"} />
-          </Row>
-          {showSettled ? show(settled) : null}
-        </List>
+        <Folded title={`Settled (${settled.length})`}>{show(settled)}</Folded>
       ) : null}
       {accounts && loans.length === 0 ? (
         <EmptyList action="Add a loan" onPress={add}>

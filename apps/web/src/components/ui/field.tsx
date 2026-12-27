@@ -1,35 +1,24 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import * as stylex from "@stylexjs/stylex";
-import { createContext, use } from "react";
 import { useHiddenText } from "@/shared/hide-amounts";
-import { colors, layout, text } from "@/styles/tokens.stylex";
+import { stack } from "@/styles/stack";
+import { colors, text } from "@/styles/tokens.stylex";
 
-// Base UI wires the label, description, and error to the control by id. This
-// only carries `invalid` down, so the control can draw its red border.
-const Invalid = createContext(false);
-export const useFieldInvalid = () => use(Invalid);
-
-export interface FieldProps
-  extends Omit<BaseField.Root.Props, "className" | "style"> {
-  invalid?: boolean;
-}
-
-export function Field({ invalid = false, ...props }: FieldProps) {
+export function Field({
+  children,
+  label,
+  ...props
+}: Omit<BaseField.Root.Props, "className" | "style"> & { label?: string }) {
   return (
-    <Invalid value={invalid}>
-      <BaseField.Root
-        invalid={invalid}
-        {...props}
-        {...stylex.props(styles.field)}
-      />
-    </Invalid>
+    <BaseField.Root {...props} {...stylex.props(stack.small)}>
+      {label ? (
+        <BaseField.Label {...stylex.props(styles.label)}>
+          {label}
+        </BaseField.Label>
+      ) : null}
+      {children}
+    </BaseField.Root>
   );
-}
-
-export function FieldLabel(
-  props: Omit<BaseField.Label.Props, "className" | "style">
-) {
-  return <BaseField.Label {...props} {...stylex.props(styles.label)} />;
 }
 
 export function FieldDescription({
@@ -49,11 +38,6 @@ const styles = stylex.create({
     color: colors.mutedForeground,
     fontSize: text.smallSize,
     lineHeight: text.smallLine,
-  },
-  field: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceSmall,
   },
   label: {
     color: colors.foreground,

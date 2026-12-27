@@ -5,18 +5,18 @@ import { AmountInput } from "@/components/amount-input";
 import { CategoryPicker } from "@/components/category-picker";
 import { ChooseAccount, ChooseCategory } from "@/components/choose-row";
 import { DateField } from "@/components/date-field";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/form";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { isEveryday } from "@/shared/accounts";
-import { MAX_NAME, subsOf } from "@/shared/categories";
-import type { RecurringDraft } from "@/shared/recurring";
+import { openEveryday } from "@/shared/accounts";
+import { KINDS, MAX_NAME, subsOf } from "@/shared/categories";
+import type { RecurringDraft, SavedRecurring } from "@/shared/recurring";
 import {
   amountLabel,
   autoText,
@@ -30,11 +30,6 @@ import {
 } from "@/shared/recurring";
 import { layout } from "@/styles/tokens.stylex";
 
-type Draft = RecurringDraft<Id<"accounts">, Id<"categories">>;
-type Saved = NonNullable<
-  ReturnType<typeof readRecurring<Id<"accounts">, Id<"categories">>>
->;
-
 /** A new recurring item, or the rule of a saved one. */
 export function RecurringForm({
   accounts,
@@ -47,34 +42,27 @@ export function RecurringForm({
 }: {
   accounts: Account[];
   categories: Doc<"categories">[];
-  initial?: Draft;
+  initial?: RecurringDraft;
   /** A saved installment, whose price can't change. */
   installment?: boolean;
   /** A saved item's next date. */
   nextDate?: string;
   /** `date` is missing when the next date didn't change. */
-  onSave: (saved: Saved, date: string | undefined) => void;
+  onSave: (saved: SavedRecurring, date: string | undefined) => void;
   pending: boolean;
 }) {
   const today = useToday();
-  const [draft, setDraft] = useState<Draft>(initial);
+  const [draft, setDraft] = useState<RecurringDraft>(initial);
   const [picking, setPicking] = useState<"account" | "category" | null>(null);
-  const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+  const set = (patch: Partial<RecurringDraft>) =>
+    setDraft({ ...draft, ...patch });
   const saved = readRecurring(draft);
   const plan = readPlan(draft);
   const account = accounts.find(({ _id }) => _id === draft.accountId);
   const category = categories.find(({ _id }) => _id === draft.categoryId);
   const subs = subsOf(categories, draft.categoryId);
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (saved) {
-          onSave(saved, draft.date);
-        }
-      }}
-      {...stylex.props(styles.form)}
-    >
+    <Form onSave={saved && (() => onSave(saved, draft.date))} pending={pending}>
       {installment ? null : (
         <Segmented
           label="Kind"
@@ -86,17 +74,12 @@ export function RecurringForm({
               subcategoryId: undefined,
             })
           }
-          options={[
-            { label: "Spending", value: "spending" },
-            { label: "Income", value: "income" },
-          ]}
+          options={[...KINDS]}
           value={draft.kind}
         />
       )}
-      <Field>
-        <FieldLabel>Name</FieldLabel>
+      <Field label="Name">
         <Input
-          autoComplete="off"
           maxLength={MAX_NAME}
           onValueChange={(name) => set({ name })}
           placeholder={draft.kind === "income" ? "Salary" : "Netflix"}
@@ -104,8 +87,7 @@ export function RecurringForm({
         />
       </Field>
       {installment ? null : (
-        <Field>
-          <FieldLabel>{amountLabel(draft)}</FieldLabel>
+        <Field label={amountLabel(draft)}>
           <AmountInput
             onValueChange={(amount) => set({ amount })}
             value={draft.amount}
@@ -141,7 +123,6 @@ export function RecurringForm({
         <div {...stylex.props(styles.every)}>
           <Input
             aria-label="How many"
-            autoComplete="off"
             inputMode="numeric"
             maxLength={3}
             onValueChange={(count) => set({ count })}
@@ -170,7 +151,6 @@ export function RecurringForm({
             <div {...stylex.props(styles.every)}>
               <Input
                 aria-label="How many payments"
-                autoComplete="off"
                 inputMode="numeric"
                 maxLength={3}
                 onValueChange={(payments) => set({ payments })}
@@ -204,19 +184,8 @@ export function RecurringForm({
           {autoText(draft.auto)}
         </Text>
       </div>
-      <Button
-        disabled={!saved}
-        fullWidth
-        loading={pending}
-        size="lg"
-        type="submit"
-      >
-        Save
-      </Button>
       <AccountPicker
-        accounts={accounts.filter(
-          (choice) => !choice.archived && isEveryday(choice)
-        )}
+        accounts={openEveryday(accounts)}
         onChange={(accountId) => set({ accountId })}
         onOpenChange={(open) => setPicking(open ? "account" : null)}
         open={picking === "account"}
@@ -229,7 +198,7 @@ export function RecurringForm({
         onOpenChange={(open) => setPicking(open ? "category" : null)}
         open={picking === "category"}
       />
-    </form>
+    </Form>
   );
 }
 
@@ -240,7 +209,6 @@ const styles = stylex.create({
     gap: layout.spaceSmall,
     gridTemplateColumns: "72px 1fr",
   },
-  form: { display: "flex", flexDirection: "column", gap: layout.spaceLarge },
   group: { display: "flex", flexDirection: "column", gap: layout.spaceSmall },
   wrap: { display: "flex", flexWrap: "wrap", gap: layout.spaceSmall },
 });

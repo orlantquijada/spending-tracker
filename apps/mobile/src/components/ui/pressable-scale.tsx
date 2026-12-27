@@ -20,13 +20,12 @@ export type PressableScaleProps = Omit<PressableProps, "children" | "style"> & {
   style?: StyleProp<ViewStyle> | ((pressed: boolean) => StyleProp<ViewStyle>);
 };
 
-/** Pressable that springs down on press-in and back on release, like v1's. */
+/** Pressable that springs down on press-in and back on release. */
 export function PressableScale({
   children,
   scale = PRESS.scale,
   style,
   onPressIn,
-  onPressOut,
   ...props
 }: PressableScaleProps) {
   const [pressed, setPressed] = useState(false);
@@ -44,10 +43,9 @@ export function PressableScale({
         }
         onPressIn?.(event);
       }}
-      onPressOut={(event) => {
+      onPressOut={() => {
         setPressed(false);
         current.set(withSpring(1, PRESS.spring));
-        onPressOut?.(event);
       }}
       pressRetentionOffset={16}
       {...props}

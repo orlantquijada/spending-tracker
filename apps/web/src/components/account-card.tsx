@@ -9,7 +9,7 @@ import { cardDue } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 import { useHideMoney } from "@/shared/hide-amounts";
 import { press } from "@/styles/press";
-import { colors, layout, text } from "@/styles/tokens.stylex";
+import { layout, text } from "@/styles/tokens.stylex";
 
 /** An account as a card of its color, with what a credit card needs next. */
 export function AccountCard({ account }: { account: Account }) {
@@ -76,10 +76,6 @@ const styles = stylex.create({
     gridColumn: { ":last-child:nth-child(odd)": "1 / -1", default: null },
     minHeight: 104,
     minWidth: 0,
-    outlineColor: colors.ring,
-    outlineOffset: 2,
-    outlineStyle: { ":focus-visible": "solid", default: "none" },
-    outlineWidth: 2,
     padding: 14,
     textAlign: "start",
   },

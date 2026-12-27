@@ -1,8 +1,10 @@
+import type { Doc } from "../convex/_generated/dataModel";
 import type { Every } from "./dates";
 import { nextRepeat } from "./dates";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
-// Recurring items: their form, and how they read. The same on both apps.
+type Item = Doc<"recurring">;
+type Installment = NonNullable<Item["installment"]>;
 
 /** The most days, weeks, or months between two dates. */
 export const MAX_EVERY = 365;
@@ -18,10 +20,8 @@ export const UNITS = [
 
 /** Still repeating. A finished installment keeps its next date, but has nothing
  * left to bill. */
-export const isActive = (item: {
-  installment?: { unbilled: number };
-  nextDate?: string;
-}) => item.nextDate !== undefined && item.installment?.unbilled !== 0;
+export const isActive = ({ installment, nextDate }: Item) =>
+  nextDate !== undefined && installment?.unbilled !== 0;
 
 const ONCE = { day: "Daily", month: "Monthly", week: "Weekly" };
 
@@ -29,23 +29,14 @@ const ONCE = { day: "Daily", month: "Monthly", week: "Weekly" };
 export const everyText = ({ count, unit }: Every) =>
   count === 1 ? ONCE[unit] : `Every ${count} ${unit}s`;
 
-/** "Monthly, 9 left. Next Jan 5", or that it's over. The date's spaces don't
- * break, so a second line starts at "Next". */
-export const itemText = (
-  item: { every: Every; installment?: Installment; nextDate?: string },
-  today: string
-) =>
+/** "Monthly, 9 left. Next Jan 5", or just "Monthly" once it's over. The date's
+ * spaces don't break, so a second line starts at "Next". */
+export const itemText = (item: Item, today: string) =>
   isActive(item) && item.nextDate
     ? `${everyText(item.every)}${
         item.installment ? `, ${item.installment.left} left` : ""
       }. ${`Next ${formatDate(item.nextDate, today)}`.replaceAll(" ", "\u00A0")}`
     : everyText(item.every);
-
-interface Installment {
-  count: number;
-  left: number;
-  unbilled: number;
-}
 
 /** A new installment: its price, and how many payments it's split into. */
 interface Plan {
@@ -77,10 +68,7 @@ export const leftText = ({ left, unbilled }: Installment) =>
 export function dueAmount({
   amount,
   installment,
-}: {
-  amount?: number;
-  installment?: Installment;
-}) {
+}: Pick<Item, "amount" | "installment">) {
   if (!installment) {
     return amount;
   }
@@ -89,16 +77,7 @@ export function dueAmount({
 }
 
 /** Each date an item has coming, up to and including `until`, and its amount. */
-export function upcoming(
-  item: {
-    amount?: number;
-    every: Every;
-    installment?: Installment;
-    nextDate?: string;
-    startDate: string;
-  },
-  until: string
-) {
+export function upcoming(item: Item, until: string) {
   const { amount, every, startDate } = item;
   const dates: { amount: number; date: string }[] = [];
   let { installment, nextDate: date } = item;
@@ -116,10 +95,8 @@ export function upcoming(
 }
 
 /** Items still repeating, soonest first, and the rest, newest first. */
-export function splitItems<T extends Parameters<typeof isActive>[0]>(
-  items: T[]
-) {
-  const next = ({ nextDate = "" }: T) => nextDate;
+export function splitItems(items: Item[]) {
+  const next = ({ nextDate = "" }: Item) => nextDate;
   return {
     active: items
       .filter(isActive)
@@ -161,12 +138,12 @@ export const autoText = (auto: boolean) =>
     : "It waits in To do from 7 days before, until you pay or skip it.";
 
 /** What the form holds while someone types. */
-export interface RecurringDraft<A, C> {
-  accountId?: A;
+export interface RecurringDraft {
+  accountId?: Item["accountId"];
   amount: string;
   /** Posts by itself. If not, it asks first. */
   auto: boolean;
-  categoryId?: C;
+  categoryId?: Item["categoryId"];
   count: string;
   /** Missing means today for a new item, and no change for a saved one. */
   date?: string;
@@ -174,7 +151,7 @@ export interface RecurringDraft<A, C> {
   name: string;
   /** How many payments, for an installment. Its amount is then the total. */
   payments?: string;
-  subcategoryId?: C;
+  subcategoryId?: Item["subcategoryId"];
   unit: Every["unit"];
 }
 
@@ -188,18 +165,10 @@ export const EMPTY_RECURRING = {
 } as const;
 
 /** An item as its form would show it. */
-export const toRecurringDraft = <A, C>(
-  item: {
-    accountId: A;
-    amount?: number;
-    auto: boolean;
-    categoryId: C;
-    every: Every;
-    name: string;
-    subcategoryId?: C;
-  },
+export const toRecurringDraft = (
+  item: Item,
   kind: "income" | "spending"
-): RecurringDraft<A, C> => ({
+): RecurringDraft => ({
   accountId: item.accountId,
   amount: item.amount === undefined ? "" : toTyped(item.amount),
   auto: item.auto,
@@ -212,14 +181,7 @@ export const toRecurringDraft = <A, C>(
 });
 
 /** The entry form's draft for paying one date of a bill. */
-export const toPayDraft = <A, C>(
-  item: Parameters<typeof dueAmount>[0] & {
-    accountId: A;
-    categoryId: C;
-    name: string;
-    subcategoryId?: C;
-  }
-) => {
+export const toPayDraft = (item: Item) => {
   const { accountId, categoryId, name, subcategoryId } = item;
   const amount = dueAmount(item);
   return {
@@ -249,8 +211,10 @@ export function readPlan({
     : undefined;
 }
 
+export type SavedRecurring = NonNullable<ReturnType<typeof readRecurring>>;
+
 /** What the draft would save, or undefined while something is missing. */
-export function readRecurring<A, C>(draft: RecurringDraft<A, C>) {
+export function readRecurring(draft: RecurringDraft) {
   const { accountId, auto, categoryId, subcategoryId, unit } = draft;
   const name = draft.name.trim();
   // A bill that varies has none. An automatic item needs one.

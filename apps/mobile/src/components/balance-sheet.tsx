@@ -7,8 +7,8 @@ import { fromTyped } from "@/shared/accounts";
 import { MAX_NOTE } from "@/shared/entry";
 import { formatChange, formatPeso, parsePeso } from "@/shared/format";
 import { AmountInput } from "./amount-input";
-import { Button } from "./ui/button";
-import { Field, FieldDescription, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field, FieldDescription } from "./ui/field";
 import { Input } from "./ui/input";
 import { Sheet } from "./ui/sheet";
 
@@ -53,7 +53,6 @@ function BalanceForm({
           isCard ? "How much do you really owe?" : "What's the real balance?"
         }
       >
-        <FieldLabel />
         <AmountInput onChangeText={setAmount} value={amount} />
         <FieldDescription>
           {balance === undefined || balance === account.balance
@@ -62,27 +61,29 @@ function BalanceForm({
         </FieldDescription>
       </Field>
       <Field label="Note (optional)">
-        <FieldLabel />
         <Input maxLength={MAX_NOTE} onChangeText={setNote} value={note} />
       </Field>
-      <Button
-        disabled={balance === undefined}
-        fullWidth
-        loading={pending}
-        onPress={async () => {
-          if (
-            balance !== undefined &&
-            (await run(() =>
-              adjust({ balance, id: account._id, note, requestId })
-            ))
-          ) {
-            onDone();
-          }
-        }}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton
+        onSave={
+          typed === undefined
+            ? undefined
+            : async () => {
+                if (
+                  await run(() =>
+                    adjust({
+                      balance: fromTyped(account.type, typed),
+                      id: account._id,
+                      note,
+                      requestId,
+                    })
+                  )
+                ) {
+                  onDone();
+                }
+              }
+        }
+        pending={pending}
+      />
     </>
   );
 }

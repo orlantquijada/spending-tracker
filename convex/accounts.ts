@@ -27,9 +27,6 @@ export const list = query({
   args: { today: v.string() },
   handler: async (ctx, { today: day }) => {
     const userId = await requireUserId(ctx);
-    if (!isDate(day)) {
-      throw new ConvexError("Choose a valid date");
-    }
     return await listAccounts(
       ctx,
       userId,
@@ -52,6 +49,9 @@ export async function listAccounts(
   recurring: Doc<"recurring">[],
   day: string
 ) {
+  if (!isDate(day)) {
+    throw new ConvexError("Choose a valid date");
+  }
   const accounts = await ctx.db
     .query("accounts")
     .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -92,6 +92,7 @@ export async function listAccounts(
         start:
           start?.kind === "transfer"
             ? {
+                _id: start._id,
                 accountId: start.otherAccountId,
                 amount: Math.abs(start.amount),
                 date: start.date,

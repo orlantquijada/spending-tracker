@@ -9,6 +9,7 @@ import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
 import { goalState, targetText } from "@/shared/goals";
+import { panel } from "@/styles/panel";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 import { Text } from "./ui/text";
@@ -27,7 +28,7 @@ export function GoalCard({
   const { behind, share, text } = goalState(goal, today);
   const late = !archived && behind !== undefined;
   return (
-    <View style={styles.card}>
+    <View style={[panel.base, styles.card]}>
       <Text tone="muted" variant="label">
         Saved
       </Text>
@@ -96,11 +97,5 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.small,
     marginTop: theme.spacing.small,
   },
-  card: {
-    backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
-    borderRadius: theme.radiusTile,
-    gap: theme.spacing.small,
-    padding: theme.spacing.medium,
-  },
+  card: { gap: theme.spacing.small },
 }));

@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useMemo } from "react";
 import { api } from "@/convex/_generated/api";
 import { addMonths, dayInMonth, parts } from "./dates";
+import { formatDate, formatPeso } from "./format";
 import type { ListRow } from "./transactions";
 
 // What the Stats tab works out. It reads what Home and Transactions read, so
@@ -44,6 +45,20 @@ export function sumDays(rows: ListRow[]) {
   }
   return { days, total };
 }
+
+/** "Dec 5, earned ₱100, spent ₱20", for a screen reader. */
+export const dayLabel = (
+  date: string,
+  { income, spending }: DaySums,
+  today: string
+) =>
+  [
+    formatDate(date, today),
+    income > 0 && `earned ${formatPeso(income)}`,
+    spending > 0 && `spent ${formatPeso(spending)}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 const TREND_MONTHS = 6;
 

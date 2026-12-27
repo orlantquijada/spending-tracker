@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { LoanForm } from "@/components/loan-form";
-import { Page, useGoBack } from "@/components/page";
+import { Page } from "@/components/page";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
-import { useSubmit } from "@/lib/use-submit";
+import { useSave } from "@/lib/use-save";
 import { EMPTY_LOAN } from "@/shared/loans";
 
 interface Search {
@@ -19,21 +19,18 @@ export const Route = createFileRoute("/loans/new")({
 
 function NewLoan() {
   const { person = "" } = Route.useSearch();
-  const goBack = useGoBack();
   const accounts = useAccounts();
   const create = useMutation(api.loans.create);
-  const { pending, requestId, run } = useSubmit();
+  const { pending, requestId, save } = useSave();
   return (
     <Page title="New loan">
       {accounts ? (
         <LoanForm
           accounts={accounts}
           initial={{ ...EMPTY_LOAN, person }}
-          onSave={async (loan, direction) => {
-            if (await run(() => create({ ...loan, direction, requestId }))) {
-              goBack();
-            }
-          }}
+          onSave={(loan, direction) =>
+            save(() => create({ ...loan, direction, requestId }))
+          }
           pending={pending}
         />
       ) : null}

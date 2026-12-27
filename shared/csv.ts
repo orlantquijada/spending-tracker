@@ -1,4 +1,5 @@
 import type { ConvexReactClient } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { today } from "./dates";
 import type { ListRow } from "./transactions";
@@ -56,11 +57,11 @@ export async function exportCsv(client: ConvexReactClient) {
   let cursor: string | null = null;
   let done = false;
   while (!done) {
-    // biome-ignore lint/performance/noAwaitInLoops: each page starts where the last one ended.
-    const next: Awaited<ReturnType<typeof readPage>> = await readPage(
-      client,
-      cursor
-    );
+    const next: FunctionReturnType<typeof api.transactions.page> =
+      // biome-ignore lint/performance/noAwaitInLoops: each page starts where the last one ended.
+      await client.query(api.transactions.page, {
+        paginationOpts: { cursor, numItems: PAGE },
+      });
     rows.push(...next.page);
     cursor = next.continueCursor;
     done = next.isDone;
@@ -75,8 +76,3 @@ export async function exportCsv(client: ConvexReactClient) {
     text: toCsv(rows, accounts, categories),
   };
 }
-
-const readPage = (client: ConvexReactClient, cursor: string | null) =>
-  client.query(api.transactions.page, {
-    paginationOpts: { cursor, numItems: PAGE },
-  });

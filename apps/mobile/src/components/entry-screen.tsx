@@ -72,15 +72,13 @@ export function EntryScreen({
             returnKeyType="done"
             selectionColor={theme.colors.accent}
             style={styles.note}
-            underlineColorAndroid="transparent"
             value={draft.note}
           />
           <DateField onChange={(next) => set({ date: next })} value={date} />
         </View>
         <Keypad
-          canSave={onSave !== undefined}
           onChange={(next) => set({ amount: next })}
-          onSave={() => onSave?.()}
+          onSave={onSave}
           saving={saving}
           value={draft.amount}
         />

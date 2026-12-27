@@ -29,8 +29,8 @@ const transaction = {
   amount: v.number(),
   date: v.string(),
   note: v.optional(v.string()),
-  // Made by the client, so a retried save finds the first one. Both sides of a
-  // transfer share it.
+  // The same for every retry of a save, so a retry finds the first one. Both
+  // sides of a transfer share it.
   requestId: v.string(),
   userId: v.string(),
 };

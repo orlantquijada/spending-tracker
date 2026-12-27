@@ -8,7 +8,7 @@ import { press } from "@/styles/press";
 import { colors, fonts, layout, text } from "@/styles/tokens.stylex";
 import { CategoryIcon } from "./category-icon";
 
-type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
+export type Category = Pick<Doc<"categories">, "color" | "icon" | "name">;
 
 /** A category as a tile of its color. With an amount, it fills up from the
  * bottom, so the grid reads as a chart. */
@@ -159,10 +159,6 @@ const styles = stylex.create({
     isolation: "isolate",
     justifyContent: "center",
     minHeight: 72,
-    outlineColor: colors.ring,
-    outlineOffset: 2,
-    outlineStyle: { ":focus-visible": "solid", default: "none" },
-    outlineWidth: 2,
     overflow: "hidden",
     paddingBlock: 8,
     paddingInline: 4,

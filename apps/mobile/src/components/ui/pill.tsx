@@ -3,14 +3,13 @@ import type { PressableScaleProps } from "./pressable-scale";
 import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
 
-/** A rounded chip, for filters and quick choices. */
+/** A rounded chip. A string child is its label. Anything else fills a row. */
 export function Pill({
   children,
   selected = false,
   variant = "outline",
   ...props
 }: Omit<PressableScaleProps, "scale" | "style"> & {
-  /** A string is the label. Anything else lays out in a row. */
   selected?: boolean;
   variant?: "outline" | "secondary";
 }) {
@@ -49,7 +48,7 @@ const styles = StyleSheet.create((theme) => ({
     minHeight: 40,
     paddingHorizontal: 14,
   },
-  secondary: { backgroundColor: theme.colors.secondary },
+  secondary: { backgroundColor: theme.colors.muted },
   selected: {
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,

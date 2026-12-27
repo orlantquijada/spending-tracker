@@ -1,7 +1,8 @@
+import type { ObjectType } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { isDate, today } from "../shared/dates";
 import { openGoals } from "../shared/goals";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { mutation } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
@@ -16,10 +17,7 @@ const fields = {
   target: v.number(),
 };
 
-type Fields = Pick<
-  Extract<Doc<"accounts">, { type: "goal" }>,
-  "endDate" | "name" | "target"
->;
+type Fields = ObjectType<typeof fields>;
 
 /** Adds an empty goal. Open goals have different names, so a double tap can't
  * add two. */

@@ -1,12 +1,14 @@
 import { AuthView } from "@clerk/expo/native-components";
 import { useState } from "react";
-import { Button, Modal } from "react-native";
-import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { Button, Modal, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { Heading } from "@/components/ui/text";
 
 export default function SignInScreen() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   return (
-    <PlaceholderScreen title="Spending Tracker">
+    <View style={styles.container}>
+      <Heading variant="title">Spending Tracker</Heading>
       <Button onPress={() => setIsAuthOpen(true)} title="Sign in" />
       <Modal
         animationType="slide"
@@ -15,6 +17,17 @@ export default function SignInScreen() {
       >
         <AuthView onDismiss={() => setIsAuthOpen(false)} />
       </Modal>
-    </PlaceholderScreen>
+    </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    alignItems: "center",
+    backgroundColor: theme.colors.background,
+    flex: 1,
+    gap: theme.spacing.large,
+    justifyContent: "center",
+    padding: theme.spacing.large,
+  },
+}));

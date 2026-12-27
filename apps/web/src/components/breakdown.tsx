@@ -38,25 +38,21 @@ export function Breakdown({
   const lookUp = (id: string, kind: By) => {
     const account = accounts.find(({ _id }) => _id === id);
     const category = categories.find(({ _id }) => _id === id);
-    return kind === "account"
-      ? {
-          badge: (size?: number) => (
-            <AccountBadge
-              color={account?.color}
-              size={size}
-              type={account?.type}
-            />
-          ),
-          color: shadeOf("bar", account?.color),
-          name: account?.name,
-        }
-      : {
-          badge: (size?: number) => (
-            <CategoryBadge category={category} size={size} />
-          ),
-          color: shadeOf("bar", category?.color),
-          name: category?.name,
-        };
+    const found = account ?? category;
+    return {
+      badge: (size?: number) =>
+        kind === "account" ? (
+          <AccountBadge
+            color={account?.color}
+            size={size}
+            type={account?.type}
+          />
+        ) : (
+          <CategoryBadge category={category} size={size} />
+        ),
+      color: shadeOf("bar", found?.color),
+      name: found?.name,
+    };
   };
   return (
     <List>

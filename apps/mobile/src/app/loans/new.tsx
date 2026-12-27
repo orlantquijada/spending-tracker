@@ -4,27 +4,23 @@ import { LoanForm } from "@/components/loan-form";
 import { Screen } from "@/components/screen";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
-import { useGoBack } from "@/lib/use-go-back";
-import { useSubmit } from "@/lib/use-submit";
+import { useSave } from "@/lib/use-save";
 import { EMPTY_LOAN } from "@/shared/loans";
 
 export default function NewLoanScreen() {
   const { person = "" } = useLocalSearchParams<{ person?: string }>();
-  const goBack = useGoBack();
   const accounts = useAccounts();
   const create = useMutation(api.loans.create);
-  const { pending, requestId, run } = useSubmit();
+  const { pending, requestId, save } = useSave();
   return (
     <Screen>
       {accounts ? (
         <LoanForm
           accounts={accounts}
           initial={{ ...EMPTY_LOAN, person }}
-          onSave={async (loan, direction) => {
-            if (await run(() => create({ ...loan, direction, requestId }))) {
-              goBack();
-            }
-          }}
+          onSave={(loan, direction) =>
+            save(() => create({ ...loan, direction, requestId }))
+          }
           pending={pending}
         />
       ) : null}

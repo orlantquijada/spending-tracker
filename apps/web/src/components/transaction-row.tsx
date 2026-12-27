@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
+import { useNavigate } from "@tanstack/react-router";
 import { Repeat } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { CategoryBadge } from "@/components/category-tile";
 import { PlainRow, Row, RowText } from "@/components/ui/list";
@@ -86,6 +87,21 @@ export function TransactionRow({
     <Row onClick={onClick}>{content}</Row>
   ) : (
     <PlainRow>{content}</PlainRow>
+  );
+}
+
+/** One the server has. It opens for editing, unless it's a correction. */
+export function SavedRow(
+  props: ComponentProps<typeof TransactionRow> & { row: Doc<"transactions"> }
+) {
+  const navigate = useNavigate();
+  const { _id: id, kind } = props.row;
+  const open = () => navigate({ params: { id }, to: "/transactions/$id" });
+  return (
+    <TransactionRow
+      {...props}
+      onClick={kind === "adjustment" ? undefined : open}
+    />
   );
 }
 

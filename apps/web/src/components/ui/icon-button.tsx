@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { press } from "@/styles/press";
 import { colors, layout } from "@/styles/tokens.stylex";
-import type { ButtonSize, ButtonVariant } from "./button";
+import type { ButtonSize } from "./button";
 import { Spinner } from "./spinner";
 
 export interface IconButtonProps
@@ -15,19 +15,17 @@ export interface IconButtonProps
   label: string;
   loading?: boolean;
   size?: ButtonSize;
-  variant?: ButtonVariant;
 }
 
 /**
  * A round icon button. Like mobile's, the touch target reaches the control
- * height (48 px) while the circle keeps the button height.
+ * height while the circle keeps the button height.
  */
 export function IconButton({
-  icon,
+  icon: Icon,
   label,
   loading = false,
   size = "default",
-  variant = "ghost",
   disabled = false,
   ...props
 }: IconButtonProps) {
@@ -42,12 +40,18 @@ export function IconButton({
       {...stylex.props(
         styles.base,
         press.scale,
-        styles[variant],
         sizes[size],
         disabled && styles.disabled
       )}
     >
-      <Glyph icon={icon} loading={loading} size={size} />
+      {/* aria-busy on the button carries the state; the ring itself stays silent. */}
+      {loading ? (
+        <span aria-hidden>
+          <Spinner size={iconSizes[size]} />
+        </span>
+      ) : (
+        <Icon aria-hidden size={iconSizes[size]} />
+      )}
     </BaseButton>
   );
 }
@@ -56,45 +60,18 @@ export interface IconLinkProps
   extends Omit<LinkProps, "children" | "className" | "style"> {
   icon: LucideIcon;
   label: string;
-  size?: ButtonSize;
-  variant?: ButtonVariant;
 }
 
 /** IconButton's look on a router link, so it's announced as a link. */
-export function IconLink({
-  icon,
-  label,
-  size = "default",
-  variant = "ghost",
-  ...props
-}: IconLinkProps) {
+export function IconLink({ icon: Icon, label, ...props }: IconLinkProps) {
   return (
     <Link
       aria-label={label}
       {...props}
-      {...stylex.props(styles.base, press.scale, styles[variant], sizes[size])}
+      {...stylex.props(styles.base, press.scale, sizes.lg)}
     >
-      <Glyph icon={icon} size={size} />
+      <Icon aria-hidden size={iconSizes.lg} />
     </Link>
-  );
-}
-
-function Glyph({
-  icon: Icon,
-  loading = false,
-  size,
-}: {
-  icon: LucideIcon;
-  loading?: boolean;
-  size: ButtonSize;
-}) {
-  // aria-busy on the button carries the state; the ring itself stays silent.
-  return loading ? (
-    <span aria-hidden>
-      <Spinner size={iconSizes[size]} />
-    </span>
-  ) : (
-    <Icon aria-hidden size={iconSizes[size]} />
   );
 }
 
@@ -111,71 +88,27 @@ const styles = stylex.create({
       position: "absolute",
     },
     alignItems: "center",
+    backgroundColor: {
+      ":hover": { default: null, [HOVER]: colors.muted },
+      default: "transparent",
+    },
     borderColor: "transparent",
     borderRadius: "50%",
     borderStyle: "solid",
     borderWidth: 1,
+    color: colors.foreground,
     cursor: { ":disabled": "default", default: "pointer" },
     display: "inline-flex",
     flexShrink: 0,
     justifyContent: "center",
-    outlineColor: colors.ring,
-    outlineOffset: 2,
-    outlineStyle: { ":focus-visible": "solid", default: "none" },
-    outlineWidth: 2,
     padding: 0,
     position: "relative",
     textDecoration: "none",
     userSelect: "none",
   },
-  default: {
-    backgroundColor: {
-      ":hover": {
-        default: null,
-        [HOVER]: `color-mix(in srgb, ${colors.primary} 90%, transparent)`,
-      },
-      default: colors.primary,
-    },
-    color: colors.primaryForeground,
-  },
-  destructive: {
-    backgroundColor: {
-      ":hover": {
-        default: null,
-        [HOVER]: `color-mix(in srgb, ${colors.destructive} 90%, transparent)`,
-      },
-      default: colors.destructive,
-    },
-    color: colors.destructiveForeground,
-  },
   // Matches mobile: only disabled dims, not loading.
   disabled: {
     opacity: 0.5,
-  },
-  ghost: {
-    backgroundColor: {
-      ":hover": { default: null, [HOVER]: colors.muted },
-      default: "transparent",
-    },
-    color: colors.foreground,
-  },
-  link: {
-    backgroundColor: "transparent",
-    color: colors.foreground,
-  },
-  secondary: {
-    backgroundColor: {
-      ":hover": {
-        default: null,
-        [HOVER]: `color-mix(in srgb, ${colors.secondary} 80%, transparent)`,
-      },
-      default: colors.secondary,
-    },
-    color: colors.secondaryForeground,
-  },
-  soft: {
-    backgroundColor: "color-mix(in srgb, currentColor 12%, transparent)",
-    color: "inherit",
   },
 });
 

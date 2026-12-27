@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
-import { useTodos } from "@/lib/use-todos";
+import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
+import { useTodos } from "@/shared/use-todos";
 import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/_tabs/to-do")({ component: ToDo });
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_tabs/to-do")({ component: ToDo });
 type TodoRow = NonNullable<ReturnType<typeof useTodos>>[number];
 
 function ToDo() {
-  const rows = useTodos();
+  const rows = useTodos(useToday());
   const open = useOpen();
   return (
     <>

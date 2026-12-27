@@ -15,6 +15,7 @@ import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useOffline } from "@/lib/use-offline";
 import { useToday } from "@/lib/use-today";
+import { KINDS } from "@/shared/categories";
 import { isDate } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
 import { sumDays, useTrend } from "@/shared/stats";
@@ -106,10 +107,7 @@ function Stats() {
             onChange={(next) =>
               show({ kind: next === "income" ? "income" : undefined })
             }
-            options={[
-              { label: "Spending", value: "spending" },
-              { label: "Income", value: "income" },
-            ]}
+            options={[...KINDS]}
             value={kind}
           />
           <KindStats
@@ -252,7 +250,6 @@ const styles = stylex.create({
     flexDirection: "column",
     flexGrow: 1,
     minWidth: 0,
-    overflowWrap: "anywhere",
   },
   totals: { display: "flex", gap: layout.spaceMedium },
 });

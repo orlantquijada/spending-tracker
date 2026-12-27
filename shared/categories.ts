@@ -1,7 +1,5 @@
 import { themes } from "./tokens";
 
-// Category choices both apps and the server share.
-
 export const COLOR_COUNT = themes.light.colors.shades.bar.length;
 export const MAX_NAME = 40;
 
@@ -50,6 +48,11 @@ export const ICONS = [
 ] as const;
 
 export type IconName = (typeof ICONS)[number];
+
+export const KINDS = [
+  { label: "Spending", value: "spending" },
+  { label: "Income", value: "income" },
+] as const;
 
 interface Starter {
   color: number;

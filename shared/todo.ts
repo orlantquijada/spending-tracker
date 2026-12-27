@@ -1,3 +1,4 @@
+import type { Id } from "../convex/_generated/dataModel";
 import { budgetState } from "./budgets";
 import { formatDate, formatPeso } from "./format";
 
@@ -11,8 +12,8 @@ interface Shared {
   key: string;
 }
 
-export interface CardTodo<Id = string> extends Shared {
-  accountId: Id;
+interface CardTodo extends Shared {
+  accountId: Id<"accounts">;
   /** No figure yet, so the person has to enter the statement. */
   ask: boolean;
   full: number;
@@ -21,9 +22,9 @@ export interface CardTodo<Id = string> extends Shared {
   type: "card";
 }
 
-export interface BudgetTodo<Id = string> extends Shared {
+interface BudgetTodo extends Shared {
   amount: number;
-  budgetId: Id;
+  budgetId: Id<"budgets">;
   color: number;
   icon?: string;
   name: string;
@@ -32,8 +33,8 @@ export interface BudgetTodo<Id = string> extends Shared {
 }
 
 /** A goal that's behind. Its date is when that money was due. */
-export interface GoalTodo<Id = string> extends Shared {
-  accountId: Id;
+interface GoalTodo extends Shared {
+  accountId: Id<"accounts">;
   name: string;
   /** What to add to catch up. */
   short: number;
@@ -41,7 +42,7 @@ export interface GoalTodo<Id = string> extends Shared {
 }
 
 /** A recurring item that asks first. */
-export interface BillTodo extends Shared {
+interface BillTodo extends Shared {
   /** Missing when it varies. */
   amount?: number;
   color: number;
@@ -52,8 +53,8 @@ export interface BillTodo extends Shared {
 }
 
 /** A loan with a payment due. */
-export interface LoanTodo<Id = string> extends Shared {
-  accountId: Id;
+interface LoanTodo extends Shared {
+  accountId: Id<"accounts">;
   /** Everything that's late, or else the next payment. */
   amount: number;
   lent: boolean;
@@ -63,21 +64,16 @@ export interface LoanTodo<Id = string> extends Shared {
 }
 
 /** An account that can't cover its next bills. */
-export interface LowTodo<Id = string> extends Shared {
-  accountId: Id;
+interface LowTodo extends Shared {
+  accountId: Id<"accounts">;
   name: string;
   /** What to add so it can. */
   short: number;
   type: "low";
 }
 
-export type Todo<AccountId = string, BudgetId = string> =
-  | BillTodo
-  | BudgetTodo<BudgetId>
-  | CardTodo<AccountId>
-  | GoalTodo<AccountId>
-  | LoanTodo<AccountId>
-  | LowTodo<AccountId>;
+export type Todo =
+  BillTodo | BudgetTodo | CardTodo | GoalTodo | LoanTodo | LowTodo;
 
 interface Words {
   amount?: number;

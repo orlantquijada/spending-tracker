@@ -162,14 +162,7 @@ export const search = query({
     const found = [noted, ...named].flat();
     const sides = await Promise.all(
       found.map((row) =>
-        row.kind === "transfer"
-          ? ctx.db
-              .query("transactions")
-              .withIndex("by_user_request", (q) =>
-                q.eq("userId", userId).eq("requestId", row.requestId)
-              )
-              .collect()
-          : [row]
+        row.kind === "transfer" ? findSaved(ctx, userId, row.requestId) : [row]
       )
     );
     return [...new Map(sides.flat().map((row) => [row._id, row])).values()]

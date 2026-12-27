@@ -13,6 +13,8 @@ interface Props {
   name: string;
   onConfirm: () => Promise<unknown>;
   onDone?: () => void;
+  /** For the icon look. */
+  size?: "lg";
 }
 
 /** Asks, then deletes. The server refuses, and says why, while something uses
@@ -27,7 +29,6 @@ export function ConfirmDelete(props: Props) {
   );
 }
 
-/** Asks, then archives. */
 export function ConfirmArchive(props: Props) {
   return (
     <ConfirmButton
@@ -46,6 +47,7 @@ function ConfirmButton({
   name,
   onConfirm,
   onDone,
+  size,
 }: Props & { action: "Archive" | "Delete"; description: string }) {
   const { pending, run } = useSubmit();
   const [asking, setAsking] = useState(false);
@@ -59,6 +61,7 @@ function ConfirmButton({
           label={`${action} ${name}`}
           loading={pending}
           onClick={ask}
+          size={size}
         />
       ) : (
         <Button

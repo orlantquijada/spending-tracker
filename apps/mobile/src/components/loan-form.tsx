@@ -5,7 +5,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { selection } from "@/lib/haptics";
 import type { Account } from "@/lib/use-accounts";
 import { useToday } from "@/lib/use-today";
-import { isEveryday } from "@/shared/accounts";
+import { openEveryday } from "@/shared/accounts";
 import { MAX_NAME } from "@/shared/categories";
 import { MAX_NOTE } from "@/shared/entry";
 import type { LoanDraft } from "@/shared/loans";
@@ -22,8 +22,8 @@ import { AccountPicker } from "./account-picker";
 import { AmountInput } from "./amount-input";
 import { ChooseAccount } from "./choose-row";
 import { DateField } from "./date-field";
-import { Button } from "./ui/button";
-import { Field, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Pill } from "./ui/pill";
 import { Segmented } from "./ui/segmented";
@@ -65,7 +65,6 @@ export function LoanForm({
       )}
       <View style={styles.group}>
         <Field label={lent ? "Who owes you?" : "Who do you owe?"}>
-          <FieldLabel />
           <Input
             maxLength={MAX_NAME}
             onChangeText={(person) => set({ person })}
@@ -92,7 +91,6 @@ export function LoanForm({
         ) : null}
       </View>
       <Field label="Amount">
-        <FieldLabel />
         <AmountInput
           onChangeText={(amount) => set({ amount })}
           value={draft.amount}
@@ -121,30 +119,18 @@ export function LoanForm({
         <Due draft={draft} set={set} />
       </View>
       <Field label="Note (optional)">
-        <FieldLabel />
         <Input
           maxLength={MAX_NOTE}
           onChangeText={(note) => set({ note })}
           value={draft.note}
         />
       </Field>
-      <Button
-        disabled={!loan}
-        fullWidth
-        loading={pending}
-        onPress={() => {
-          if (loan) {
-            onSave(loan, draft.direction);
-          }
-        }}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton
+        onSave={loan && (() => onSave(loan, draft.direction))}
+        pending={pending}
+      />
       <AccountPicker
-        accounts={accounts.filter(
-          (choice) => !choice.archived && isEveryday(choice)
-        )}
+        accounts={openEveryday(accounts)}
         onChange={(accountId) => set({ accountId })}
         onOpenChange={setPicking}
         open={picking}

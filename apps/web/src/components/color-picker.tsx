@@ -23,7 +23,7 @@ export function ColorPicker({
           type="button"
           {...stylex.props(
             option.option,
-            styles.fill(shadeOf("bar", i)),
+            option.fill(shadeOf("bar", i)),
             i === value && option.selected
           )}
         />
@@ -32,12 +32,9 @@ export function ColorPicker({
   );
 }
 
-const styles = stylex.create({
-  fill: (backgroundColor: string) => ({ backgroundColor }),
-});
-
 /** A grid of choices, for colors and icons. */
 export const option = stylex.create({
+  fill: (backgroundColor: string) => ({ backgroundColor }),
   grid: {
     display: "grid",
     gap: layout.spaceSmall,

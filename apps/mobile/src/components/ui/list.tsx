@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Children, Fragment } from "react";
+import { Children, Fragment, useState } from "react";
 import { Pressable, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { Icon } from "./icon";
 import { Text } from "./text";
 
 /** Rows on one card, with a line between them. */
@@ -98,12 +99,31 @@ export function RowText({
   );
 }
 
+/** Rows that stay folded away until someone opens them. */
+export function Folded({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <List>
+      <Row expanded={open} onPress={() => setOpen(!open)}>
+        <RowText title={title} />
+        <Icon name={open ? "expand_less" : "expand_more"} />
+      </Row>
+      {open ? children : null}
+    </List>
+  );
+}
+
 const styles = StyleSheet.create((theme) => ({
   group: { gap: theme.spacing.small },
   line: { backgroundColor: theme.colors.border, height: 1 },
   list: {
     backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
     borderRadius: theme.radiusTile,
     overflow: "hidden",
   },

@@ -69,9 +69,8 @@ export function EntryScreen({
         <DateField onChange={(next) => set({ date: next })} value={date} />
       </div>
       <Keypad
-        canSave={onSave !== undefined}
         onChange={(next) => set({ amount: next })}
-        onSave={() => onSave?.()}
+        onSave={onSave}
         saving={saving}
         value={draft.amount}
       />

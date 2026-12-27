@@ -48,7 +48,7 @@ export function Button({
   const [background, foreground] = {
     default: [colors.accent, colors.accentForeground],
     destructive: [colors.destructive, colors.destructiveForeground],
-    secondary: [colors.secondary, colors.secondaryForeground],
+    secondary: [colors.muted, colors.foreground],
     // 12% of the text color, so it suits any card or sheet.
     soft: [`${softInk}1f`, softInk],
   }[variant];

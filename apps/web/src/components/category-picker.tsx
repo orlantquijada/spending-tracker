@@ -1,11 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { CategoryTile, tileGrid } from "@/components/category-tile";
-import {
-  Sheet,
-  SheetBody,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { topLevel } from "@/shared/categories";
@@ -27,35 +22,30 @@ export function CategoryPicker({
   open: boolean;
 }) {
   return (
-    <Sheet onOpenChange={onOpenChange} open={open}>
-      <SheetHeader>
-        <SheetTitle>Category</SheetTitle>
-      </SheetHeader>
-      <SheetBody>
-        <div {...stylex.props(styles.groups)}>
-          {(kind ? [kind] : (["spending", "income"] as const)).map((each) => (
-            <div key={each} {...stylex.props(styles.group)}>
-              {kind ? null : (
-                <Text as="h3" tone="muted" variant="label">
-                  {each === "income" ? "Income" : "Spending"}
-                </Text>
-              )}
-              <div {...stylex.props(tileGrid.grid)}>
-                {topLevel(categories, each).map((category) => (
-                  <CategoryTile
-                    category={category}
-                    key={category._id}
-                    onClick={() => {
-                      onChange(category._id);
-                      onOpenChange(false);
-                    }}
-                  />
-                ))}
-              </div>
+    <Sheet onOpenChange={onOpenChange} open={open} title="Category">
+      <div {...stylex.props(styles.groups)}>
+        {(kind ? [kind] : (["spending", "income"] as const)).map((each) => (
+          <div key={each} {...stylex.props(styles.group)}>
+            {kind ? null : (
+              <Text as="h3" tone="muted" variant="label">
+                {each === "income" ? "Income" : "Spending"}
+              </Text>
+            )}
+            <div {...stylex.props(tileGrid.grid)}>
+              {topLevel(categories, each).map((category) => (
+                <CategoryTile
+                  category={category}
+                  key={category._id}
+                  onClick={() => {
+                    onChange(category._id);
+                    onOpenChange(false);
+                  }}
+                />
+              ))}
             </div>
-          ))}
-        </div>
-      </SheetBody>
+          </div>
+        ))}
+      </div>
     </Sheet>
   );
 }

@@ -25,7 +25,6 @@ export function Sheet({
       isPresented={open}
       onDismiss={() => onOpenChange(false)}
       showDragIndicator={false}
-      snapPoints={[]}
     >
       <RNHostView matchContents={{ vertical: true }}>
         <View accessibilityViewIsModal>

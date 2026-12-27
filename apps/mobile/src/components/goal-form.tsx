@@ -7,13 +7,12 @@ import type { GoalDraft } from "@/shared/goals";
 import { EMPTY_GOAL, ENDS, inAYear, paceText, readGoal } from "@/shared/goals";
 import { AmountInput } from "./amount-input";
 import { DateField } from "./date-field";
-import { Button } from "./ui/button";
-import { Field, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Segmented } from "./ui/segmented";
 import { Text } from "./ui/text";
 
-/** A goal's name, target, and end date. */
 export function GoalForm({
   initial = EMPTY_GOAL,
   onSave,
@@ -33,7 +32,6 @@ export function GoalForm({
   return (
     <>
       <Field label="Name">
-        <FieldLabel />
         <Input
           maxLength={MAX_NAME}
           onChangeText={(name) => set({ name })}
@@ -41,7 +39,6 @@ export function GoalForm({
         />
       </Field>
       <Field label="Target">
-        <FieldLabel />
         <AmountInput
           onChangeText={(target) => set({ target })}
           value={draft.target}
@@ -75,19 +72,7 @@ export function GoalForm({
           </Text>
         ) : null}
       </View>
-      <Button
-        disabled={!goal}
-        fullWidth
-        loading={pending}
-        onPress={() => {
-          if (goal) {
-            onSave(goal);
-          }
-        }}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton onSave={goal && (() => onSave(goal))} pending={pending} />
     </>
   );
 }

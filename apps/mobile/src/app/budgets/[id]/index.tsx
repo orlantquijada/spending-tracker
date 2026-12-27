@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { ConfirmDelete } from "@/components/confirm-button";
 import { DaySection } from "@/components/day-section";
 import { Screen } from "@/components/screen";
-import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
@@ -14,12 +14,12 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useShadeOf } from "@/lib/category-color";
 import { useAccounts } from "@/lib/use-accounts";
 import { useGoBack } from "@/lib/use-go-back";
-import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { budgetState, formatPeriod } from "@/shared/budgets";
 import { dayAfter, dayBefore } from "@/shared/dates";
 import { formatPeso } from "@/shared/format";
 import { groupByDay } from "@/shared/transactions";
+import { panel } from "@/styles/panel";
 
 export default function BudgetScreen() {
   const { id } = useLocalSearchParams<{ id: Id<"budgets"> }>();
@@ -30,6 +30,8 @@ export default function BudgetScreen() {
   const shadeOf = useShadeOf();
   const accounts = useAccounts() ?? [];
   const categories = useQuery(api.categories.list) ?? [];
+  const remove = useMutation(api.budgets.remove);
+  const goBack = useGoBack();
   const budget = useQuery(api.budgets.get, { day: picked ?? today, id });
   if (!budget) {
     return (
@@ -43,28 +45,34 @@ export default function BudgetScreen() {
   const show = (next: string) => setPicked(next >= today ? null : next);
   const { over, share, text } = budgetState(budget);
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <View style={styles.actions}>
-              <DeleteButton id={id} />
-              <IconButton
-                icon="edit"
-                label="Edit budget"
-                onPress={() =>
-                  router.push({
-                    params: { id },
-                    pathname: "/budgets/[id]/edit",
-                  })
-                }
-              />
-            </View>
-          ),
-          title: budget.name,
-        }}
-      />
-      <View style={styles.card}>
+    <Screen
+      actions={
+        <View style={styles.actions}>
+          <ConfirmDelete
+            description="Its transactions stay."
+            look="icon"
+            name="this budget"
+            // Leaves first: the budget disappears before the delete finishes.
+            onConfirm={() => {
+              goBack();
+              return remove({ id });
+            }}
+          />
+          <IconButton
+            icon="edit"
+            label="Edit budget"
+            onPress={() =>
+              router.push({
+                params: { id },
+                pathname: "/budgets/[id]/edit",
+              })
+            }
+          />
+        </View>
+      }
+      title={budget.name}
+    >
+      <View style={[panel.base, styles.card]}>
         <View style={styles.period}>
           <IconButton
             icon="chevron_left"
@@ -109,44 +117,9 @@ export default function BudgetScreen() {
   );
 }
 
-function DeleteButton({ id }: { id: Id<"budgets"> }) {
-  const remove = useMutation(api.budgets.remove);
-  const goBack = useGoBack();
-  const { run } = useSubmit();
-  const [asking, setAsking] = useState(false);
-  return (
-    <>
-      <IconButton
-        icon="delete"
-        label="Delete budget"
-        onPress={() => setAsking(true)}
-      />
-      <Dialog
-        actionLabel="Delete"
-        description="Its transactions stay."
-        destructive
-        // Leaves first: the budget disappears before the delete finishes.
-        onConfirm={() => {
-          goBack();
-          run(() => remove({ id }));
-        }}
-        onOpenChange={setAsking}
-        open={asking}
-        title="Delete this budget?"
-      />
-    </>
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   actions: { flexDirection: "row" },
-  card: {
-    backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
-    borderRadius: theme.radiusTile,
-    gap: theme.spacing.small,
-    padding: theme.spacing.medium,
-  },
+  card: { gap: theme.spacing.small },
   empty: { textAlign: "center" },
   period: {
     alignItems: "center",

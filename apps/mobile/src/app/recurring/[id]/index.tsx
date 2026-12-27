@@ -1,11 +1,11 @@
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { Screen } from "@/components/screen";
-import { TransactionRow } from "@/components/transaction-row";
+import { SavedRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
@@ -20,6 +20,7 @@ import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatDay, formatPeso } from "@/shared/format";
 import { everyText, isActive, leftText } from "@/shared/recurring";
+import { panel } from "@/styles/panel";
 
 export default function RecurringItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,26 +38,24 @@ export default function RecurringItemScreen() {
     [...accounts, ...categories].find(({ _id }) => _id === wanted)?.name;
   const active = isActive(item);
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          headerRight: () =>
-            active ? (
-              <IconButton
-                icon="edit"
-                label="Edit recurring item"
-                onPress={() =>
-                  router.push({
-                    params: { id },
-                    pathname: "/recurring/[id]/edit",
-                  })
-                }
-              />
-            ) : null,
-          title: item.name,
-        }}
-      />
-      <View style={styles.panel}>
+    <Screen
+      actions={
+        active ? (
+          <IconButton
+            icon="edit"
+            label="Edit recurring item"
+            onPress={() =>
+              router.push({
+                params: { id },
+                pathname: "/recurring/[id]/edit",
+              })
+            }
+          />
+        ) : null
+      }
+      title={item.name}
+    >
+      <View style={panel.base}>
         <Text tone="muted" variant="label">
           {everyText(item.every)}
         </Text>
@@ -172,17 +171,11 @@ function Posted({
       ) : (
         <List>
           {results.map((row) => (
-            <TransactionRow
+            <SavedRow
               accounts={accounts}
               aside={formatDay(row.date, today)}
               categories={categories}
               key={row._id}
-              onPress={() =>
-                router.push({
-                  params: { id: row._id },
-                  pathname: "/transactions/[id]",
-                })
-              }
               row={row}
             />
           ))}
@@ -204,12 +197,5 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.small,
   },
   history: { gap: theme.spacing.medium },
-  panel: {
-    backgroundColor: theme.colors.card,
-    borderCurve: "continuous",
-    borderRadius: theme.radiusTile,
-    gap: 4,
-    padding: theme.spacing.medium,
-  },
   value: { maxWidth: "60%" },
 }));

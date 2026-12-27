@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Heading, Text } from "@/components/ui/text";
 import { useAccounts } from "@/lib/use-accounts";
-import { useTodos } from "@/lib/use-todos";
+import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
+import { useTodos } from "@/shared/use-todos";
 
 type TodoRow = NonNullable<ReturnType<typeof useTodos>>[number];
 
 export default function ToDoScreen() {
-  const rows = useTodos();
+  const rows = useTodos(useToday());
   return (
     <TabScreen
       actions={

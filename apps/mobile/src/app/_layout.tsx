@@ -7,6 +7,32 @@ import { Providers } from "@/components/providers";
 import { convex } from "@/lib/convex";
 import { useStarter } from "@/shared/use-starter";
 
+const TITLES = {
+  "accounts/new": "New account",
+  "accounts/[id]/index": "Account",
+  "accounts/[id]/edit": "Edit account",
+  "budgets/index": "Budgets",
+  "budgets/new": "New budget",
+  "budgets/[id]/index": "Budget",
+  "budgets/[id]/edit": "Edit budget",
+  "goals/index": "Saving goals",
+  "goals/new": "New goal",
+  "loans/index": "Loans",
+  "loans/new": "New loan",
+  "loans/person": "Loans",
+  "loans/[id]/index": "Loan",
+  "loans/[id]/edit": "Edit loan",
+  "loans/[id]/pay": "Record a payment",
+  "recurring/index": "Recurring items",
+  "recurring/new": "New recurring item",
+  "recurring/[id]/index": "Recurring item",
+  "recurring/[id]/edit": "Edit recurring item",
+  "settings/index": "Settings",
+  "settings/categories/index": "Categories",
+  "settings/categories/new": "New category",
+  "settings/categories/[id]": "Category",
+};
+
 function RootStack() {
   const { theme } = useUnistyles();
   const { isLoaded, isSignedIn, sessionId, userId } = useAuth({
@@ -44,33 +70,9 @@ function RootStack() {
       >
         <Stack.Protected guard={!!isSignedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="accounts/new"
-            options={{ title: "New account" }}
-          />
-          <Stack.Screen
-            name="accounts/[id]/index"
-            options={{ title: "Account" }}
-          />
-          <Stack.Screen
-            name="accounts/[id]/edit"
-            options={{ title: "Edit account" }}
-          />
-          <Stack.Screen name="budgets/index" options={{ title: "Budgets" }} />
-          <Stack.Screen name="budgets/new" options={{ title: "New budget" }} />
-          <Stack.Screen
-            name="budgets/[id]/index"
-            options={{ title: "Budget" }}
-          />
-          <Stack.Screen
-            name="budgets/[id]/edit"
-            options={{ title: "Edit budget" }}
-          />
-          <Stack.Screen
-            name="goals/index"
-            options={{ title: "Saving goals" }}
-          />
-          <Stack.Screen name="goals/new" options={{ title: "New goal" }} />
+          {Object.entries(TITLES).map(([name, title]) => (
+            <Stack.Screen key={name} name={name} options={{ title }} />
+          ))}
           <Stack.Screen
             name="entry"
             options={{ animation: "fade_from_bottom", headerShown: false }}
@@ -87,50 +89,9 @@ function RootStack() {
               title: "Transaction",
             }}
           />
-          <Stack.Screen name="loans/index" options={{ title: "Loans" }} />
-          <Stack.Screen name="loans/new" options={{ title: "New loan" }} />
-          <Stack.Screen name="loans/person" options={{ title: "Loans" }} />
-          <Stack.Screen name="loans/[id]/index" options={{ title: "Loan" }} />
-          <Stack.Screen
-            name="loans/[id]/edit"
-            options={{ title: "Edit loan" }}
-          />
-          <Stack.Screen
-            name="loans/[id]/pay"
-            options={{ title: "Record a payment" }}
-          />
-          <Stack.Screen
-            name="recurring/index"
-            options={{ title: "Recurring items" }}
-          />
-          <Stack.Screen
-            name="recurring/new"
-            options={{ title: "New recurring item" }}
-          />
-          <Stack.Screen
-            name="recurring/[id]/index"
-            options={{ title: "Recurring item" }}
-          />
-          <Stack.Screen
-            name="recurring/[id]/edit"
-            options={{ title: "Edit recurring item" }}
-          />
           <Stack.Screen
             name="recurring/[id]/pay"
             options={{ animation: "fade_from_bottom", headerShown: false }}
-          />
-          <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
-          <Stack.Screen
-            name="settings/categories/index"
-            options={{ title: "Categories" }}
-          />
-          <Stack.Screen
-            name="settings/categories/new"
-            options={{ title: "New category" }}
-          />
-          <Stack.Screen
-            name="settings/categories/[id]"
-            options={{ title: "Category" }}
           />
         </Stack.Protected>
         <Stack.Protected guard={!isSignedIn}>

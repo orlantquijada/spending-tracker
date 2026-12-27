@@ -3,17 +3,12 @@ import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { useShadeOf } from "@/lib/category-color";
 import { ICONS, MAX_NAME } from "@/shared/categories";
+import type { Category } from "./category-tile";
 import { ColorPicker, Option, optionGrid } from "./color-picker";
-import { Button } from "./ui/button";
-import { Field, FieldLabel } from "./ui/field";
+import { SaveButton } from "./save-button";
+import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Text } from "./ui/text";
-
-export interface CategoryLook {
-  color: number;
-  icon?: string;
-  name: string;
-}
 
 /** Name, color, and icon, for a new or existing category. */
 export function CategoryForm({
@@ -21,8 +16,8 @@ export function CategoryForm({
   onSave,
   pending,
 }: {
-  initial: CategoryLook;
-  onSave: (look: CategoryLook) => void;
+  initial: Category;
+  onSave: (look: Category) => void;
   pending: boolean;
 }) {
   const [look, setLook] = useState(initial);
@@ -30,7 +25,6 @@ export function CategoryForm({
   return (
     <>
       <Field label="Name">
-        <FieldLabel />
         <Input
           maxLength={MAX_NAME}
           onChangeText={(name) => setLook({ ...look, name })}
@@ -64,15 +58,10 @@ export function CategoryForm({
           })}
         </View>
       </View>
-      <Button
-        disabled={!look.name.trim()}
-        fullWidth
-        loading={pending}
-        onPress={() => onSave(look)}
-        size="lg"
-      >
-        Save
-      </Button>
+      <SaveButton
+        onSave={look.name.trim() ? () => onSave(look) : undefined}
+        pending={pending}
+      />
     </>
   );
 }

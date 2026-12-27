@@ -10,13 +10,7 @@ export function AmountInput(props: InputProps) {
       <span aria-hidden {...stylex.props(styles.peso)}>
         ₱
       </span>
-      <Input
-        autoComplete="off"
-        inputMode="decimal"
-        placeholder="0"
-        {...props}
-        inset
-      />
+      <Input inputMode="decimal" placeholder="0" {...props} inset />
     </span>
   );
 }

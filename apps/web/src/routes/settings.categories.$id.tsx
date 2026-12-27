@@ -15,8 +15,10 @@ import { List, PlainRow } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
+import { useSave } from "@/lib/use-save";
 import { useSubmit } from "@/lib/use-submit";
 import { MAX_NAME, subsOf } from "@/shared/categories";
+import { stack } from "@/styles/stack";
 import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/settings/categories/$id")({
@@ -30,7 +32,7 @@ function EditCategory() {
   const update = useMutation(api.categories.update);
   const setArchived = useMutation(api.categories.setArchived);
   const remove = useMutation(api.categories.remove);
-  const { pending, run } = useSubmit();
+  const { pending, save } = useSave();
   const category = all?.find(({ _id }) => _id === id);
   const hasSubs = all?.some(({ parentId }) => parentId === id);
   return (
@@ -40,16 +42,12 @@ function EditCategory() {
           <SubCategories all={all} parent={category} />
           <CategoryForm
             initial={category}
-            onSave={async ({ color, icon, name }) => {
-              if (
-                await run(() => update({ color, icon, id: category._id, name }))
-              ) {
-                goBack();
-              }
-            }}
+            onSave={({ color, icon, name }) =>
+              save(() => update({ color, icon, id: category._id, name }))
+            }
             pending={pending}
           />
-          <div {...stylex.props(styles.group)}>
+          <div {...stylex.props(stack.small)}>
             <ConfirmArchive
               name={category.name}
               onConfirm={() =>
@@ -61,7 +59,7 @@ function EditCategory() {
               Archiving hides it from entry. Old transactions keep it.
             </Text>
           </div>
-          <div {...stylex.props(styles.group)}>
+          <div {...stylex.props(stack.small)}>
             <ConfirmDelete
               description={
                 hasSubs
@@ -105,7 +103,7 @@ function SubCategories({
     }
   };
   return (
-    <section {...stylex.props(styles.group)}>
+    <section {...stylex.props(stack.small)}>
       <Text as="h2" variant="label">
         Sub-categories
       </Text>
@@ -160,7 +158,6 @@ function SubCategories({
           <form onSubmit={add} {...stylex.props(styles.add)}>
             <Input
               aria-label="New sub-category"
-              autoComplete="off"
               enterKeyHint="done"
               maxLength={MAX_NAME}
               onValueChange={setName}
@@ -187,11 +184,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     flexGrow: 1,
-    gap: layout.spaceSmall,
-  },
-  group: {
-    display: "flex",
-    flexDirection: "column",
     gap: layout.spaceSmall,
   },
   grow: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" },

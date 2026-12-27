@@ -12,15 +12,13 @@ const REST = KEYS.slice(4);
 
 /** Digits and math, with Save under the thumb. Holding Delete clears. */
 export function Keypad({
-  canSave,
   onChange,
   onSave,
   saving,
   value,
 }: {
-  canSave: boolean;
   onChange: (value: string) => void;
-  onSave: () => void;
+  onSave: (() => void) | undefined;
   saving: boolean;
   value: string;
 }) {
@@ -80,16 +78,16 @@ export function Keypad({
           <PressableScale
             accessibilityLabel="Save"
             accessibilityRole="button"
-            accessibilityState={{ busy: saving, disabled: !canSave }}
-            disabled={!canSave || saving}
+            accessibilityState={{ busy: saving, disabled: !onSave }}
+            disabled={!onSave || saving}
             onPress={onSave}
-            style={[styles.key, styles.save, canSave && styles.ready]}
+            style={[styles.key, styles.save, onSave && styles.ready]}
           >
             {saving ? (
               <ActivityIndicator color={theme.colors.accentForeground} />
             ) : (
               <Text
-                style={[styles.saveText, canSave && styles.readyText]}
+                style={[styles.saveText, onSave && styles.readyText]}
                 tone="muted"
               >
                 Save
@@ -113,7 +111,6 @@ const styles = StyleSheet.create((theme) => ({
   grid: { flexDirection: "row", flexWrap: "wrap" },
   key: {
     alignItems: "center",
-    borderCurve: "continuous",
     borderRadius: 14,
     height: 56,
     justifyContent: "center",

@@ -5,7 +5,7 @@ import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDelete } from "@/components/confirm-button";
 import { Page, useGoBack } from "@/components/page";
-import { TransactionRow } from "@/components/transaction-row";
+import { SavedRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconLink } from "@/components/ui/icon-button";
@@ -18,7 +18,9 @@ import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatDay, formatPeso } from "@/shared/format";
 import { everyText, isActive, leftText } from "@/shared/recurring";
-import { colors, layout } from "@/styles/tokens.stylex";
+import { panel } from "@/styles/panel";
+import { stack } from "@/styles/stack";
+import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/recurring/$id/")({
   component: RecurringPage,
@@ -48,14 +50,13 @@ function RecurringPage() {
             icon={Pencil}
             label="Edit recurring item"
             params={{ id }}
-            size="lg"
             to="/recurring/$id/edit"
           />
         ) : null
       }
       title={item.name}
     >
-      <section {...stylex.props(styles.panel)}>
+      <section {...stylex.props(panel.base)}>
         <Text tone="muted" variant="label">
           {everyText(item.every)}
         </Text>
@@ -145,7 +146,6 @@ function Posted({
   item: Doc<"recurring">;
 }) {
   const today = useToday();
-  const navigate = useNavigate();
   const { loadMore, results, status } = usePaginatedQuery(
     api.recurring.posted,
     { id: item._id },
@@ -157,7 +157,7 @@ function Posted({
     return null;
   }
   return (
-    <section {...stylex.props(styles.history)}>
+    <section {...stylex.props(stack.medium)}>
       <Text as="h2" variant="dialogTitle">
         History
       </Text>
@@ -175,14 +175,11 @@ function Posted({
       ) : (
         <List>
           {results.map((row) => (
-            <TransactionRow
+            <SavedRow
               accounts={accounts}
               aside={formatDay(row.date, today)}
               categories={categories}
               key={row._id}
-              onClick={() =>
-                navigate({ params: { id: row._id }, to: "/transactions/$id" })
-              }
               row={row}
             />
           ))}
@@ -202,20 +199,6 @@ const styles = stylex.create({
     display: "flex",
     gap: layout.spaceSmall,
     marginTop: layout.spaceSmall,
-  },
-  history: {
-    display: "flex",
-    flexDirection: "column",
-    gap: layout.spaceMedium,
-  },
-  panel: {
-    backgroundColor: colors.card,
-    borderRadius: layout.radiusTile,
-    display: "flex",
-    flexDirection: "column",
-    gap: 4,
-    overflowWrap: "anywhere",
-    padding: layout.spaceMedium,
   },
   value: {
     maxWidth: "60%",

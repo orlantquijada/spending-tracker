@@ -1,7 +1,6 @@
 import type { Id } from "../convex/_generated/dataModel";
-import type { AccountType } from "./accounts";
 import { isEveryday } from "./accounts";
-import type { BaseDraft } from "./entry";
+import type { BaseDraft, Counted } from "./entry";
 import { useCounted, useDraft } from "./entry";
 import { formatPeso, toTyped } from "./format";
 import { goalState } from "./goals";
@@ -9,18 +8,13 @@ import { goalState } from "./goals";
 // The transfer form's state, the same on both apps. Paying a card is a transfer
 // to it.
 
-interface Account {
-  _id: Id<"accounts">;
+interface Account extends Counted {
   archived: boolean;
-  balance: number;
   card?: { ask: boolean; full: number; minimum: number };
-  correctedOn?: string;
   /** On a goal, with `endDate` and `plan`. */
   endDate?: string;
-  name: string;
   plan?: { date: string; saved: number };
   target?: number;
-  type: AccountType;
 }
 
 interface Draft<A> extends BaseDraft {
@@ -91,7 +85,6 @@ export function firstTyped(account: Account | undefined, asked?: number) {
   return amount > 0 ? toTyped(amount) : "";
 }
 
-/** What the form calls itself. */
 export function transferTitle(
   from?: Pick<Account, "type">,
   to?: Pick<Account, "type">

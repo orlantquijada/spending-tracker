@@ -2,7 +2,7 @@ import { dayBefore } from "./dates";
 
 // How both apps write amounts and dates. Hermes and browsers share Intl.
 
-const whole = new Intl.NumberFormat("en-PH");
+export const whole = new Intl.NumberFormat("en-PH");
 const exact = new Intl.NumberFormat("en-PH", { minimumFractionDigits: 2 });
 
 /** 845050 → "₱8,450.50", and 845000 → "₱8,450". */

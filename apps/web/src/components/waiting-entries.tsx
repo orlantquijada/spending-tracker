@@ -3,12 +3,7 @@ import { useState } from "react";
 import { TransactionRow } from "@/components/transaction-row";
 import { Button } from "@/components/ui/button";
 import { ListGroup } from "@/components/ui/list";
-import {
-  Sheet,
-  SheetBody,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { convex } from "@/lib/convex";
@@ -61,50 +56,47 @@ export function WaitingEntries({
           })}
         </ListGroup>
       ) : null}
-      <Sheet onOpenChange={setOpen} open={open}>
-        <SheetHeader>
-          <SheetTitle>
-            {refused === undefined ? "Waiting to save" : "Not saved"}
-          </SheetTitle>
-        </SheetHeader>
-        <SheetBody>
-          <Text as="p" tone="muted">
-            {refused === undefined
-              ? "It's on this phone, and will save when you're back online."
-              : refusedText(refused)}
-          </Text>
-          <div {...stylex.props(styles.actions)}>
-            <Button
-              fullWidth
-              onClick={() => {
-                setOpen(false);
-                if (picked) {
-                  // Fails when the device is full.
-                  void run(
-                    async () => convex.outbox.drop(picked.requestId),
-                    "Couldn't delete it. Try again."
-                  );
-                }
-              }}
-              size="lg"
-              variant="soft"
-            >
-              Delete
-            </Button>
-            <Button
-              fullWidth
-              onClick={() => {
-                setOpen(false);
-                if (picked && refused !== undefined) {
-                  void run(async () => convex.outbox.retry(picked.requestId));
-                }
-              }}
-              size="lg"
-            >
-              {refused === undefined ? "Keep" : "Try again"}
-            </Button>
-          </div>
-        </SheetBody>
+      <Sheet
+        onOpenChange={setOpen}
+        open={open}
+        title={refused === undefined ? "Waiting to save" : "Not saved"}
+      >
+        <Text as="p" tone="muted">
+          {refused === undefined
+            ? "It's on this phone, and will save when you're back online."
+            : refusedText(refused)}
+        </Text>
+        <div {...stylex.props(styles.actions)}>
+          <Button
+            fullWidth
+            onClick={() => {
+              setOpen(false);
+              if (picked) {
+                // Fails when the device is full.
+                void run(
+                  async () => convex.outbox.drop(picked.requestId),
+                  "Couldn't delete it. Try again."
+                );
+              }
+            }}
+            size="lg"
+            variant="soft"
+          >
+            Delete
+          </Button>
+          <Button
+            fullWidth
+            onClick={() => {
+              setOpen(false);
+              if (picked && refused !== undefined) {
+                void run(async () => convex.outbox.retry(picked.requestId));
+              }
+            }}
+            size="lg"
+          >
+            {refused === undefined ? "Keep" : "Try again"}
+          </Button>
+        </div>
       </Sheet>
     </>
   );

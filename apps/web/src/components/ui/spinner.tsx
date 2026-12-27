@@ -5,16 +5,10 @@ const spin = stylex.keyframes({
 });
 
 /** A ring in the current text color, so it fits any button or surface. */
-export function Spinner({
-  label = "Loading",
-  size = 18,
-}: {
-  label?: string;
-  size?: number;
-}) {
+export function Spinner({ size }: { size: number }) {
   return (
     <span
-      aria-label={label}
+      aria-label="Loading"
       role="status"
       {...stylex.props(styles.ring, styles.size(size))}
     />
