@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useCategoryColor } from "@/lib/category-color";
 import { useMove } from "@/lib/motion";
@@ -36,7 +36,6 @@ export function Breakdown({
   /** Shows each group's part of the total, instead of next to the largest. */
   shares?: boolean;
 }) {
-  const { theme } = useUnistyles();
   const colorOf = useCategoryColor();
   const move = useMove(200);
   const [open, setOpen] = useState<string>();
@@ -48,9 +47,13 @@ export function Breakdown({
     return kind === "account"
       ? {
           badge: (size?: number) => (
-            <AccountBadge size={size} type={account?.type ?? ""} />
+            <AccountBadge
+              color={account?.color}
+              size={size}
+              type={account?.type ?? ""}
+            />
           ),
-          color: theme.colors.mutedForeground,
+          color: colorOf(account?.color ?? 11),
           name: account?.name ?? "",
         }
       : {

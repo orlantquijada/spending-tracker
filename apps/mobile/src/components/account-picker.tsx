@@ -48,9 +48,9 @@ export function AccountPicker({
         <>
           {groupAccounts(accounts).map((group) => (
             <ListGroup key={group.title} title={group.title}>
-              {group.accounts.map(({ _id: id, balance, name, type }) => (
+              {group.accounts.map(({ _id: id, balance, color, name, type }) => (
                 <Row key={id} onPress={() => pick(id)} selected={id === value}>
-                  <AccountBadge type={type} />
+                  <AccountBadge color={color} type={type} />
                   <RowText detail={formatPeso(balance)} title={name} />
                   {id === value ? <Icon name="check" /> : null}
                 </Row>

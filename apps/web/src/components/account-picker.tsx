@@ -56,15 +56,17 @@ export function AccountPicker({
           <>
             {groupAccounts(accounts).map((group) => (
               <ListGroup key={group.title} title={group.title}>
-                {group.accounts.map(({ _id: id, balance, name, type }) => (
-                  <Row key={id} onClick={() => pick(id)}>
-                    <AccountBadge type={type} />
-                    <RowText detail={formatPeso(balance)} title={name} />
-                    {id === value ? (
-                      <Check aria-label="Selected" size={20} />
-                    ) : null}
-                  </Row>
-                ))}
+                {group.accounts.map(
+                  ({ _id: id, balance, color, name, type }) => (
+                    <Row key={id} onClick={() => pick(id)}>
+                      <AccountBadge color={color} type={type} />
+                      <RowText detail={formatPeso(balance)} title={name} />
+                      {id === value ? (
+                        <Check aria-label="Selected" size={20} />
+                      ) : null}
+                    </Row>
+                  )
+                )}
               </ListGroup>
             ))}
             {canAdd ? (

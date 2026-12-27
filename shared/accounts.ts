@@ -1,4 +1,5 @@
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
+import { solidColors } from "./tokens";
 
 // What the Accounts screens work out from their accounts and rows.
 
@@ -12,6 +13,17 @@ export const ACCOUNT_TYPES = [
 /** Whether everyday spending and income can use it. */
 export const isEveryday = ({ type }: { type: string }) =>
   ACCOUNT_TYPES.some(({ value }) => value === type);
+
+/** An account's solid color. Categories use tints, so the two look different. */
+export const accountColor = (color = 11) =>
+  solidColors[color] ?? solidColors[11];
+
+// Neighbors look different, and green comes late, because net worth is green.
+const DEFAULT_COLORS = [5, 1, 9, 6, 0, 2, 4, 7, 10, 8, 3, 11];
+
+/** The color of someone's nth account, until they pick one. */
+export const defaultColor = (n: number) =>
+  DEFAULT_COLORS[n % DEFAULT_COLORS.length];
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
 
@@ -90,6 +102,8 @@ export function cardDue(
 /** What the account form holds while someone types. */
 export interface AccountDraft {
   balance: string;
+  /** Only when editing. A new account gets the next color. */
+  color?: number;
   dueDay: string;
   limit: string;
   name: string;
@@ -142,6 +156,7 @@ export function readAccount(draft: AccountDraft) {
 
 /** An account as its form would show it. */
 export const toAccountDraft = (account: {
+  color?: number;
   dueDay?: number;
   limit?: number;
   name: string;
@@ -149,6 +164,7 @@ export const toAccountDraft = (account: {
   type: string;
 }): AccountDraft => ({
   ...EMPTY_ACCOUNT,
+  color: account.color,
   dueDay: String(account.dueDay ?? ""),
   limit: account.limit === undefined ? "" : toTyped(account.limit),
   name: account.name,

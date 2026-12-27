@@ -18,7 +18,7 @@ import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
-import { cardDue, withBalances } from "@/shared/accounts";
+import { accountColor, cardDue, withBalances } from "@/shared/accounts";
 import { formatDate, formatDay, formatPeso } from "@/shared/format";
 import { groupByDay } from "@/shared/transactions";
 
@@ -56,11 +56,16 @@ export default function AccountScreen() {
       {account.type === "goal" ? (
         <GoalCard goal={account} />
       ) : (
-        <View style={styles.balance}>
-          <Text tone="muted" variant="label">
+        <View
+          style={[
+            styles.balance,
+            { backgroundColor: accountColor(account.color) },
+          ]}
+        >
+          <Text tone="hero" variant="label">
             {owed ? "Owed" : "Balance"}
           </Text>
-          <Text numeric variant="title">
+          <Text numeric tone="hero" variant="title">
             {formatPeso(owed ? 0 - account.balance : account.balance)}
           </Text>
           <View style={styles.actions}>
@@ -227,7 +232,6 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: theme.spacing.small,
   },
   balance: {
-    backgroundColor: theme.colors.card,
     borderCurve: "continuous",
     borderRadius: theme.radiusTile,
     gap: 4,

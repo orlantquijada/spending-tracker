@@ -55,7 +55,7 @@ export default function EditAccountScreen() {
       ) : (
         <AccountForm
           initial={toAccountDraft(account)}
-          onSave={(next) =>
+          onSave={(next, color) =>
             save(() =>
               update({
                 card:
@@ -66,6 +66,7 @@ export default function EditAccountScreen() {
                         statementDay: next.statementDay,
                       }
                     : undefined,
+                color,
                 id: account._id,
                 name: next.name,
               })

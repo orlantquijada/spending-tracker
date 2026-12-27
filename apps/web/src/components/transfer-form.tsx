@@ -115,7 +115,9 @@ function Side({
       type="button"
       {...stylex.props(styles.side)}
     >
-      {account ? <AccountBadge size={32} type={account.type} /> : null}
+      {account ? (
+        <AccountBadge color={account.color} size={32} type={account.type} />
+      ) : null}
       <span {...stylex.props(styles.words)}>
         <Text tone="muted" variant="caption">
           {label}

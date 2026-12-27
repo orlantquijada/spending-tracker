@@ -25,6 +25,22 @@ export const layout = {
   spacing: { large: 24, medium: 16, small: 8 },
 };
 
+// White text passes 4.5:1 on each, so accounts use them in light and dark.
+export const solidColors = [
+  "#be123c",
+  "#c2410c",
+  "#854d0e",
+  "#15803d",
+  "#0e7490",
+  "#1d4ed8",
+  "#6d28d9",
+  "#a21caf",
+  "#4d7c0f",
+  "#0f766e",
+  "#5a3613",
+  "#57504a",
+];
+
 export const themes = {
   dark: {
     colors: {
@@ -111,20 +127,7 @@ export const themes = {
         "#6f4518",
         "#7a6e62",
       ],
-      categoryIcons: [
-        "#be123c",
-        "#c2410c",
-        "#854d0e",
-        "#15803d",
-        "#0e7490",
-        "#1d4ed8",
-        "#6d28d9",
-        "#a21caf",
-        "#4d7c0f",
-        "#0f766e",
-        "#5a3613",
-        "#57504a",
-      ],
+      categoryIcons: solidColors,
       destructive: "#b91c1c",
       destructiveForeground: "#ffffff",
       foreground: "#0a0a0a",

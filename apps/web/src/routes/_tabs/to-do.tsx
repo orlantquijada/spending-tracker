@@ -6,6 +6,7 @@ import { CategoryBadge } from "@/components/category-tile";
 import { Button } from "@/components/ui/button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
+import { useAccounts } from "@/lib/use-accounts";
 import { useTodos } from "@/lib/use-todos";
 import { formatPeso } from "@/shared/format";
 import { layout } from "@/styles/tokens.stylex";
@@ -86,11 +87,12 @@ function useOpen() {
 }
 
 function Badge({ row }: { row: TodoRow }) {
-  return row.type === "bill" || row.type === "budget" ? (
-    <CategoryBadge category={row} />
-  ) : (
-    <AccountBadge type={"accountType" in row ? row.accountType : "credit"} />
-  );
+  const accounts = useAccounts();
+  if (row.type === "bill" || row.type === "budget") {
+    return <CategoryBadge category={row} />;
+  }
+  const account = accounts?.find(({ _id }) => _id === row.accountId);
+  return <AccountBadge color={account?.color} type={account?.type ?? ""} />;
 }
 
 const styles = stylex.create({

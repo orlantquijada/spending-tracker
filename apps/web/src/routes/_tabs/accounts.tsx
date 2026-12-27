@@ -3,14 +3,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRightLeft, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
+import { AccountCard, accountGrid } from "@/components/account-card";
 import { Button } from "@/components/ui/button";
 import { IconLink } from "@/components/ui/icon-button";
 import { List, ListGroup, Row, RowText } from "@/components/ui/list";
 import { Text } from "@/components/ui/text";
 import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
-import { useToday } from "@/lib/use-today";
-import { cardDue, groupAccounts, netWorth } from "@/shared/accounts";
+import { groupAccounts, isEveryday, netWorth } from "@/shared/accounts";
 import { formatPeso } from "@/shared/format";
 import { loansIn, loansText } from "@/shared/loans";
 import { colors, layout } from "@/styles/tokens.stylex";
@@ -25,6 +25,7 @@ function Accounts() {
   const [showArchived, setShowArchived] = useState(false);
   const open = all?.filter((account) => !account.archived) ?? [];
   const archived = all?.filter((account) => account.archived) ?? [];
+  const goals = open.filter((account) => account.type === "goal");
   const { have, owe, total } = netWorth(open);
   return (
     <>
@@ -79,15 +80,25 @@ function Accounts() {
           </div>
         </section>
       ) : null}
-      {groupAccounts(open.filter(({ type }) => type !== "loan")).map(
-        ({ accounts, title }) => (
-          <ListGroup key={title} title={title}>
+      {groupAccounts(open.filter(isEveryday)).map(({ accounts, title }) => (
+        <section key={title} {...stylex.props(styles.group)}>
+          <Text as="h2" variant="label">
+            {title}
+          </Text>
+          <div {...stylex.props(accountGrid.grid)}>
             {accounts.map((account) => (
-              <AccountRow account={account} key={account._id} />
+              <AccountCard account={account} key={account._id} />
             ))}
-          </ListGroup>
-        )
-      )}
+          </div>
+        </section>
+      ))}
+      {goals.length > 0 ? (
+        <ListGroup title="Saving goals">
+          {goals.map((goal) => (
+            <GoalRow goal={goal} key={goal._id} />
+          ))}
+        </ListGroup>
+      ) : null}
       {open.length > 0 ? (
         <List>
           <Row onClick={() => navigate({ to: "/loans" })}>
@@ -111,14 +122,14 @@ function Accounts() {
             />
           </Row>
           {showArchived
-            ? archived.map(({ _id: id, name, type }) => (
+            ? archived.map(({ _id: id, color, name, type }) => (
                 <Row
                   key={id}
                   onClick={() =>
                     navigate({ params: { id }, to: "/accounts/$id" })
                   }
                 >
-                  <AccountBadge type={type} />
+                  <AccountBadge color={color} type={type} />
                   <RowText title={name} />
                 </Row>
               ))
@@ -143,25 +154,18 @@ function Side({ amount, label }: { amount: number; label: string }) {
   );
 }
 
-function AccountRow({ account }: { account: Account }) {
-  const { _id: id, balance, card, name, type } = account;
+function GoalRow({ goal }: { goal: Extract<Account, { type: "goal" }> }) {
+  const { _id: id, balance, name, target, type } = goal;
   const navigate = useNavigate();
-  const today = useToday();
-  const due = card && cardDue(card, today);
-  const aside =
-    (card && `${formatPeso(card.available)} available`) ||
-    (account.type === "goal" && `of ${formatPeso(account.target)}`);
   return (
     <Row onClick={() => navigate({ params: { id }, to: "/accounts/$id" })}>
       <AccountBadge type={type} />
-      <RowText detail={due?.text} late={due?.late} title={name} wrap />
+      <RowText title={name} wrap />
       <span {...stylex.props(styles.end)}>
         <Text numeric>{formatPeso(balance)}</Text>
-        {aside ? (
-          <Text numeric tone="muted" variant="caption">
-            {aside}
-          </Text>
-        ) : null}
+        <Text numeric tone="muted" variant="caption">
+          of {formatPeso(target)}
+        </Text>
       </span>
     </Row>
   );
@@ -181,6 +185,11 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     justifyContent: "space-between",
+  },
+  group: {
+    display: "flex",
+    flexDirection: "column",
+    gap: layout.spaceSmall,
   },
   hero: { backgroundColor: colors.hero },
   panel: {

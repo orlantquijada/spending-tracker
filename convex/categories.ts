@@ -1,11 +1,11 @@
 import { ConvexError, v } from "convex/values";
-import { COLOR_COUNT, ICONS, STARTERS } from "../shared/categories";
+import { ICONS, STARTERS } from "../shared/categories";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { listRecurring } from "./accounts";
 import { getOwned, requireUserId } from "./auth";
-import { cleanName } from "./names";
+import { checkColor, cleanName } from "./names";
 
 const look = { color: v.number(), icon: v.optional(v.string()) };
 
@@ -146,9 +146,7 @@ export const remove = mutation({
 });
 
 function checkLook({ color, icon }: { color: number; icon?: string }) {
-  if (!(Number.isInteger(color) && color >= 0 && color < COLOR_COUNT)) {
-    throw new ConvexError("Choose a color from the list");
-  }
+  checkColor(color);
   if (icon !== undefined && !ICONS.some((name) => name === icon)) {
     throw new ConvexError("Choose an icon from the list");
   }

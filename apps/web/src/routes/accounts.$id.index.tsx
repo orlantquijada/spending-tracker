@@ -17,10 +17,10 @@ import type { Account } from "@/lib/use-accounts";
 import { useAccounts } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
-import { cardDue, withBalances } from "@/shared/accounts";
+import { accountColor, cardDue, withBalances } from "@/shared/accounts";
 import { formatDate, formatDay, formatPeso } from "@/shared/format";
 import { groupByDay } from "@/shared/transactions";
-import { colors, layout } from "@/styles/tokens.stylex";
+import { layout } from "@/styles/tokens.stylex";
 
 export const Route = createFileRoute("/accounts/$id/")({
   component: AccountPage,
@@ -58,11 +58,16 @@ function AccountPage() {
       {account.type === "goal" ? (
         <GoalCard goal={account} />
       ) : (
-        <section {...stylex.props(styles.balance)}>
-          <Text tone="muted" variant="label">
+        <section
+          {...stylex.props(
+            styles.balance,
+            styles.fill(accountColor(account.color))
+          )}
+        >
+          <Text tone="hero" variant="label">
             {owed ? "Owed" : "Balance"}
           </Text>
-          <Text as="p" numeric variant="title">
+          <Text as="p" numeric tone="hero" variant="title">
             {formatPeso(owed ? 0 - account.balance : account.balance)}
           </Text>
           <div {...stylex.props(styles.actions)}>
@@ -230,7 +235,6 @@ const styles = stylex.create({
     marginTop: layout.spaceSmall,
   },
   balance: {
-    backgroundColor: colors.card,
     borderRadius: layout.radiusTile,
     display: "flex",
     flexDirection: "column",
@@ -238,6 +242,7 @@ const styles = stylex.create({
     overflowWrap: "anywhere",
     padding: layout.spaceMedium,
   },
+  fill: (backgroundColor: string) => ({ backgroundColor }),
   day: {
     display: "flex",
     flexDirection: "column",

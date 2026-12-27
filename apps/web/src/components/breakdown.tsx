@@ -13,7 +13,6 @@ import { formatPeso } from "@/shared/format";
 import type { By, Group } from "@/shared/summary";
 import { formatShare } from "@/shared/summary";
 import { ease } from "@/styles/motion.stylex";
-import { colors } from "@/styles/tokens.stylex";
 
 /** Where the money went, largest first. Each row opens to show the other way. */
 export function Breakdown({
@@ -42,9 +41,13 @@ export function Breakdown({
     return kind === "account"
       ? {
           badge: (size?: number) => (
-            <AccountBadge size={size} type={account?.type ?? ""} />
+            <AccountBadge
+              color={account?.color}
+              size={size}
+              type={account?.type ?? ""}
+            />
           ),
-          color: colors.mutedForeground,
+          color: categoryColor(account?.color ?? 11),
           name: account?.name,
         }
       : {
