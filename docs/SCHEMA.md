@@ -205,7 +205,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Goal | A create that's sent again after the goal was renamed adds a second one | Archive the extra one |
 | Any form except a new entry | Saving just as the connection drops, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
 | Waiting entry | If another device corrects the balance that same day, before the entry syncs, the entry counts on top of the correction | Correct the balance again |
-| Waiting entry | It exists only on its device. Removing the app or clearing its data loses it | Go online before removing the app |
+| Waiting entry | It exists only on its device. Removing the app or clearing its data loses it. Safari may also clear a site that isn't on the Home Screen after a week without a visit | Go online first |
 | Offline start | The first start after an app update, or in a new month, has no saved numbers for the new version or month | Go online once |
 | Recurring item | Deleting an automatic installment payment, or an older bill payment, doesn't add it back to `unbilled` | Add it again by hand |
 | Loan | An Android build from before loans shows them under `Cash and debit`. Editing the first transfer there leaves the loan's own note as it was | Update the app |

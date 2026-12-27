@@ -9,7 +9,8 @@
   "workspaces": {
     ".": {},
     "apps/mobile": {},
-    // Loading vite.config.ts needs addresses that a deploy sets later.
-    "apps/web": { "vite": false }
+    // Loading vite.config.ts needs addresses that a deploy sets later. The
+    // browser loads sw.js by its address.
+    "apps/web": { "entry": ["src/main.tsx", "public/sw.js"], "vite": false }
   }
 }

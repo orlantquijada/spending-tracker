@@ -4,6 +4,8 @@ const auth = {
   // Clerk fails without internet, but this server is on the same computer.
   getToken: async () => {
     await fetch(`${process.env.EXPO_PUBLIC_VERIFY_CONVEX_URL}/version`);
+    // On web, this is how the app knows that Clerk loaded.
+    globalThis.Clerk = { loaded: true };
     const response = await fetch(process.env.EXPO_PUBLIC_VERIFY_TOKEN_URL);
     return response.ok ? response.text() : null;
   },

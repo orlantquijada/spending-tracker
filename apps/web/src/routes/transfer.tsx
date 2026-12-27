@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation } from "convex/react";
 import { TransferForm } from "@/components/transfer-form";
-import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { convex } from "@/lib/convex";
 import { toId } from "@/lib/to-id";
 import { useAccounts } from "@/lib/use-accounts";
 import { firstTyped } from "@/shared/transfer";
@@ -26,7 +25,6 @@ export const Route = createFileRoute("/transfer")({
 function NewTransfer() {
   const { amount, from, to } = Route.useSearch();
   const accounts = useAccounts();
-  const save = useMutation(api.transactions.save);
   return accounts ? (
     <TransferForm
       accounts={accounts}
@@ -39,7 +37,8 @@ function NewTransfer() {
         note: "",
         to,
       }}
-      onSave={(entry, requestId) => save({ entry, requestId })}
+      onSave={convex.saveEntry}
+      worksOffline
     />
   ) : null;
 }

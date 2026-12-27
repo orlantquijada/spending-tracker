@@ -1,4 +1,3 @@
-import { useAuth } from "@clerk/react";
 import * as stylex from "@stylexjs/stylex";
 import {
   createRootRoute,
@@ -10,27 +9,30 @@ import { useConvexAuth } from "convex/react";
 import type { ReactNode } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { Toaster } from "@/components/ui/toast";
+import { convex, useSession } from "@/lib/convex";
 import { useStarter } from "@/shared/use-starter";
 import { colors, fonts } from "@/styles/tokens.stylex";
 
 export const Route = createRootRoute({ component: Root });
 
 function Root() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const { isAuthenticated } = useConvexAuth();
+  const { isLoaded, isSignedIn, userId } = useSession();
+  const { isAuthenticated, isLoading } = useConvexAuth();
   // The matched route, not the URL: the URL changes first, so reading it would
   // briefly mount the old protected route under /sign-in.
   const onSignIn = useRouterState({
     select: (state) => state.matches.at(-1)?.routeId === "/sign-in",
   });
-  // The one auth guard: every route but /sign-in needs a signed-in user, and
-  // waits for Convex, so any of them can run queries right away.
+  // The one auth guard: every route but /sign-in needs a signed-in user. They
+  // wait for Convex, unless this phone has saved copies to show meanwhile.
+  // That's all there is without internet.
+  const canShow = isAuthenticated || (isLoading && convex.hasCopy(userId));
   let content: ReactNode = null;
   if (isLoaded && !isSignedIn) {
     content = onSignIn ? <Outlet /> : <Navigate replace to="/sign-in" />;
   } else if (isSignedIn && onSignIn) {
     content = <Navigate replace to="/" />;
-  } else if (isAuthenticated) {
+  } else if (canShow) {
     content = <SignedIn />;
   } else {
     content = (

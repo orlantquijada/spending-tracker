@@ -9,6 +9,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import type { Account } from "@/lib/use-accounts";
 import { formatChange } from "@/shared/format";
 import { useHideMoney } from "@/shared/hide-amounts";
+import type { ListRow } from "@/shared/transactions";
 import { describe } from "@/shared/transactions";
 import { colors } from "@/styles/tokens.stylex";
 
@@ -31,7 +32,7 @@ export function TransactionRow({
   aside?: ReactNode;
   categories: Doc<"categories">[];
   onClick?: () => void;
-  row: Doc<"transactions">;
+  row: ListRow & { recurring?: object };
 }) {
   const from = accounts.find(({ _id }) => _id === row.accountId);
   const hide = useHideMoney();

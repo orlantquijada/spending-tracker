@@ -9,7 +9,7 @@ The layout and flow follow [Spending Tracker by InnerGrow](https://apps.apple.co
 - A few people use it. Each signs in with Google and sees only their own data.
 - Android app, plus a web app that iPhone users add to their Home Screen.
 - Pesos only. Days follow Manila time.
-- On Android, new spending, income, and transfers save without internet, and sync later. The rest needs internet, and so does web.
+- New spending, income, and transfers save without internet, and sync later. The rest needs internet.
 
 ## Tabs
 

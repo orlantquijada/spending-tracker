@@ -7,6 +7,7 @@ import {
   ReceiptText,
   WalletCards,
 } from "lucide-react";
+import { OfflineNotice } from "@/components/offline-notice";
 import { useTodos } from "@/lib/use-todos";
 import { colors, layout, text } from "@/styles/tokens.stylex";
 
@@ -25,6 +26,7 @@ function TabsLayout() {
   return (
     <>
       <main {...stylex.props(styles.main)}>
+        <OfflineNotice />
         <Outlet />
       </main>
       <nav aria-label="Tabs" {...stylex.props(styles.bar)}>
