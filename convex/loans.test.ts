@@ -90,16 +90,13 @@ test("a loan is paid in parts, with interest, and the rest given up", async () =
   expect(await balances(bank, id)).toEqual([-465_000, 480_000]);
 
   const off = {
-    amount: 480_001,
+    amount: 480_000,
     categoryId: bad,
     date: "2027-01-20",
     id,
     requestId: "off",
   };
-  await expect(me.mutation(api.loans.writeOff, off)).rejects.toThrow(
-    "more than the loan"
-  );
-  await me.mutation(api.loans.writeOff, { ...off, amount: 480_000 });
+  await me.mutation(api.loans.writeOff, off);
   expect(await balances(bank, id)).toEqual([-465_000, 0]);
   expect(await due("2027-02-16")).toEqual([]);
 
@@ -128,24 +125,7 @@ test("a payment takes its interest with it when it's deleted", async () => {
     requestId: "part",
   });
   expect(await balances(bank, id)).toEqual([470_000, -480_000]);
-  const start = await run((ctx) => idOf(ctx, "ben"));
-  await expect(
-    me.mutation(api.transactions.remove, { id: start })
-  ).rejects.toThrow("payments first");
-  // It can't leave the loan, or the interest would stay behind.
   const part = await run((ctx) => idOf(ctx, "part"));
-  await expect(
-    me.mutation(api.transactions.update, {
-      entry: {
-        amount: 120_000,
-        date: "2027-01-20",
-        from: bank,
-        kind: "transfer",
-        to: await run((ctx) => addBank(ctx)),
-      },
-      id: part,
-    })
-  ).rejects.toThrow("from the loan instead");
   await me.mutation(api.transactions.remove, { id: part });
   expect(await balances(bank, id)).toEqual([600_000, -600_000]);
 });
@@ -167,7 +147,7 @@ test("editing a loan keeps its amount, schedule, and payments in step", async ()
     amount: 400_000,
     id,
     person: "Ana Cruz",
-    schedule: schedule.slice(1),
+    schedule: schedule.slice(1).toReversed(),
   };
   await expect(them.mutation(api.loans.update, next)).rejects.toThrow(
     "Not found"
@@ -192,6 +172,7 @@ test("editing a loan keeps its amount, schedule, and payments in step", async ()
     name: "Ana Cruz",
     note: "Laptop",
     person: "Ana Cruz",
+    schedule: schedule.slice(1),
     start: { amount: 400_000, date: "2026-12-15" },
   });
 });

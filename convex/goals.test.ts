@@ -1,42 +1,20 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
-import type { MutationCtx } from "./_generated/server";
-import schema from "./schema";
-import { addBank } from "./testing.helpers";
-
-const modules = {
-  "./_generated/api.js": () => import("./_generated/api.js"),
-  "./accounts.ts": () => import("./accounts"),
-  "./goals.ts": () => import("./goals"),
-  "./todo.ts": () => import("./todo"),
-  "./transactions.ts": () => import("./transactions"),
-};
+import { addBank, openApp } from "./testing.helpers";
 
 afterEach(() => {
   setSystemTime();
 });
 
-const go = (date: string) => setSystemTime(new Date(`${date}T04:00:00Z`));
-
-// "me" owns the helpers' records.
 async function setup() {
-  go("2027-01-10");
-  const t = convexTest(schema, modules);
-  const ids = await t.run(async (ctx) => ({
-    bank: await addBank(ctx as MutationCtx),
-  }));
-  return {
-    ...ids,
-    ben: t.withIdentity({ tokenIdentifier: "ben" }),
-    me: t.withIdentity({ tokenIdentifier: "me" }),
-  };
+  const app = openApp();
+  return { ...app, bank: await app.on("2027-01-10", (ctx) => addBank(ctx)) };
 }
 
 const trip = { endDate: "2027-05-09", name: "Trip", target: 400_000 };
 
 test("a goal waits in To do until it catches up or its plan changes", async () => {
-  const { bank, me } = await setup();
+  const { bank, go, me } = await setup();
   const id = await me.mutation(api.goals.create, trip);
   const move = (from: typeof id, to: typeof id, amount: number) =>
     me.mutation(api.transactions.save, {
@@ -70,16 +48,16 @@ test("a goal waits in To do until it catches up or its plan changes", async () =
 });
 
 test("open goals have different names, and only their owner can change them", async () => {
-  const { bank, ben, me } = await setup();
+  const { bank, them, me } = await setup();
   const id = await me.mutation(api.goals.create, trip);
   // A double tap finds the first one. A different one doesn't replace it.
   expect(await me.mutation(api.goals.create, trip)).toBe(id);
   await expect(
     me.mutation(api.goals.create, { ...trip, name: "trip", target: 1 })
   ).rejects.toThrow("Trip already exists");
-  await expect(ben.mutation(api.goals.update, { ...trip, id })).rejects.toThrow(
-    "Not found"
-  );
+  await expect(
+    them.mutation(api.goals.update, { ...trip, id })
+  ).rejects.toThrow("Not found");
   await expect(
     me.mutation(api.goals.update, { ...trip, id: bank })
   ).rejects.toThrow("Choose a goal");

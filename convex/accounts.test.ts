@@ -1,22 +1,16 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { convexTest } from "convex-test";
 import { withBalances } from "../shared/accounts";
+import { today } from "../shared/dates";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
 import { record, remove } from "./ledger";
-import schema from "./schema";
 import {
   addCategory,
   addInstallment,
   checkSums,
   idOf,
+  openApp,
 } from "./testing.helpers";
-
-const modules = {
-  "./_generated/api.js": () => import("./_generated/api.js"),
-  "./accounts.ts": () => import("./accounts"),
-};
 
 afterEach(() => {
   setSystemTime();
@@ -24,18 +18,12 @@ afterEach(() => {
 
 // "me" owns the helpers' records.
 function setup(date: string) {
-  const t = convexTest(schema, modules);
-  let day = date;
-  const go = (to: string) => {
-    day = to;
-    setSystemTime(new Date(`${to}T04:00:00Z`));
-  };
+  const { go, me, run, them: ben } = openApp();
   go(date);
-  const me = t.withIdentity({ tokenIdentifier: "me" });
   return {
-    ben: t.withIdentity({ tokenIdentifier: "ben" }),
+    ben,
     get: async (id: Id<"accounts">) => {
-      const all = await me.query(api.accounts.list, { today: day });
+      const all = await me.query(api.accounts.list, { today: today() });
       const account = all.find(({ _id }) => _id === id);
       if (!account) {
         throw new Error("No account");
@@ -51,8 +39,7 @@ function setup(date: string) {
         })
       ).page,
     me,
-    run: <T>(step: (ctx: MutationCtx) => Promise<T>) =>
-      t.run((ctx) => step(ctx as MutationCtx)),
+    run,
   };
 }
 

@@ -23,7 +23,7 @@ Everything else is worked out when a screen asks: amounts due, To do, budgets, s
 
 ## Three examples
 
-[convex/ledger.test.ts](../convex/ledger.test.ts) runs these numbers.
+[convex/ledger.test.ts](../convex/ledger.test.ts) runs the installment's numbers.
 
 ### A ₱2,400 electric bill, paid by card
 
@@ -77,7 +77,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
 6. Goals and loans don't get one. For an old loan, backdate its transfers. ✓ A goal takes only transfers, never entries or adjustments, and its balance can't go below ₱0.
 7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan. A payment or write-off can't move to another account, and one transfer can't be between two loans.
-8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest, or a date before the loan. After saving a new schedule, call `checkLoans`. To change the amount too, save the schedule first, then edit the transfer in the same mutation.
+8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest, or a date before the loan. To change either, save the schedule first, then edit the transfer in the same mutation, which checks both.
 
 ### Saving once
 
@@ -135,7 +135,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Goals.** With an end date, what's left is split evenly over the months, counted from `plan.date`, the day the target or end date was last set. `plan.saved` is what it held then. Changing either starts the plan again, so an easier plan clears the To do row. A goal is behind when a month ends without its part, so a new one never starts behind. It's behind since the end of the first month that lacks its part, and stays in To do until it catches up.
 
-**To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough. A card shows from the day its statement closes until it's paid, even if that's weeks before it's due. To add a kind of row, follow the note at the top of [shared/todo.ts](../shared/todo.ts). An older Android build skips kinds it doesn't know.
+**To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough. A card shows from the day after its statement closes until it's paid, even if that's weeks before it's due. To add a kind of row, follow the note at the top of [shared/todo.ts](../shared/todo.ts). An older Android build skips kinds it doesn't know.
 
 A loan shows once, from 7 days before its next payment. The amount is everything that's late, with the oldest date.
 
@@ -213,7 +213,6 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Loan | A schedule of two payments, four weeks apart from Feb 1, reads as monthly when it's edited. Its dates stay the same unless the number of payments changes | Check the dates before saving |
 | Loan | The form only makes even payments | Add a loan for each part that differs |
 | CSV | Two loans to one person have the same account name | Add a note to each loan |
-| Transactions | An edit clears any field it leaves out, including the `loanId` on interest | Send every field |
 
 ## Changing it later
 

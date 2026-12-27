@@ -2,12 +2,6 @@
 
 What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, and finish each on web and Android.
 
-## 0. Setup
-
-- [x] Repo, checks, and both apps with a sign-in screen
-- [x] Clerk, Convex, and Cloudflare (below)
-- [x] Database schema, reviewed by the council, in `convex/schema.ts` and [SCHEMA.md](SCHEMA.md). Each feature adds its own queries and mutations, following the rules there
-
 ## 1. First version
 
 - [x] Categories, with the starter list
@@ -17,26 +11,6 @@ What each feature does is in [FEATURES.md](FEATURES.md). Do the steps in order, 
 - [x] Home, by category and by account
 - [x] Transactions, with search and filters
 - [ ] Put it on real phones, and log real spending for a week
-
-## 2. Later versions
-
-Two agents can work side by side, one on each list. Each list goes in order.
-
-**Money that repeats**
-
-- [x] Recurring items, bills, and To do
-- [x] Loans
-
-**Seeing and planning**
-
-- [x] CSV export
-- [x] Calendar and stats
-- [x] Budgets
-- [x] Saving goals
-
-**Offline**
-
-- [x] New spending, income, and transfers
 
 ## Accounts and keys
 

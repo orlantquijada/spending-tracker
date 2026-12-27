@@ -1,28 +1,15 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
-import type { MutationCtx } from "./_generated/server";
 import { record } from "./ledger";
-import schema from "./schema";
-import { addBank, addCard, addCategory } from "./testing.helpers";
-
-const modules = {
-  "./_generated/api.js": () => import("./_generated/api.js"),
-  "./budgets.ts": () => import("./budgets"),
-  "./todo.ts": () => import("./todo"),
-};
+import { addBank, addCard, addCategory, openApp } from "./testing.helpers";
 
 afterEach(() => {
   setSystemTime();
 });
 
-// "me" owns the helpers' records.
 async function setup() {
-  setSystemTime(new Date("2027-03-20T04:00:00Z"));
-  const t = convexTest(schema, modules);
-  const run = <T>(step: (ctx: MutationCtx) => Promise<T>) =>
-    t.run((ctx) => step(ctx as MutationCtx));
-  const ids = await run(async (ctx) => {
+  const app = openApp();
+  const ids = await app.on("2027-03-20", async (ctx) => {
     const food = await addCategory(ctx, { name: "Food" });
     return {
       bank: await addBank(ctx),
@@ -33,12 +20,7 @@ async function setup() {
       rent: await addCategory(ctx, { name: "Rent" }),
     };
   });
-  return {
-    ...ids,
-    ben: t.withIdentity({ tokenIdentifier: "ben" }),
-    me: t.withIdentity({ tokenIdentifier: "me" }),
-    run,
-  };
+  return { ...app, ...ids };
 }
 
 const monthly = {
@@ -117,9 +99,9 @@ test("a budget waits in To do from nine tenths until its period ends", async () 
 });
 
 test("a category has one budget, and only its owner can use it", async () => {
-  const { ben, food, me, pay } = await setup();
+  const { them, food, me, pay } = await setup();
   const budget = { ...monthly, categoryId: food };
-  await expect(ben.mutation(api.budgets.create, budget)).rejects.toThrow(
+  await expect(them.mutation(api.budgets.create, budget)).rejects.toThrow(
     "Not found"
   );
   await expect(
@@ -137,11 +119,11 @@ test("a category has one budget, and only its owner can use it", async () => {
   ).rejects.toThrow("Food already has a budget");
 
   const day = "2027-03-20";
-  expect(await ben.query(api.budgets.get, { day, id })).toBeNull();
+  expect(await them.query(api.budgets.get, { day, id })).toBeNull();
   await expect(
-    ben.mutation(api.budgets.update, { ...monthly, amount: 1, id })
+    them.mutation(api.budgets.update, { ...monthly, amount: 1, id })
   ).rejects.toThrow("Not found");
-  await expect(ben.mutation(api.budgets.remove, { id })).rejects.toThrow(
+  await expect(them.mutation(api.budgets.remove, { id })).rejects.toThrow(
     "Not found"
   );
   expect(await me.query(api.budgets.list, { today: day })).toMatchObject([
