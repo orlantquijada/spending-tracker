@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { ICONS, STARTERS } from "../shared/categories";
+import { ICONS, nextColor, STARTERS } from "../shared/categories";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -98,6 +98,29 @@ export const update = mutation({
     });
   },
 });
+
+/** The category for transfer fees, made the first time someone pays one. */
+export async function feeCategory(ctx: MutationCtx, userId: string) {
+  const categories = await all(ctx, userId);
+  const marked = categories.find(({ fees }) => fees);
+  if (marked) {
+    return marked._id;
+  }
+  const fields = { fees: true, kind: "spending", name: "Fees" } as const;
+  const { existing, name } = await checkName(ctx, userId, fields);
+  if (existing) {
+    await ctx.db.patch("categories", existing._id, { fees: true });
+    return existing._id;
+  }
+  return await ctx.db.insert("categories", {
+    ...fields,
+    archived: false,
+    color: nextColor(categories, "spending"),
+    icon: "bank",
+    name,
+    userId,
+  });
+}
 
 /** Hides a category from entry, or brings it back. */
 export const setArchived = mutation({

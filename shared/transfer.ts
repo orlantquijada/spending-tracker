@@ -1,8 +1,9 @@
 import type { Id } from "../convex/_generated/dataModel";
-import { isEveryday } from "./accounts";
+import type { AccountType } from "./accounts";
+import { canHaveFee, isEveryday } from "./accounts";
 import type { BaseDraft, Counted } from "./entry";
 import { useCounted, useDraft } from "./entry";
-import { formatPeso, toTyped } from "./format";
+import { formatPeso, parsePeso, toTyped } from "./format";
 import { goalState } from "./goals";
 
 // The transfer form's state, the same on both apps. Paying a card is a transfer
@@ -13,11 +14,14 @@ interface Account extends Counted {
   card?: { ask: boolean; full: number; minimum: number };
   /** On a goal, with `endDate` and `plan`. */
   endDate?: string;
+  lastFees?: Record<string, number>;
   plan?: { date: string; saved: number };
   target?: number;
 }
 
 interface Draft<A> extends BaseDraft {
+  /** Missing until someone types one. */
+  fee?: string;
   from?: A;
   to?: A;
 }
@@ -27,6 +31,7 @@ export function toTransferDraft<A>(row: {
   accountId: A;
   amount: number;
   date: string;
+  fee?: number;
   note?: string;
   otherAccountId: A;
 }): Draft<A> {
@@ -37,9 +42,46 @@ export function toTransferDraft<A>(row: {
   return {
     amount: toTyped(Math.abs(row.amount)),
     date: row.date,
+    fee: typedFee(row.fee),
     from,
     note: row.note ?? "",
     to,
+  };
+}
+
+const typedFee = (fee = 0) => (fee > 0 ? toTyped(fee) : "");
+
+interface FeeAccount {
+  _id: string;
+  lastFees?: Record<string, number>;
+  name: string;
+  type: AccountType;
+}
+
+/** The fee field: what it shows, what that saves, and what leaves the account.
+ * It starts as the last fee between these two, because a fee depends on both. */
+export function transferFee(
+  typed: string | undefined,
+  amount = 0,
+  from?: FeeAccount,
+  to?: FeeAccount
+) {
+  if (!(from && canHaveFee(from, to))) {
+    return { fee: 0, field: undefined };
+  }
+  const text = typed ?? typedFee(from.lastFees?.[to?._id ?? ""]);
+  const fee = parsePeso(text || "0");
+  const valid = fee !== undefined && fee >= 0;
+  return {
+    /** Undefined when what's typed isn't a fee. */
+    fee: valid ? fee : undefined,
+    field: {
+      detail:
+        valid && fee > 0 && amount > 0
+          ? `${formatPeso(amount + fee)} leaves ${from.name}`
+          : undefined,
+      text,
+    },
   };
 }
 
@@ -127,6 +169,7 @@ export function useTransfer<A extends Account>({
     : (sources.find(({ _id }) => _id === lastAccountId) ?? sources.at(0));
   const to = accounts.find(({ _id }) => _id === draft.to);
   const { asked, counted } = useCounted(accounts, [from, to], initial, form);
+  const { fee, field } = transferFee(draft.fee, amount, from, to);
   return {
     ...form,
     asked,
@@ -134,17 +177,25 @@ export function useTransfer<A extends Account>({
     choices: to && initial.date === undefined ? payChoices(to, today) : [],
     /** What to save, or undefined while something is missing. */
     entry:
-      from && to && from !== to && amount !== undefined && amount > 0
+      from &&
+      to &&
+      from !== to &&
+      amount !== undefined &&
+      amount > 0 &&
+      fee !== undefined
         ? {
             amount,
             counted,
             date,
+            fee,
             from: from._id,
             kind: "transfer" as const,
             note: draft.note,
             to: to._id,
           }
         : undefined,
+    /** Missing when this transfer can't have one. */
+    feeField: field,
     from,
     openAccounts,
     /** Picking the account on the other side swaps the two. */

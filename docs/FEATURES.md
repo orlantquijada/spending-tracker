@@ -60,6 +60,8 @@ Credit cards also show:
 ### Transfers
 
 - Move money between accounts. Never counts as spending or income.
+- A transfer can have a fee. The account that sends the money pays it on top, so ₱1,000 with a ₱15 fee takes ₱1,015. The fee is spending, under `Fees`.
+- The fee starts as the last one between the same two accounts, and can be changed each time. It isn't one default per account, because it depends on where the money goes: GCash to a bank costs ₱15, but GCash to a saving goal is free.
 - Paying a card is a transfer from a bank to the card. The purchase already counted on the day it was made.
 
 ### Home

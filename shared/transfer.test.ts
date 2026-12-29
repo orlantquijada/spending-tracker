@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { payChoices, toTransferDraft } from "./transfer";
+import { payChoices, toTransferDraft, transferFee } from "./transfer";
 
 test("a transfer opens the same from either account", () => {
-  const draft = { amount: "50.25", date: "2027-01-10", note: "" };
-  const row = { date: "2027-01-10" };
+  const draft = { amount: "50.25", date: "2027-01-10", fee: "15", note: "" };
+  const row = { date: "2027-01-10", fee: 1500 };
   expect([
     toTransferDraft({
       ...row,
@@ -48,4 +48,34 @@ test("a card offers what's owed, once each, and no guess before the first statem
   expect(labels(-80_000, 80_000, 0)).toEqual(["Everything ₱800"]);
   expect(labels(-90_000, 90_001, 0, true)).toEqual(["Everything ₱900"]);
   expect(labels(2000, 0, 0)).toEqual([]);
+});
+
+test("a fee starts as the last one between two accounts, until someone types", () => {
+  const gcash = {
+    _id: "gcash",
+    lastFees: { bpi: 1500 },
+    name: "GCash",
+    type: "debit",
+  } as const;
+  const bpi = { _id: "bpi", name: "BPI", type: "debit" } as const;
+  const goal = { _id: "goal", name: "Trip", type: "goal" } as const;
+  const loan = { _id: "loan", name: "Ana", type: "loan" } as const;
+  expect(transferFee(undefined, 100_000, gcash, bpi)).toEqual({
+    fee: 1500,
+    field: { detail: "₱1,015 leaves GCash", text: "15" },
+  });
+  expect(transferFee(undefined, 100_000, bpi, gcash).fee).toBe(0);
+  // Clearing the field means no fee, not the last one again.
+  expect(transferFee("", 100_000, gcash, bpi).fee).toBe(0);
+  expect(transferFee("1o", 100_000, gcash, bpi).fee).toBeUndefined();
+  expect(transferFee("-5", 100_000, gcash, bpi).fee).toBeUndefined();
+  // Typed before the source changed to one that can't pay it.
+  expect(transferFee("15", 100_000, goal, gcash)).toEqual({
+    fee: 0,
+    field: undefined,
+  });
+  expect(transferFee("15", 100_000, gcash, loan)).toEqual({
+    fee: 0,
+    field: undefined,
+  });
 });

@@ -1,5 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import type { Entry } from "./ledger";
 import { record } from "./ledger";
 import {
@@ -8,6 +9,7 @@ import {
   addCategory,
   balanceOf,
   base,
+  checkSums,
   idOf,
   openApp,
 } from "./testing.helpers";
@@ -30,7 +32,7 @@ async function setup() {
     date: "2027-01-09",
     kind: "spending",
   } as const;
-  return { ...ids, ben, lunch, me, run };
+  return { ...ids, ben, lunch, me, on, run };
 }
 
 test("nobody can see, change, or delete another person's transaction", async () => {
@@ -215,4 +217,181 @@ test("recent entries are your own, newest first, without automatic ones", async 
     (await who.query(api.transactions.recent)).map((row) => row.accountId);
   expect(await accounts(me)).toEqual([card, bank]);
   expect(await accounts(ben)).toEqual([]);
+});
+
+test("a transfer's fee is spending that follows the transfer", async () => {
+  const { bank, me, on } = await setup();
+  const [gcash, loan] = await on("2027-01-10", async (ctx) => [
+    await ctx.db.insert("accounts", { ...base, name: "GCash", type: "debit" }),
+    await ctx.db.insert("accounts", {
+      ...base,
+      direction: "lent",
+      person: "Ana",
+      schedule: [],
+      type: "loan",
+    }),
+  ]);
+  const balances = () =>
+    on("2027-01-10", async (ctx) => {
+      await checkSums(ctx);
+      return [await balanceOf(ctx, gcash), await balanceOf(ctx, bank)];
+    });
+  const rows = () =>
+    on("2027-01-10", (ctx) => ctx.db.query("transactions").collect());
+  const transfer = {
+    amount: 100_000,
+    date: "2027-01-09",
+    from: gcash,
+    kind: "transfer",
+    to: bank,
+  } as const;
+  const save = (fee: number, requestId = "a") =>
+    me.mutation(api.transactions.save, {
+      entry: { ...transfer, fee },
+      requestId,
+    });
+  await save(1500);
+  expect(await balances()).toEqual([-101_500, 100_000]);
+  // Fees say nothing about which account someone usually uses.
+  expect(await me.query(api.transactions.recent)).toEqual([]);
+
+  // The row of the account that received it finds the fee too.
+  const received = (await rows()).find((row) => row.accountId === bank);
+  const id = received?._id as Id<"transactions">;
+  const update = (fields: object) =>
+    me.mutation(api.transactions.update, {
+      entry: { ...transfer, ...fields },
+      id,
+    });
+  const savedFee = async () => {
+    const row = await me.query(api.transactions.get, { id });
+    return row && "fee" in row ? row.fee : undefined;
+  };
+  expect(await savedFee()).toBe(1500);
+
+  // An older app sends no fee, so it stays, on the transfer's new source.
+  await update({ date: "2027-01-08", from: bank, to: gcash });
+  expect(await balances()).toEqual([100_000, -101_500]);
+  expect((await rows()).map(({ date }) => date)).toEqual([
+    "2027-01-08",
+    "2027-01-08",
+    "2027-01-08",
+  ]);
+  await expect(update({ to: loan })).rejects.toThrow("pay a fee");
+
+  await update({ fee: 2000 });
+  expect(await balances()).toEqual([-102_000, 100_000]);
+  await update({ fee: 0 });
+  expect(await savedFee()).toBeUndefined();
+  await update({ fee: 1500 });
+  expect(await balances()).toEqual([-101_500, 100_000]);
+
+  // A retry doesn't bring back a fee that was deleted by itself.
+  const spent = (await rows()).find((row) => row.kind === "spending");
+  await me.mutation(api.transactions.remove, {
+    id: spent?._id as Id<"transactions">,
+  });
+  await save(1500);
+  expect(await balances()).toEqual([-100_000, 100_000]);
+
+  await update({ fee: 1500 });
+  await me.mutation(api.transactions.remove, { id });
+  expect(await rows()).toEqual([]);
+  expect(await balances()).toEqual([0, 0]);
+});
+
+test("the last fee for each pair is remembered, but not from an old note", async () => {
+  const { bank, me, on } = await setup();
+  const gcash = await on("2027-01-10", (ctx) =>
+    ctx.db.insert("accounts", { ...base, name: "GCash", type: "debit" })
+  );
+  const transfer = {
+    amount: 100_000,
+    date: "2027-01-10",
+    from: gcash,
+    kind: "transfer",
+    to: bank,
+  } as const;
+  const save = (requestId: string, fee?: number) =>
+    me.mutation(api.transactions.save, {
+      entry: { ...transfer, fee },
+      requestId,
+    });
+  const update = async (requestId: string, fee: number) =>
+    me.mutation(api.transactions.update, {
+      entry: { ...transfer, fee, note: "Rent" },
+      id: await on("2027-01-10", (ctx) => idOf(ctx, requestId)),
+    });
+  const last = async () =>
+    (await me.query(api.accounts.list, { today: "2027-01-10" })).map(
+      ({ lastFees }) => lastFees
+    );
+  await save("a", 1500);
+  await save("b", 2500);
+  await update("a", 1500);
+  await save("old app");
+  expect(await last()).toEqual([undefined, { [bank]: 2500 }]);
+  await update("b", 2000);
+  expect(await last()).toEqual([undefined, { [bank]: 2000 }]);
+  await save("c", 0);
+  expect(await last()).toEqual([undefined, { [bank]: 0 }]);
+});
+
+test("fees keep going to one category after it's renamed and archived", async () => {
+  const { bank, me, on } = await setup();
+  const { gcash, mine } = await on("2027-01-10", async (ctx) => ({
+    gcash: await addBank(ctx),
+    mine: await addCategory(ctx, { name: "fees" }),
+  }));
+  const save = async (requestId: string) => {
+    await me.mutation(api.transactions.save, {
+      entry: {
+        amount: 100,
+        date: "2027-01-10",
+        fee: 5,
+        from: gcash,
+        kind: "transfer",
+        to: bank,
+      },
+      requestId,
+    });
+  };
+  await save("a");
+  await me.mutation(api.categories.update, {
+    color: 0,
+    id: mine,
+    name: "Bank charges",
+  });
+  await me.mutation(api.categories.setArchived, { archived: true, id: mine });
+  await save("b");
+  const sums = await me.query(api.transactions.summary, { month: "2027-01" });
+  expect(sums).toEqual([
+    { accountId: gcash, amount: 10, categoryId: mine, kind: "spending" },
+  ]);
+});
+
+test("a balance that already includes a transfer includes its fee", async () => {
+  const { bank, me, on } = await setup();
+  const gcash = await me.mutation(api.accounts.create, {
+    account: { balance: 50_000, name: "GCash", type: "debit" },
+    requestId: "gcash",
+  });
+  const save = (requestId: string, counted: (typeof gcash)[]) =>
+    me.mutation(api.transactions.save, {
+      entry: {
+        amount: 10_000,
+        counted,
+        date: "2027-01-10",
+        fee: 1500,
+        from: gcash,
+        kind: "transfer",
+        to: bank,
+      },
+      requestId,
+    });
+  const balance = () => on("2027-01-10", (ctx) => balanceOf(ctx, gcash));
+  await save("a", [gcash]);
+  expect(await balance()).toBe(50_000);
+  await save("b", []);
+  expect(await balance()).toBe(38_500);
 });

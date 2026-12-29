@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { AccountBadge } from "@/components/account-badge";
 import { AccountPicker } from "@/components/account-picker";
+import { AmountInput } from "@/components/amount-input";
 import { Chips, EntryScreen } from "@/components/entry-screen";
 import { useGoBack } from "@/components/page";
 import { Pill } from "@/components/ui/pill";
@@ -47,7 +48,7 @@ export function TransferForm({
     lastAccountId,
     today: useToday(),
   });
-  const { choices, draft, entry, from, pick, set, to } = form;
+  const { choices, draft, entry, feeField, from, pick, set, to } = form;
   const save = async () => {
     if (entry && (await run(() => onSave(entry, requestId)))) {
       goBack();
@@ -89,6 +90,25 @@ export function TransferForm({
           <ArrowRight aria-hidden size={18} />
           <Side account={to} label="To" onClick={() => choose("to")} />
         </div>
+        {feeField ? (
+          <div {...stylex.props(styles.fee)}>
+            <span {...stylex.props(styles.words)}>
+              <Text variant="label">Fee</Text>
+              {feeField.detail ? (
+                <Text tone="muted" variant="caption">
+                  {feeField.detail}
+                </Text>
+              ) : null}
+            </span>
+            <div {...stylex.props(styles.feeInput)}>
+              <AmountInput
+                aria-label="Fee"
+                onValueChange={(fee) => set({ fee })}
+                value={feeField.text}
+              />
+            </div>
+          </div>
+        ) : null}
       </EntryScreen>
       <AccountPicker
         accounts={form.openAccounts}
@@ -139,6 +159,15 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+  fee: {
+    alignItems: "center",
+    display: "flex",
+    gap: 10,
+    justifyContent: "space-between",
+    minHeight: 44,
+    paddingInlineStart: 12,
+  },
+  feeInput: { flexShrink: 0, width: 112 },
   side: {
     alignItems: "center",
     backgroundColor: { ":active": colors.muted, default: colors.card },

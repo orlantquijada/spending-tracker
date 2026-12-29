@@ -8,6 +8,8 @@
 
 **Transfer**: money moved between two of your own places. Never spending or income. Paying a card, saving toward a goal, and lending are transfers.
 
+**Fee**: what moving money costs. It's spending from the account that sent the transfer, and it changes and goes with that transfer.
+
 **Adjustment**: a correction that makes an account match its real balance. Shows the old amount, new amount, and note. It settles everything dated before it, so adding an older entry doesn't change today's balance.
 
 **Owed**: what a credit card has been charged minus what you paid.

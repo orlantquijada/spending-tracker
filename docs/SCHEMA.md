@@ -82,7 +82,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 ### Saving once
 
 9. ✓ The client makes a UUID `requestId` for each save. Saving it again changes nothing. That is what lets a waiting entry be sent more than once (`shared/outbox.ts`).
-10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`.
+10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`, and a transfer's fee uses the transfer's plus `:fee`.
 11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two. Restoring a goal checks its name again.
 12. ✓ Paying, skipping, or posting a recurring item moves its `nextDate` in the same mutation, and only if `nextDate` is still the date being handled. A retry, a late job, or a second phone finds it already moved.
 13. ✓ An hourly job posts automatic items, one date per mutation, oldest first, until it catches up. Each item runs on its own, so one that fails can't hold back the others, and it tries again the next hour. Saving an item also runs it, so one that starts today posts right away.
@@ -130,6 +130,8 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 **Undoing a paid bill.** Deleting a bill's latest payment makes that date due again, and an installment's `left` and `unbilled` go back with it. Deleting an older one doesn't, and neither does deleting what an automatic item posted, because its job would post it again. A skip can't be undone. A date that's already logged never comes up twice, even when the rule moves back past it.
 
 **Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`, which is also the account's `name`. Deleting a payment deletes the interest saved with it. A loan can't be archived. Once nothing is owed, it moves under `Settled`.
+
+**Transfer fees.** A fee is its own spending row, so the transfer's two rows still add up to zero, and Home, budgets, and the CSV count the fee without knowing about it. It follows the transfer's date and source account, and is deleted with it. An older Android build sends no `fee`, which keeps the one that's there. 0 removes it. Only everyday accounts can pay one, and loan transfers can't have one. The server picks the category, so a waiting transfer can't fail over it: the one marked `fees`, which keeps the mark when it's renamed or archived. `lastFees` on the account that sends holds the last fee to each other account, so the form can start there, even offline. It's only a guess, so nothing cleans it up.
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. Budgets with the same dates show a total together. It skips a sub-category's budget when its parent has one there. Periods count from `startDate`, both ways, so earlier ones show too. A budget is almost used up from nine tenths. It then waits in To do until its period ends.
 
@@ -190,6 +192,8 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Screen | Gap | What to do |
 |---|---|---|
 | Account history | An entry marked as already included settles everything else logged that day. So editing another one from that day no longer changes the balance | Show the new balance, so it can be corrected again |
+| Transfer | Adding a fee later to a transfer that today's typed balance already includes lowers that balance again | Correct the balance again |
+| Transfer | Moving only its fee to another account, then editing the transfer, moves the fee back | Edit the fee last |
 | Loan and loan payment forms | They don't ask if a balance typed the same day already includes them, so they count as after it | Correct the balance again |
 | Card details | A same-day purchase and return, logged in the wrong order, can clear the estimate too early | Let the person enter the bank's figure |
 | Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
