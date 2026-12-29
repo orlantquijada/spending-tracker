@@ -143,7 +143,7 @@ export function deleteText(
     return "The loan is owed this money again. Any interest saved with it goes too.";
   }
   if (kind === "transfer") {
-    return "Both accounts go back to what they were without it.";
+    return "Both accounts go back to what they were without it. Any fee saved with it goes too.";
   }
   return `The account's balance goes back to what it was without it.${bill ? " A bill's latest payment also returns it to To do." : ""}`;
 }

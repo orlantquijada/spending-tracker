@@ -1,14 +1,20 @@
 import { paginationOptsValidator } from "convex/server";
+import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
+import { canHaveFee } from "../shared/accounts";
 import { isDate } from "../shared/dates";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
+import { feeCategory } from "./categories";
 import { edit, findSaved, record, remove as removeRows } from "./ledger";
 
 /** How far back the entry form looks for the accounts someone uses. */
 const MAX_RECENT = 200;
+
+/** Ends the request ID of a transfer's fee. */
+const FEE = ":fee";
 
 /** The most a search returns. */
 const MAX_FOUND = 100;
@@ -27,15 +33,15 @@ export const labeledFields = v.object({
   kind: v.union(v.literal("income"), v.literal("spending")),
   subcategoryId: v.optional(v.id("categories")),
 });
-const entryFields = v.union(
-  labeledFields,
-  v.object({
-    ...shared,
-    from: v.id("accounts"),
-    kind: v.literal("transfer"),
-    to: v.id("accounts"),
-  })
-);
+const transferFields = v.object({
+  ...shared,
+  /** Spending on top of `amount`. 0 means none. Older apps leave it out. */
+  fee: v.optional(v.number()),
+  from: v.id("accounts"),
+  kind: v.literal("transfer"),
+  to: v.id("accounts"),
+});
+const entryFields = v.union(labeledFields, transferFields);
 
 type Labeled = Extract<Doc<"transactions">, { categoryId: unknown }>;
 interface Sum
@@ -84,7 +90,8 @@ export const recent = query({
       .order("desc")
       .take(MAX_RECENT);
     return rows.flatMap((row) =>
-      "categoryId" in row && !row.recurring && !row.loanId
+      "categoryId" in row &&
+      !(row.recurring || row.loanId || row.requestId.endsWith(FEE))
         ? [
             {
               accountId: row.accountId,
@@ -179,17 +186,27 @@ export const save = mutation({
   args: { entry: entryFields, requestId: v.string() },
   handler: async (ctx, { entry, requestId }) => {
     const userId = await requireUserId(ctx);
-    await record(ctx, userId, requestId, entry);
+    const isNew = await record(ctx, userId, requestId, entry);
+    if (isNew && entry.kind === "transfer") {
+      await saveFee(ctx, userId, requestId, entry, isNew);
+    }
   },
 });
 
-/** One transaction, or null once it's deleted. */
+/** One transaction, with a transfer's fee, or null once it's deleted. */
 export const get = query({
   args: { id: v.id("transactions") },
   handler: async (ctx, { id }) => {
     const userId = await requireUserId(ctx);
     const row = await ctx.db.get("transactions", id);
-    return row?.userId === userId ? row : null;
+    if (row?.userId !== userId) {
+      return null;
+    }
+    const [fee] =
+      row.kind === "transfer"
+        ? await findSaved(ctx, userId, row.requestId + FEE)
+        : [];
+    return { ...row, fee: fee && Math.abs(fee.amount) };
   },
 });
 
@@ -208,23 +225,83 @@ export const update = mutation({
         ? { ...entry, loanId: row.loanId }
         : entry
     );
+    if (entry.kind === "transfer") {
+      await saveFee(ctx, userId, row.requestId, entry);
+    }
   },
 });
 
 /** Deletes an entry and undoes what it did to the balance. A transfer goes from
- * both accounts, and a loan payment takes its interest with it. */
+ * both accounts, and takes its fee or a loan payment's interest with it. */
 export const remove = mutation({
   args: { id: v.id("transactions") },
   handler: async (ctx, { id }) => {
     const userId = await requireUserId(ctx);
     const { requestId } = await getEditable(ctx, userId, id);
     await removeRows(ctx, userId, id);
-    const [interest] = await findSaved(ctx, userId, `${requestId}:interest`);
-    if (interest) {
-      await removeRows(ctx, userId, interest._id);
+    for (const part of [":interest", FEE]) {
+      // biome-ignore lint/performance/noAwaitInLoops: one ledger write at a time.
+      const [extra] = await findSaved(ctx, userId, requestId + part);
+      if (extra) {
+        await removeRows(ctx, userId, extra._id);
+      }
     }
   },
 });
+
+// Makes a transfer's fee match it: spending on the account that sent it, saved
+// under the transfer's own request ID. The transfer is already checked.
+async function saveFee(
+  ctx: MutationCtx,
+  userId: string,
+  requestId: string,
+  { counted, date, fee, from, to }: Infer<typeof transferFields>,
+  isNew = false
+) {
+  const [old] = await findSaved(ctx, userId, requestId + FEE);
+  const was = Math.abs(old?.amount ?? 0);
+  // An older app doesn't know about the fee, so it stays.
+  const amount = fee ?? was;
+  const source = await getOwned(ctx, userId, "accounts", from);
+  if (amount === 0) {
+    if (old) {
+      await removeRows(ctx, userId, old._id);
+    }
+  } else {
+    if (!canHaveFee(source, await getOwned(ctx, userId, "accounts", to))) {
+      throw new ConvexError("Only cash, banks, and cards can pay a fee");
+    }
+    const spending = {
+      accountId: from,
+      amount,
+      counted,
+      date,
+      kind: "spending",
+    } as const;
+    if (old && "categoryId" in old) {
+      const { categoryId, note, subcategoryId } = old;
+      await edit(ctx, userId, old._id, {
+        ...spending,
+        categoryId,
+        note,
+        subcategoryId,
+      });
+    } else {
+      const categoryId = await feeCategory(ctx, userId);
+      await record(ctx, userId, requestId + FEE, { ...spending, categoryId });
+    }
+  }
+  // Editing only the note of an old transfer says nothing about today's fee.
+  if (
+    (isNew || amount !== was) &&
+    fee !== undefined &&
+    fee !== (source.lastFees?.[to] ?? 0)
+  ) {
+    await ctx.db.patch("accounts", from, {
+      lastFees: { ...source.lastFees, [to]: fee },
+    });
+  }
+}
 
 async function inMonth(ctx: QueryCtx, userId: string, month: string) {
   if (!isDate(`${month}-01`)) {

@@ -14,6 +14,13 @@ export type AccountType = Doc<"accounts">["type"];
 export const isEveryday = ({ type }: { type: AccountType }) =>
   ACCOUNT_TYPES.some(({ value }) => value === type);
 
+/** Whether a transfer can have a fee. The account that sends it pays, on top. A
+ * loan's payments have their own form. */
+export const canHaveFee = (
+  from: { type: AccountType },
+  to?: { type: AccountType }
+) => isEveryday(from) && to?.type !== "loan";
+
 /** The ones a form can offer. */
 export const openEveryday = <
   T extends { archived: boolean; type: AccountType },

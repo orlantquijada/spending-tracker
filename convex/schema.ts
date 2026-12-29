@@ -19,6 +19,8 @@ const account = {
   balance: v.number(),
   // Which of the shared colors. Missing until someone picks one.
   color: v.optional(v.number()),
+  // What the last transfer to each account cost. Only a guess for the next one.
+  lastFees: v.optional(v.record(v.id("accounts"), v.number())),
   name: v.string(),
   userId: v.string(),
 };
@@ -95,6 +97,8 @@ export default defineSchema({
     archived: v.boolean(),
     // Index into the theme's category colors. Only add to the end of that list.
     color: v.number(),
+    // Marks the one that transfer fees go to, whatever its name becomes.
+    fees: v.optional(v.literal(true)),
     // Name of an icon in our own set.
     icon: v.optional(v.string()),
     kind: flow,

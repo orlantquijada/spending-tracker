@@ -11,6 +11,7 @@ import { useToday } from "@/lib/use-today";
 import { transferTitle, useTransfer } from "@/shared/transfer";
 import { AccountBadge } from "./account-badge";
 import { AccountPicker } from "./account-picker";
+import { AmountInput } from "./amount-input";
 import { Chips, EntryScreen } from "./entry-screen";
 import { Icon } from "./ui/icon";
 import { Pill } from "./ui/pill";
@@ -49,7 +50,7 @@ export function TransferForm({
     lastAccountId,
     today: useToday(),
   });
-  const { choices, draft, entry, from, pick, set, to } = form;
+  const { choices, draft, entry, feeField, from, pick, set, to } = form;
   const save = async () => {
     if (entry && (await run(() => onSave(entry, requestId)))) {
       success();
@@ -93,6 +94,25 @@ export function TransferForm({
           <Icon name="arrow_forward" size={18} />
           <Side account={to} label="To" onPress={() => choose("to")} />
         </View>
+        {feeField ? (
+          <View style={styles.fee}>
+            <View style={styles.words}>
+              <Text variant="label">Fee</Text>
+              {feeField.detail ? (
+                <Text tone="muted" variant="caption">
+                  {feeField.detail}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.feeInput}>
+              <AmountInput
+                accessibilityLabel="Fee"
+                onChangeText={(fee) => set({ fee })}
+                value={feeField.text}
+              />
+            </View>
+          </View>
+        ) : null}
       </EntryScreen>
       <AccountPicker
         accounts={form.openAccounts}
@@ -138,6 +158,13 @@ function Side({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  fee: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+    paddingLeft: 12,
+  },
+  feeInput: { width: 112 },
   side: {
     alignItems: "center",
     backgroundColor: theme.colors.card,
