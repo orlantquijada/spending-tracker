@@ -1,7 +1,7 @@
 import type { ObjectType } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { isDate, today } from "../shared/dates";
-import { openGoals } from "../shared/goals";
+import { openGoals, savingsAccounts } from "../shared/goals";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { mutation } from "./_generated/server";
@@ -56,6 +56,13 @@ export const create = mutation({
       throw new ConvexError(`${existing.name} already exists`);
     }
     check(goal);
+    if (saved) {
+      const from = await getOwned(ctx, userId, "accounts", saved.from);
+      // The picker can add a card, and debt isn't savings.
+      if (savingsAccounts([from]).length === 0) {
+        throw new ConvexError("Choose a cash or debit account");
+      }
+    }
     const id = await ctx.db.insert("accounts", {
       ...goal,
       archived: false,

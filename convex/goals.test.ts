@@ -1,6 +1,12 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { api } from "./_generated/api";
-import { addBank, balanceOf, checkSums, openApp } from "./testing.helpers";
+import {
+  addBank,
+  addCard,
+  balanceOf,
+  checkSums,
+  openApp,
+} from "./testing.helpers";
 
 afterEach(() => {
   setSystemTime();
@@ -72,6 +78,14 @@ test("a goal starts with money moved from an account, once", async () => {
   await expect(
     them.mutation(api.goals.create, { ...trip, saved })
   ).rejects.toThrow("Not found");
+  // Debt isn't savings.
+  await expect(
+    me.mutation(api.goals.create, {
+      ...trip,
+      name: "House",
+      saved: { ...saved, from: await run(addCard), requestId: "card" },
+    })
+  ).rejects.toThrow("cash or debit");
 });
 
 test("open goals have different names, and only their owner can change them", async () => {
