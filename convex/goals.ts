@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { mutation } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
+import { findSaved, record } from "./ledger";
 import { cleanName } from "./names";
 
 // A goal is an account, so accounts.ts lists, shows, and archives it. Money goes
@@ -19,16 +20,34 @@ const fields = {
 
 type Fields = ObjectType<typeof fields>;
 
-/** Adds an empty goal. Open goals have different names, so a double tap can't
- * add two. */
+/** Adds a goal. What's already saved moves in from the account that holds it.
+ * Open goals have different names, so a double tap can't add two. */
 export const create = mutation({
-  args: fields,
-  handler: async (ctx, args): Promise<Id<"accounts">> => {
+  args: {
+    ...fields,
+    saved: v.optional(
+      v.object({
+        amount: v.number(),
+        from: v.id("accounts"),
+        requestId: v.string(),
+      })
+    ),
+  },
+  handler: async (ctx, { saved, ...args }): Promise<Id<"accounts">> => {
     const userId = await requireUserId(ctx);
     const goal = { ...args, name: cleanName(args.name) };
+    const retried =
+      saved &&
+      (await findSaved(ctx, userId, saved.requestId)).find(
+        ({ amount }) => amount > 0
+      );
+    if (retried) {
+      return retried.accountId;
+    }
     const existing = await findGoal(ctx, userId, goal.name);
     if (existing) {
       if (
+        !saved &&
         existing.target === goal.target &&
         existing.endDate === goal.endDate
       ) {
@@ -37,14 +56,26 @@ export const create = mutation({
       throw new ConvexError(`${existing.name} already exists`);
     }
     check(goal);
-    return await ctx.db.insert("accounts", {
+    const id = await ctx.db.insert("accounts", {
       ...goal,
       archived: false,
+      // The transfer sets it.
       balance: 0,
-      plan: { date: today(), saved: 0 },
+      plan: { date: today(), saved: saved?.amount ?? 0 },
       type: "goal",
       userId,
     });
+    if (saved) {
+      const { amount, from, requestId } = saved;
+      await record(ctx, userId, requestId, {
+        amount,
+        date: today(),
+        from,
+        kind: "transfer",
+        to: id,
+      });
+    }
+    return id;
   },
 });
 

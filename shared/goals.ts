@@ -1,4 +1,6 @@
+import type { Id } from "../convex/_generated/dataModel";
 import type { AccountType } from "./accounts";
+import { openEveryday } from "./accounts";
 import { dayBefore, monthsSince, nextRepeat } from "./dates";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
@@ -129,7 +131,11 @@ export const inAYear = (today: string) =>
 /** What the goal form holds while someone types. */
 export interface GoalDraft {
   endDate?: string;
+  /** Only on a new goal, the account that holds `saved`. */
+  from?: Id<"accounts">;
   name: string;
+  /** Only on a new goal, what it starts with. */
+  saved?: string;
   target: string;
 }
 
@@ -146,13 +152,40 @@ export const toGoalDraft = ({
   target: number;
 }): GoalDraft => ({ endDate, name, target: toTyped(target) });
 
-/** What the draft would save, or undefined while something is missing. */
-export function readGoal({ endDate, name, target: typed }: GoalDraft) {
-  const target = parsePeso(typed);
-  return name.trim() && target && target > 0
-    ? { endDate, name: name.trim(), target }
-    : undefined;
+/** What's typed as already saved: ₱0 when it's empty, or undefined when it isn't
+ * an amount. */
+export function readSaved({ saved }: GoalDraft) {
+  const amount = parsePeso(saved || "0");
+  return amount !== undefined && amount >= 0 ? amount : undefined;
 }
+
+/** What the draft would save, or undefined while something is missing. Money
+ * already saved needs the account that holds it. */
+export function readGoal(draft: GoalDraft) {
+  const { endDate, from, name } = draft;
+  const target = parsePeso(draft.target);
+  const amount = readSaved(draft);
+  if (
+    !(name.trim() && target && target > 0) ||
+    amount === undefined ||
+    (amount > 0 && !from)
+  ) {
+    return;
+  }
+  return {
+    endDate,
+    name: name.trim(),
+    saved: amount > 0 && from ? { amount, from } : undefined,
+    target,
+  };
+}
+
+/** The accounts that can hold what's already saved. A card can't. */
+export const savingsAccounts = <
+  T extends { archived: boolean; type: AccountType },
+>(
+  accounts: T[]
+) => openEveryday(accounts).filter(({ type }) => type !== "credit");
 
 /** What reaching a draft in time takes, from today. Nothing until its target or
  * end date changes, because a new name keeps the pace. */
@@ -162,7 +195,7 @@ export function paceText(
   saved: number,
   today: string
 ) {
-  const goal = readGoal({ ...draft, name: "Goal" });
+  const goal = readGoal({ ...draft, name: "Goal", saved: "" });
   const before = readGoal(initial);
   if (
     !goal ||
