@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { GoalDraft } from "./goals";
-import { EMPTY_GOAL, goalState, paceText } from "./goals";
+import { EMPTY_GOAL, goalState, paceText, readGoal } from "./goals";
 
 test("a goal is behind once a month ends without its part", () => {
   // Five months from the 31st, at ₱2,000 each. The first ends on Feb 27.
@@ -53,5 +53,17 @@ test("a plan for a year has twelve parts, and rounds up", () => {
     "Add ₱833.34 a month to reach it in time.",
     "Add ₱10,000 by Jan 10, 2027.",
     undefined,
+  ]);
+});
+
+test("a new goal never drops what was typed as already saved", () => {
+  const saves = (saved: string) =>
+    readGoal({ name: "Trip", saved, target: "10000" }) !== undefined;
+  // Without an account, only a goal with nothing saved can be added.
+  expect([saves(""), saves("0"), saves("500"), saves("5o0")]).toEqual([
+    true,
+    true,
+    false,
+    false,
   ]);
 });

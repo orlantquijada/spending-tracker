@@ -1,6 +1,12 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { api } from "./_generated/api";
-import { addBank, openApp } from "./testing.helpers";
+import {
+  addBank,
+  addCard,
+  balanceOf,
+  checkSums,
+  openApp,
+} from "./testing.helpers";
 
 afterEach(() => {
   setSystemTime();
@@ -45,6 +51,41 @@ test("a goal waits in To do until it catches up or its plan changes", async () =
   await me.mutation(api.goals.update, { ...trip, endDate: "2027-04-09", id });
   expect(await todo("2027-02-10")).toEqual([]);
   expect(await todo("2027-03-10")).toMatchObject([{ short: 160_000 }]);
+});
+
+test("a goal starts with money moved from an account, once", async () => {
+  const { bank, me, run, them } = await setup();
+  const saved = { amount: 100_000, from: bank, requestId: "r" };
+  const id = await me.mutation(api.goals.create, { ...trip, saved });
+  expect(await me.mutation(api.goals.create, { ...trip, saved })).toBe(id);
+  await run(async (ctx) => {
+    expect(await balanceOf(ctx, id)).toBe(100_000);
+    expect(await balanceOf(ctx, bank)).toBe(-100_000);
+    await checkSums(ctx);
+  });
+  // Only the other ₱3,000 is split over the four months.
+  expect(await me.query(api.todo.list, { today: "2027-02-10" })).toMatchObject([
+    { short: 75_000 },
+  ]);
+
+  // The same goal from another form would drop its money without a word.
+  await expect(
+    me.mutation(api.goals.create, {
+      ...trip,
+      saved: { ...saved, requestId: "other" },
+    })
+  ).rejects.toThrow("Trip already exists");
+  await expect(
+    them.mutation(api.goals.create, { ...trip, saved })
+  ).rejects.toThrow("Not found");
+  // Debt isn't savings.
+  await expect(
+    me.mutation(api.goals.create, {
+      ...trip,
+      name: "House",
+      saved: { ...saved, from: await run(addCard), requestId: "card" },
+    })
+  ).rejects.toThrow("cash or debit");
 });
 
 test("open goals have different names, and only their owner can change them", async () => {

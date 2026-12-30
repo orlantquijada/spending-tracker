@@ -124,6 +124,7 @@ Items leave once handled. The tab icon shows how many are left.
 ### Saving goals
 
 - Target amount, optional end date, and progress bar.
+- A new goal can start with money you already saved. You say which account holds it, and it moves from there, so net worth stays the same.
 - Adding or taking out money is a transfer, so it isn't spending. A goal can't hold less than ₱0.
 - With an end date, the app splits what's left evenly over the months. A goal is behind when a month ends without its part.
 - Home says how many are behind. Net worth and the Accounts tab include goals. Entries can't use them.

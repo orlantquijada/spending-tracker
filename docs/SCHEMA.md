@@ -82,7 +82,7 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 ### Saving once
 
 9. ✓ The client makes a UUID `requestId` for each save. Saving it again changes nothing. That is what lets a waiting entry be sent more than once (`shared/outbox.ts`).
-10. Creating an account or a loan also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`, and a transfer's fee uses the transfer's plus `:fee`.
+10. Creating an account, a loan, or a goal with money already saved also saves its first transaction, under the same `requestId`. Look up that `requestId` before adding the account, so a retry doesn't add a second one. A loan payment's interest uses the payment's `requestId` plus `:interest`, and a transfer's fee uses the transfer's plus `:fee`.
 11. Names are unique among a person's open goals, among their active recurring items, and among categories with the same kind and parent. A category has one budget. So a double tap can't create two. Restoring a goal checks its name again.
 12. ✓ Paying, skipping, or posting a recurring item moves its `nextDate` in the same mutation, and only if `nextDate` is still the date being handled. A retry, a late job, or a second phone finds it already moved.
 13. ✓ An hourly job posts automatic items, one date per mutation, oldest first, until it catches up. Each item runs on its own, so one that fails can't hold back the others, and it tries again the next hour. Saving an item also runs it, so one that starts today posts right away.
@@ -194,7 +194,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Account history | An entry marked as already included settles everything else logged that day. So editing another one from that day no longer changes the balance | Show the new balance, so it can be corrected again |
 | Transfer | Adding a fee later to a transfer that today's typed balance already includes lowers that balance again | Correct the balance again |
 | Transfer | Moving only its fee to another account, then editing the transfer, moves the fee back | Edit the fee last |
-| Loan and loan payment forms | They don't ask if a balance typed the same day already includes them, so they count as after it | Correct the balance again |
+| Loan, loan payment, and new goal forms | They don't ask if a balance typed the same day already includes them, so they count as after it | Correct the balance again |
 | Card details | A same-day purchase and return, logged in the wrong order, can clear the estimate too early | Let the person enter the bank's figure |
 | Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
 | Card details | Two entries missing from the log can hide each other in one correction. For example, a purchase from before closing and a refund after it can make the estimate too low | Let the person enter the bank's figure |
@@ -206,7 +206,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Any screen | Something deleted on another device while this one has it open or picked. A filter shows `Nothing matches`, a bill's `Pay` goes blank, and a new recurring item says `Not found` | Go back, or choose again |
 | Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
 | Goal | An Android build from before goals shows them under `Cash and debit`, and offers them for spending and income | Saving says to move the money out first. Update the app |
-| Goal | A create that's sent again after the goal was renamed adds a second one | Archive the extra one |
+| Goal | A create with nothing saved yet, sent again after the goal was renamed, adds a second one | Archive the extra one |
 | Any form except a new entry | Saving just as the connection drops, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
 | Waiting entry | If another device corrects the balance that same day, before the entry syncs, the entry counts on top of the correction | Correct the balance again |
 | Waiting entry | It exists only on its device. Removing the app or clearing its data loses it. Safari may also clear a site that isn't on the Home Screen after a week without a visit | Go online first |
