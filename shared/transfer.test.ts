@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { payChoices, toTransferDraft, transferFee } from "./transfer";
+import type { Id } from "../convex/_generated/dataModel";
+import { canPair, payChoices, toTransferDraft, transferFee } from "./transfer";
 
 test("a transfer opens the same from either account", () => {
   const draft = { amount: "50.25", date: "2027-01-10", fee: "15", note: "" };
@@ -27,6 +28,7 @@ test("a card offers what's owed, once each, and no guess before the first statem
   const card = {
     _id: "card",
     archived: false,
+    held: [],
     name: "Visa",
     type: "credit",
   } as const;
@@ -74,8 +76,37 @@ test("a fee starts as the last one between two accounts, until someone types", (
     fee: 0,
     field: undefined,
   });
-  expect(transferFee("15", 100_000, gcash, loan)).toEqual({
-    fee: 0,
-    field: undefined,
+  for (const to of [goal, loan]) {
+    expect(transferFee("15", 100_000, gcash, to)).toEqual({
+      fee: 0,
+      field: undefined,
+    });
+  }
+});
+
+test("a goal's money only goes back to an account that has it", () => {
+  const side = (_id: string, type: "credit" | "debit" | "goal") => ({
+    _id: _id as Id<"accounts">,
+    held: [],
+    type,
   });
+  const bpi = side("bpi", "debit");
+  const gcash = side("gcash", "debit");
+  const visa = side("visa", "credit");
+  const empty = side("empty", "goal");
+  const trip = { ...empty, held: [{ accountId: bpi._id, amount: 500 }] };
+  expect([
+    canPair(bpi, empty),
+    canPair(undefined, trip),
+    canPair(trip, bpi),
+    canPair(trip, undefined),
+    canPair(bpi, visa),
+  ]).toEqual([true, true, true, true, true]);
+  expect([
+    canPair(visa, trip),
+    canPair(trip, visa),
+    canPair(trip, gcash),
+    canPair(empty, undefined),
+    canPair(trip, empty),
+  ]).toEqual([false, false, false, false, false]);
 });

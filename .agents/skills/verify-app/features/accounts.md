@@ -4,7 +4,7 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 
 ## Sub-features
 
-- See net worth, split into `Have` and `Owe`. The eye beside it [hides every amount](home.md).
+- See net worth, split into `Have` and `Owe`. Goals don't add to it, because their accounts already have the money. The eye beside it [hides every amount](home.md).
 - Add a cash, debit, or credit account.
 - Correct a balance. The history keeps the change.
 - Enter a card's statement balance and minimum due.
@@ -12,7 +12,7 @@ Shows where a person's money is, what they owe, and what each credit card needs 
 - Edit, archive, and restore an account.
 - Delete one that nothing uses.
 - See what [loans](loans.md) come to, and open them. They count in net worth.
-- See each [saving goal](goals.md). Its screen has the same address as an account's.
+- See each [saving goal](goals.md) under `Set aside for goals`, and how much of each account is set aside. Its screen has the same address as an account's.
 
 ## How to get to it
 

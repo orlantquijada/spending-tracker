@@ -9,7 +9,7 @@ Five tables cover every feature in [FEATURES.md](FEATURES.md).
 - **Anything that holds or owes money is an account:** cash, banks, cards, goals, and loans.
 - **Every change to an account is a transaction**, with a signed amount. Money out is negative.
 - **A balance is the sum of the account's transactions.** It's stored on the account, so lists are fast.
-- **A transfer is two transactions**, one per account. They share a `requestId` and always change together.
+- **A transfer is two transactions**, one per account. They share a `requestId` and always change together. Money for a goal is only one, on the goal, because it stays in its account.
 
 Everything else is worked out when a screen asks: amounts due, To do, budgets, stats, and net worth.
 
@@ -17,7 +17,7 @@ Everything else is worked out when a screen asks: amounts due, To do, budgets, s
 |---|---|
 | `accounts` | Where money sits or is owed. Each type has its own fields: a card has a limit, a goal has a target, a loan has a person and a schedule |
 | `categories` | What money was for. A sub-category has a `parentId` |
-| `transactions` | The log. One row per entry, or two for a transfer |
+| `transactions` | The log. One row per entry, or two for a transfer between real accounts |
 | `recurring` | Rules that repeat: subscriptions, salaries, bills, and installments |
 | `budgets` | A spending limit for one category or sub-category |
 
@@ -71,11 +71,11 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 ### Money
 
 1. ✓ Only `convex/ledger.ts` writes transactions or balances. Each change updates both in one mutation, which Convex saves completely or not at all. It also trims every note, and refuses one over 200 characters.
-2. ✓ Amounts are whole centavos. Spending is negative, income is positive, and a transfer's two rows add up to zero.
+2. ✓ Amounts are whole centavos. Spending is negative, income is positive, and a transfer's two rows add up to zero. A goal's transfer has one row.
 3. ✓ **An adjustment settles everything before it.** Say you count ₱4,000 on Jan 10, then add a forgotten Jan 8 lunch. The balance stays ₱4,000, and the adjustment's `amount` changes instead. The same goes for edits, deletes, and recurring items that post late. For an entry dated the same day, the person says which accounts already include it, in `counted`. Then that day's last adjustment moves after the entry, and the balance stays as it was.
 4. ✓ Dates are real days, today or earlier. So a balance is always today's.
 5. Creating a cash, debit, or card account saves an opening adjustment, even for ₱0. Adding last week's spending then doesn't change today's balance. It can't be deleted by itself.
-6. Goals and loans don't get one. For an old loan, backdate its transfers. ✓ A goal takes only transfers, never entries or adjustments, and its balance can't go below ₱0.
+6. Goals and loans don't get one. For an old loan, backdate its transfers. ✓ A goal takes only transfers with cash or debit accounts, never entries or adjustments. `otherAccountId` says which account has the money, and what a goal has in each can't go below ₱0. A transfer can't be edited into or out of a goal.
 7. ✓ A loan is one transfer, then repayments and write-offs of up to that much. Lending more is a new loan, and extra money back is interest. Its first transfer can't be deleted while other rows or interest exist. After that, deleting it deletes the loan. A payment or write-off can't move to another account, and one transfer can't be between two loans.
 8. ✓ A loan's schedule is empty, or adds up to that first transfer. It never includes interest, or a date before the loan. To change either, save the schedule first, then edit the transfer in the same mutation, which checks both.
 
@@ -96,9 +96,9 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 ### Archiving and deleting
 
-18. An account can be archived only at ₱0, with no active recurring items. Archiving stops its finished installments. Its balance then can't change until it's restored, so hidden money never affects net worth.
+18. An account can be archived only at ₱0, with nothing set aside for goals and no active recurring items. Archiving stops its finished installments. Its balance then can't change until it's restored, so hidden money never affects net worth.
 19. An archived category disappears from entry. Old transactions and recurring items keep it.
-20. ✓ An account, category, or recurring item can be deleted only if nothing uses it. That includes stopped recurring items, and budgets. An account's own adjustments don't count, and go with it. So do a category's unused sub-categories.
+20. ✓ An account, category, or recurring item can be deleted only if nothing uses it. That includes stopped recurring items, budgets, and goals that ever had money there. An account's own adjustments don't count, and go with it. So do a category's unused sub-categories.
 21. Stopping a recurring item clears its `nextDate`. What it posted stays.
 
 ## What each screen reads
@@ -106,9 +106,9 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 | Screen | Read |
 |---|---|
 | Home, both ways, and calendar | `transactions.by_user_date` for the month, then group the rows. Each has its category and account |
-| Accounts and net worth | `accounts.by_user`. Net worth is the sum of the balances |
+| Accounts and net worth | `accounts.by_user`. Net worth is the sum of the balances, without goals. What's set aside comes from each goal's rows |
 | Account, goal, and loan history | `transactions.by_account_date`, newest first, in pages. A loan adds its interest from `by_loan` |
-| Transactions | `by_user_date` for the month, then filter on the device. Hide the money-in side of transfers, and adjustments, unless filtered by account |
+| Transactions | `by_user_date` for the month, then filter on the device. Hide the money-in side of transfers between real accounts, and adjustments, unless filtered by account |
 | Search | `search_note`, plus categories, sub-categories, and accounts whose name matches. The newest 100, from any month |
 | Card details | `by_account_date` after the last closing date, and `recurring.by_user` for unbilled installments |
 | Recurring item | `transactions.by_recurring` |
@@ -131,11 +131,11 @@ Rules marked ✓ are already in the shared helpers. Each screen's own mutations 
 
 **Loans.** If Ana pays ₱2,100 and ₱100 is interest, one mutation saves two entries: a ₱2,000 transfer, and ₱100 of income in the bank. The income's `loanId` keeps it in Ana's payment log, even when she pays only interest. So the loan shows only what's owed, and Home shows the account that got the interest. To split a payment later, lower it and add the interest. A write-off is spending on the loan itself, because no bank paid it. If someone forgives what you owe, that's income on the loan. The loan's first transfer holds the original amount, date, and source account. A person's total adds up every loan with that `person`, which is also the account's `name`. Deleting a payment deletes the interest saved with it. A loan can't be archived. Once nothing is owed, it moves under `Settled`.
 
-**Transfer fees.** A fee is its own spending row, so the transfer's two rows still add up to zero, and Home, budgets, and the CSV count the fee without knowing about it. It follows the transfer's date and source account, and is deleted with it. An older Android build sends no `fee`, which keeps the one that's there. 0 removes it. Only everyday accounts can pay one, and loan transfers can't have one. The server picks the category, so a waiting transfer can't fail over it: the one marked `fees`, which keeps the mark when it's renamed or archived. `lastFees` on the account that sends holds the last fee to each other account, so the form can start there, even offline. It's only a guess, so nothing cleans it up.
+**Transfer fees.** A fee is its own spending row, so the transfer's two rows still add up to zero, and Home, budgets, and the CSV count the fee without knowing about it. It follows the transfer's date and source account, and is deleted with it. An older Android build sends no `fee`, which keeps the one that's there. 0 removes it. Only everyday accounts can pay one, and loan and goal transfers can't have one. The server picks the category, so a waiting transfer can't fail over it: the one marked `fees`, which keeps the mark when it's renamed or archived. `lastFees` on the account that sends holds the last fee to each other account, so the form can start there, even offline. It's only a guess, so nothing cleans it up.
 
 **Budgets.** A budget on Food counts all Food rows. One on Food → Lunch counts only Lunch rows. A ₱200 lunch shows once in each, and neither budget adds to the other. Budgets with the same dates show a total together. It skips a sub-category's budget when its parent has one there. Periods count from `startDate`, both ways, so earlier ones show too. A budget is almost used up from nine tenths. It then waits in To do until its period ends.
 
-**Goals.** With an end date, what's left is split evenly over the months, counted from `plan.date`, the day the target or end date was last set. `plan.saved` is what it held then. Changing either starts the plan again, so an easier plan clears the To do row. A goal is behind when a month ends without its part, so a new one never starts behind. It's behind since the end of the first month that lacks its part, and stays in To do until it catches up.
+**Goals.** Setting money aside writes one row, on the goal, so it never touches the account's balance or its corrections. An older Android build sends it as a plain transfer, and the server saves it the same way. With an end date, what's left is split evenly over the months, counted from `plan.date`, the day the target or end date was last set. `plan.saved` is what it held then. Changing either starts the plan again, so an easier plan clears the To do row. A goal is behind when a month ends without its part, so a new one never starts behind. It's behind since the end of the first month that lacks its part, and stays in To do until it catches up.
 
 **To do.** Always computed, never stored. Each item leaves when its cause does: the bill's `nextDate` moves, the statement is paid, or the balance is high enough. A card shows from the day after its statement closes until it's paid, even if that's weeks before it's due. To add a kind of row, follow the note at the top of [shared/todo.ts](../shared/todo.ts). An older Android build skips kinds it doesn't know.
 
@@ -149,7 +149,7 @@ A loan shows once, from 7 days before its next payment. The amount is everything
 
 | Check | What must hold |
 |---|---|
-| Ledger | Each balance is a plain replay of its history. Transfers add up to zero, retries change nothing, and nobody can touch another person's records |
+| Ledger | Each balance is a plain replay of its history. Transfers add up to zero, a goal never has less than ₱0 in any account, retries change nothing, and nobody can touch another person's records |
 | Recurring items | An automatic item posts every date of its rule once, through edits, stops, and two jobs at once |
 | Installments | What posted, plus what's left, is the price. Each date is handled once, in order. Deleting a bill's latest payment makes it due again |
 | Cards | With a complete log, the estimate is exactly what's owed. With one entry missing and the balance corrected, it's never too low |
@@ -177,7 +177,8 @@ Two mutations on one account can't mix up its balance. Convex reruns one if the 
 - A custom budget period repeats every set number of days, weeks, or months. Changing a budget also changes how its past periods look.
 - A budget's category never changes. Delete the budget and add another. Its period is a year at most.
 - Paying only the minimum keeps the card in To do, with the rest of the statement still to pay.
-- Money in a goal has left its bank account, as FEATURES.md says. So keep goals for money you really set aside.
+- Money in a goal is still in its bank account. At first it left the account, so balances stopped matching the bank. Someone who then corrected the balance counted that money twice.
+- To do warns that an account is too low by its whole balance, set aside or not, because the bank would still pay the bill.
 - To spend what a goal saved, take it out first. An empty goal can be archived from its screen. Until then, one with an end date still asks for money.
 - FEATURES.md has no refunds. Log one as income for now. A spending row with a positive amount could support them later, with no new fields.
 - In the CSV, text that starts like a formula gets a `'` in front, because spreadsheets would run it. Amounts stay plain numbers.
@@ -194,7 +195,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Account history | An entry marked as already included settles everything else logged that day. So editing another one from that day no longer changes the balance | Show the new balance, so it can be corrected again |
 | Transfer | Adding a fee later to a transfer that today's typed balance already includes lowers that balance again | Correct the balance again |
 | Transfer | Moving only its fee to another account, then editing the transfer, moves the fee back | Edit the fee last |
-| Loan, loan payment, and new goal forms | They don't ask if a balance typed the same day already includes them, so they count as after it | Correct the balance again |
+| Loan and loan payment forms | They don't ask if a balance typed the same day already includes them, so they count as after it | Correct the balance again |
 | Card details | A same-day purchase and return, logged in the wrong order, can clear the estimate too early | Let the person enter the bank's figure |
 | Card details | A card that closes on the 30th and is due on the 31st has two statements due on Mar 31 | Show the newer one, which includes the older one |
 | Card details | Two entries missing from the log can hide each other in one correction. For example, a purchase from before closing and a refund after it can make the estimate too low | Let the person enter the bank's figure |
@@ -206,6 +207,7 @@ Rare cases the shared helpers don't handle. Each one belongs to the screen that 
 | Any screen | Something deleted on another device while this one has it open or picked. A filter shows `Nothing matches`, a bill's `Pay` goes blank, and a new recurring item says `Not found` | Go back, or choose again |
 | Budget | A period with more than 8,192 entries in one category is too long to show | Use a shorter period |
 | Goal | An Android build from before goals shows them under `Cash and debit`, and offers them for spending and income | Saving says to move the money out first. Update the app |
+| Goal | An Android build from before January 2027 still adds goals to net worth, and hides their rows in Transactions | Update the app |
 | Goal | A create with nothing saved yet, sent again after the goal was renamed, adds a second one | Archive the extra one |
 | Any form except a new entry | Saving just as the connection drops, leaving, then entering it again saves both once you're back online | Both show in the list, so delete one, or archive the extra account |
 | Waiting entry | If another device corrects the balance that same day, before the entry syncs, the entry counts on top of the correction | Correct the balance again |

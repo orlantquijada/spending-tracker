@@ -93,7 +93,7 @@ export default function AccountsScreen() {
         </View>
       ))}
       {goals.length > 0 ? (
-        <ListGroup title="Saving goals">
+        <ListGroup title="Set aside for goals">
           {goals.map((goal) => (
             <GoalRow goal={goal} key={goal._id} />
           ))}

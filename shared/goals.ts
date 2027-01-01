@@ -5,7 +5,8 @@ import { dayBefore, monthsSince, nextRepeat } from "./dates";
 import { formatDate, formatPeso, parsePeso, toTyped } from "./format";
 
 // How saving goals are doing, and the goal form's draft. A goal is an account,
-// so its balance is what's saved.
+// so its balance is what's saved. The money itself stays in a real account, set
+// aside.
 
 /** Where an even pace starts: the day the target or end date was last set, and
  * what was saved by then. */
@@ -112,6 +113,41 @@ export const openGoals = <T extends { archived: boolean; type: AccountType }>(
       account.type === "goal" && !account.archived
   );
 
+/** What a goal has in each account, from its rows. It keeps those at ₱0. */
+export function heldIn<A>(rows: { amount: number; otherAccountId?: A }[]) {
+  const held = new Map<A, number>();
+  for (const { amount, otherAccountId: id } of rows) {
+    if (id !== undefined) {
+      held.set(id, (held.get(id) ?? 0) + amount);
+    }
+  }
+  return held;
+}
+
+/** Where a goal's money is: "₱15,000 in BPI, ₱5,000 in Cash". */
+export const heldText = (
+  held: { accountId: string; amount: number }[],
+  accounts: { _id: string; name: string }[]
+) =>
+  held
+    .map(({ accountId, amount }) => {
+      const name = accounts.find(({ _id }) => _id === accountId)?.name;
+      return `${formatPeso(amount)} in ${name ?? "an account"}`;
+    })
+    .join(", ");
+
+/** What an account's goals leave to spend. */
+export const setAsideText = ({
+  balance,
+  setAside,
+}: {
+  balance: number;
+  setAside: number;
+}) =>
+  balance < setAside
+    ? `${formatPeso(setAside)} set aside for goals, more than what's here`
+    : `${formatPeso(setAside)} set aside for goals, ${formatPeso(balance - setAside)} left to spend`;
+
 /** "of ₱50,000 by Dec 31". */
 export const targetText = (
   { endDate, target }: { endDate?: string; target: number },
@@ -180,7 +216,7 @@ export function readGoal(draft: GoalDraft) {
   };
 }
 
-/** The accounts that can hold what's already saved. A card can't. */
+/** The accounts that can hold a goal's money. A card can't. */
 export const savingsAccounts = <
   T extends { archived: boolean; type: AccountType },
 >(

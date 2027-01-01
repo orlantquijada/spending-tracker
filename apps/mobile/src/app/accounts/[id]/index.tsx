@@ -21,6 +21,7 @@ import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { cardDue, withBalances } from "@/shared/accounts";
 import { formatDate, formatDay, formatPeso } from "@/shared/format";
+import { setAsideText } from "@/shared/goals";
 import { groupByDay } from "@/shared/transactions";
 
 export default function AccountScreen() {
@@ -55,7 +56,7 @@ export default function AccountScreen() {
       title={account.name}
     >
       {account.type === "goal" ? (
-        <GoalCard goal={account} />
+        <GoalCard accounts={accounts} goal={account} />
       ) : (
         <View
           style={[
@@ -69,6 +70,11 @@ export default function AccountScreen() {
           <Text numeric style={ink} variant="title">
             {formatPeso(owed ? 0 - account.balance : account.balance)}
           </Text>
+          {account.setAside > 0 ? (
+            <Text numeric style={ink} variant="small">
+              {setAsideText(account)}
+            </Text>
+          ) : null}
           <View style={styles.actions}>
             {account.archived ? (
               <Button

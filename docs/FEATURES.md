@@ -61,7 +61,7 @@ Credit cards also show:
 
 - Move money between accounts. Never counts as spending or income.
 - A transfer can have a fee. The account that sends the money pays it on top, so ₱1,000 with a ₱15 fee takes ₱1,015. The fee is spending, under `Fees`.
-- The fee starts as the last one between the same two accounts, and can be changed each time. It isn't one default per account, because it depends on where the money goes: GCash to a bank costs ₱15, but GCash to a saving goal is free.
+- The fee starts as the last one between the same two accounts, and can be changed each time. It isn't one default per account, because it depends on where the money goes: GCash to a bank costs ₱15, but GCash to another GCash is free.
 - Paying a card is a transfer from a bank to the card. The purchase already counted on the day it was made.
 
 ### Home
@@ -124,15 +124,17 @@ Items leave once handled. The tab icon shows how many are left.
 ### Saving goals
 
 - Target amount, optional end date, and progress bar.
-- A new goal can start with money you already saved. You say which account holds it, and it moves from there, so net worth stays the same.
-- Adding or taking out money is a transfer, so it isn't spending. A goal can't hold less than ₱0.
+- The money stays in its cash or debit account, set aside. So the account's balance still matches the bank, and shows how much is set aside and how much is left to spend.
+- A new goal can start with money you already saved. You say which account has it.
+- Adding or taking out money isn't spending, and has no fee. A goal shows how much it has in each account, and can't take out more than that.
+- If you really move the money to another bank, take it out of the goal, log the transfer, then set it aside there.
 - With an end date, the app splits what's left evenly over the months. A goal is behind when a month ends without its part.
-- Home says how many are behind. Net worth and the Accounts tab include goals. Entries can't use them.
+- Home says how many are behind. The Accounts tab lists goals, but net worth doesn't add them, because their accounts already count. Entries can't use them.
 
 ### CSV export
 
 - Exports every transaction from Settings, with its category and account. Web downloads the file. Android opens the share sheet.
-- Adding up the amounts for one account gives its balance. So a transfer is two lines, one per account, and balance corrections are included.
+- Adding up the amounts for one account gives its balance. So a transfer is two lines, one per account, and balance corrections are included. Money for a goal is one line, of type `Set aside`. Leave those out to add up to net worth.
 
 ### Hide amounts
 

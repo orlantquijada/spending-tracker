@@ -53,20 +53,39 @@ test("a goal waits in To do until it catches up or its plan changes", async () =
   expect(await todo("2027-03-10")).toMatchObject([{ short: 160_000 }]);
 });
 
-test("a goal starts with money moved from an account, once", async () => {
+test("money for a goal stays in its account, and is saved once", async () => {
   const { bank, me, run, them } = await setup();
   const saved = { amount: 100_000, from: bank, requestId: "r" };
   const id = await me.mutation(api.goals.create, { ...trip, saved });
   expect(await me.mutation(api.goals.create, { ...trip, saved })).toBe(id);
   await run(async (ctx) => {
     expect(await balanceOf(ctx, id)).toBe(100_000);
-    expect(await balanceOf(ctx, bank)).toBe(-100_000);
+    expect(await balanceOf(ctx, bank)).toBe(0);
     await checkSums(ctx);
   });
   // Only the other ₱3,000 is split over the four months.
   expect(await me.query(api.todo.list, { today: "2027-02-10" })).toMatchObject([
     { short: 75_000 },
   ]);
+
+  // Half comes back. What's in the bank can't be taken out to another account.
+  const cash = await run(addBank);
+  const takeOut = (to: typeof id, amount: number) =>
+    me.mutation(api.transactions.save, {
+      entry: { amount, date: "2027-01-10", from: id, kind: "transfer", to },
+      requestId: `${to} ${amount}`,
+    });
+  await takeOut(bank, 50_000);
+  await expect(takeOut(cash, 1)).rejects.toThrow("more than the goal has");
+  const list = await me.query(api.accounts.list, { today: "2027-01-10" });
+  expect(list.map(({ held, setAside }) => [setAside, held])).toEqual([
+    [50_000, []],
+    [0, [{ accountId: bank, amount: 50_000 }]],
+    [0, []],
+  ]);
+  await expect(
+    me.mutation(api.accounts.setArchived, { archived: true, id: bank })
+  ).rejects.toThrow("out of your goals");
 
   // The same goal from another form would drop its money without a word.
   await expect(

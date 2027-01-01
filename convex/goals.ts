@@ -1,7 +1,7 @@
 import type { ObjectType } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { isDate, today } from "../shared/dates";
-import { openGoals, savingsAccounts } from "../shared/goals";
+import { openGoals } from "../shared/goals";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { mutation } from "./_generated/server";
@@ -10,7 +10,7 @@ import { findSaved, record } from "./ledger";
 import { cleanName } from "./names";
 
 // A goal is an account, so accounts.ts lists, shows, and archives it. Money goes
-// in and out as transfers.
+// in and out as transfers, which ledger.ts saves on the goal only.
 
 const fields = {
   endDate: v.optional(v.string()),
@@ -20,7 +20,7 @@ const fields = {
 
 type Fields = ObjectType<typeof fields>;
 
-/** Adds a goal. What's already saved moves in from the account that holds it.
+/** Adds a goal. What's already saved stays in its account, set aside.
  * Open goals have different names, so a double tap can't add two. */
 export const create = mutation({
   args: {
@@ -56,13 +56,6 @@ export const create = mutation({
       throw new ConvexError(`${existing.name} already exists`);
     }
     check(goal);
-    if (saved) {
-      const from = await getOwned(ctx, userId, "accounts", saved.from);
-      // The picker can add a card, and debt isn't savings.
-      if (savingsAccounts([from]).length === 0) {
-        throw new ConvexError("Choose a cash or debit account");
-      }
-    }
     const id = await ctx.db.insert("accounts", {
       ...goal,
       archived: false,

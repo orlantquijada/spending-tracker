@@ -10,13 +10,15 @@ import type { Account } from "@/lib/use-accounts";
 import { useSubmit } from "@/lib/use-submit";
 import { useToday } from "@/lib/use-today";
 import { formatPeso } from "@/shared/format";
-import { goalState, targetText } from "@/shared/goals";
+import { goalState, heldText, targetText } from "@/shared/goals";
 import { colors, layout } from "@/styles/tokens.stylex";
 
-/** What's saved toward a goal, and the ways to move money in and out. */
+/** What's saved toward a goal, where it is, and the ways to add or take out. */
 export function GoalCard({
+  accounts,
   goal,
 }: {
+  accounts: Account[];
   goal: Extract<Account, { type: "goal" }>;
 }) {
   const { _id: id, archived, balance } = goal;
@@ -42,6 +44,11 @@ export function GoalCard({
       <Text as="p" numeric tone="muted" variant="small">
         {targetText(goal, today)}
       </Text>
+      {goal.held.length > 0 ? (
+        <Text as="p" numeric tone="muted" variant="small">
+          {heldText(goal.held, accounts)}
+        </Text>
+      ) : null}
       {archived ? null : (
         <Text numeric tone={late ? "destructive" : "default"}>
           {text}

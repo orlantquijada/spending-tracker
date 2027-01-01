@@ -3,8 +3,9 @@ import { toCsv } from "./csv";
 
 test("the export survives odd text, and only text can't be a formula", () => {
   const accounts = [
-    { _id: "bank", name: 'BPI, "main"' },
-    { _id: "cash", name: "-Cash" },
+    { _id: "bank", name: 'BPI, "main"', type: "debit" as const },
+    { _id: "cash", name: "-Cash", type: "cash" as const },
+    { _id: "trip", name: "Trip", type: "goal" as const },
   ];
   const categories = [
     { _id: "food", name: "Food" },
@@ -39,6 +40,15 @@ test("the export survives odd text, and only text can't be a formula", () => {
         kind: "adjustment",
         oldBalance: 0,
       },
+      // Still in the bank too, so it needs its own type to leave out.
+      {
+        _id: "4",
+        accountId: "trip",
+        amount: 300,
+        date: "2027-01-10",
+        kind: "transfer",
+        otherAccountId: "cash",
+      },
     ],
     accounts,
     categories
@@ -48,6 +58,7 @@ test("the export survives odd text, and only text can't be a formula", () => {
     '2027-01-09,Spending,-1234567.05,"Food","Piña","BPI, ""main""","","₱5 =off\nthen more"',
     `2027-01-10,Transfer,-0.05,"","","BPI, ""main""","'-Cash","'=HYPERLINK(""x"")"`,
     `2027-01-10,Adjustment,7.00,"","","'-Cash","",""`,
+    `2027-01-10,Set aside,3.00,"","","Trip","'-Cash",""`,
     "",
   ]);
 });

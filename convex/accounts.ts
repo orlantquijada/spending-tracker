@@ -9,7 +9,13 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getOwned, requireUserId } from "./auth";
 import { checkGoalName } from "./goals";
-import { adjust as adjustBalance, findSaved, removeAccount } from "./ledger";
+import {
+  accountsOf,
+  adjust as adjustBalance,
+  findSaved,
+  goalMoney,
+  removeAccount,
+} from "./ledger";
 import { checkColor, cleanName } from "./names";
 
 type Card = Extract<Doc<"accounts">, { type: "credit" }>;
@@ -52,10 +58,8 @@ export async function listAccounts(
   if (!isDate(day)) {
     throw new ConvexError("Choose a valid date");
   }
-  const accounts = await ctx.db
-    .query("accounts")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
-    .collect();
+  const accounts = await accountsOf(ctx, userId);
+  const goals = await goalMoney(ctx, accounts);
   const everyday = accounts.filter(isEveryday);
   return await Promise.all(
     accounts.map(async (account) => {
@@ -87,7 +91,14 @@ export async function listAccounts(
           : undefined,
         /** When someone last typed its balance. */
         correctedOn: latest?.date,
+        /** Where a goal's money is, the most first. */
+        held: [...(goals.get(account._id) ?? [])]
+          .map(([accountId, amount]) => ({ accountId, amount }))
+          .filter(({ amount }) => amount > 0)
+          .sort((a, b) => b.amount - a.amount),
         openingId: opening?._id,
+        /** How much of its balance is for goals. */
+        setAside: setAsideIn(goals, account._id),
         /** A loan's first transfer, and the account it used. */
         start:
           start?.kind === "transfer"
@@ -102,6 +113,11 @@ export async function listAccounts(
     })
   );
 }
+
+const setAsideIn = (
+  goals: Awaited<ReturnType<typeof goalMoney>>,
+  id: Id<"accounts">
+) => [...goals.values()].reduce((sum, held) => sum + (held.get(id) ?? 0), 0);
 
 /** An account's transactions, newest first. */
 export const history = query({
@@ -249,6 +265,10 @@ export const setArchived = mutation({
       }
       if (account.balance !== 0) {
         throw new ConvexError("Bring the balance to ₱0 first");
+      }
+      const goals = await goalMoney(ctx, await accountsOf(ctx, userId));
+      if (setAsideIn(goals, id) > 0) {
+        throw new ConvexError("Take its money out of your goals first");
       }
       await stopFinished(ctx, userId, id);
     } else if (account.type === "goal") {

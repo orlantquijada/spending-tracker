@@ -13,7 +13,7 @@ import { layout, text } from "@/styles/tokens.stylex";
 
 /** An account as a card of its color, with what a credit card needs next. */
 export function AccountCard({ account }: { account: Account }) {
-  const { _id: id, balance, card, color, name, type } = account;
+  const { _id: id, balance, card, color, name, setAside, type } = account;
   const navigate = useNavigate();
   const today = useToday();
   const due = card && cardDue(card, today);
@@ -48,6 +48,11 @@ export function AccountCard({ account }: { account: Account }) {
         {card ? (
           <Text numeric tone="inherit" variant="caption">
             {formatPeso(card.available)} available
+          </Text>
+        ) : null}
+        {setAside > 0 ? (
+          <Text numeric tone="inherit" variant="caption">
+            {formatPeso(setAside)} set aside
           </Text>
         ) : null}
       </span>
