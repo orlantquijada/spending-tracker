@@ -29,8 +29,8 @@ AppState.addEventListener("change", (state) => {
 /** Android only: the web app is up to date each time it loads. */
 export function UpdateRow() {
   const { theme } = useUnistyles();
-  // Restarting into a downloaded update needs no internet.
-  const { pending, run } = useSubmit({ worksOffline: true });
+  // A new version starts without the saved screens, so a restart needs internet.
+  const { pending, run } = useSubmit();
   const {
     checkError,
     isUpdateAvailable,
