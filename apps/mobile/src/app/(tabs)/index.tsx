@@ -15,6 +15,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { List, Row, RowText } from "@/components/ui/list";
 import { Segmented } from "@/components/ui/segmented";
 import { Heading, Text } from "@/components/ui/text";
+import { UpdateNotice } from "@/components/update-row";
 import { api } from "@/convex/_generated/api";
 import { useAccounts } from "@/lib/use-accounts";
 import { useBudgets } from "@/lib/use-budgets";
@@ -91,6 +92,8 @@ export default function HomeScreen() {
           );
         })}
       </View>
+      {/* Under the tiles, so none moves as someone taps it. */}
+      <UpdateNotice />
       {empty ? (
         <Text style={styles.empty} tone="muted" variant="small">
           {spending

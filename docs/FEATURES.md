@@ -156,7 +156,7 @@ Items leave once handled. The tab icon shows how many are left.
 
 ### App updates
 
-- Android Settings has **Check for updates**. It downloads a new version, then offers to restart into it. The web app doesn't need it, because it loads the newest version each time.
+- Android looks for a new version each time it opens or comes back, and downloads it. Home then shows **Restart to update**. Settings has the same button, and **Check for updates** before that. The web app doesn't need it, because it loads the newest version each time.
 
 ## Not planned
 

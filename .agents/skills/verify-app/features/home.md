@@ -13,6 +13,7 @@ Shows where a month's money went, by category and by account, and starts an entr
 - See how much is saved toward goals, or how many are behind, and open them.
 - Hide every amount in the app with the eye, or show them again.
 - Open Settings.
+- Restart into a new version, once one is ready. Android only. [Settings](settings.md) says how to test it.
 
 ## How to get to it
 
