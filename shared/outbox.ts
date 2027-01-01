@@ -1,6 +1,7 @@
 import type { FunctionArgs } from "convex/server";
 import { ConvexError } from "convex/values";
 import type { api } from "../convex/_generated/api";
+import type { AccountType } from "./accounts";
 import { errorMessage } from "./errors";
 import type { ListRow } from "./transactions";
 
@@ -177,26 +178,28 @@ export function createOutbox(
   };
 }
 
-/** A waiting entry as a row in a list. A transfer shows as money out. */
-export function toRow({ entry, requestId }: Waiting): ListRow {
+/** A waiting entry as a row in a list. A transfer shows as money out, unless
+ * it's for a goal, which is the only one it changes. */
+export function toRow(
+  { entry, requestId }: Waiting,
+  accounts: { _id: string; type: AccountType }[]
+): ListRow {
   const { amount, date, note } = entry;
   const row = { _id: requestId, date, note };
-  return entry.kind === "transfer"
-    ? {
-        ...row,
-        accountId: entry.from,
-        amount: 0 - amount,
-        kind: entry.kind,
-        otherAccountId: entry.to,
-      }
-    : {
-        ...row,
-        accountId: entry.accountId,
-        amount: entry.kind === "spending" ? 0 - amount : amount,
-        categoryId: entry.categoryId,
-        kind: entry.kind,
-        subcategoryId: entry.subcategoryId,
-      };
+  if (entry.kind !== "transfer") {
+    return {
+      ...row,
+      accountId: entry.accountId,
+      amount: entry.kind === "spending" ? 0 - amount : amount,
+      categoryId: entry.categoryId,
+      kind: entry.kind,
+      subcategoryId: entry.subcategoryId,
+    };
+  }
+  const { from, kind, to } = entry;
+  return accounts.some(({ _id, type }) => _id === to && type === "goal")
+    ? { ...row, accountId: to, amount, kind, otherAccountId: from }
+    : { ...row, accountId: from, amount: 0 - amount, kind, otherAccountId: to };
 }
 
 const countEntries = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);

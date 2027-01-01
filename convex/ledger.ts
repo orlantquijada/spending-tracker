@@ -2,6 +2,7 @@ import type { WithoutSystemFields } from "convex/server";
 import { ConvexError } from "convex/values";
 import { isDate, nextRepeat, today } from "../shared/dates";
 import { MAX_NOTE } from "../shared/entry";
+import { heldIn } from "../shared/goals";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { getOwned } from "./auth";
@@ -47,11 +48,11 @@ export async function record(
   if ((await findSaved(ctx, userId, requestId)).length > 0) {
     return false;
   }
-  await check(ctx, userId, entry);
+  const goalId = await check(ctx, userId, entry);
   if (recurring) {
     await getOwned(ctx, userId, "recurring", recurring.id);
   }
-  const rows = toRows(entry);
+  const rows = toRows(entry, goalId);
   await inOrder(rows, (row) =>
     insert(ctx, {
       ...row,
@@ -110,10 +111,15 @@ export async function edit(
   if (row.kind !== entry.kind) {
     throw new ConvexError("Can't change the kind of a transaction");
   }
-  await check(ctx, userId, entry);
+  const goalId = await check(ctx, userId, entry);
   // Both in the order toRows makes them.
   const saved = await findSaved(ctx, userId, row.requestId);
-  const rows = toRows(entry);
+  const rows = toRows(entry, goalId);
+  if (saved.length !== rows.length) {
+    throw new ConvexError(
+      "Can't move it into or out of a goal. Delete it, then add a new one"
+    );
+  }
   await inOrder(rows, async (next, i) => {
     const old = saved[i];
     if (!old) {
@@ -181,15 +187,44 @@ export async function removeAccount(
   if (used) {
     throw new ConvexError("It has transactions, so it can't be deleted");
   }
-  const corrections = await ctx.db
-    .query("transactions")
-    .withIndex("by_account_date", (q) => q.eq("accountId", id))
-    .collect();
+  const goals = await goalMoney(ctx, await accountsOf(ctx, userId));
+  if ([...goals.values()].some((held) => held.has(id))) {
+    throw new ConvexError("A goal used it, so it can't be deleted");
+  }
+  const corrections = await rowsOf(ctx, id);
   await Promise.all(
     corrections.map(({ _id }) => ctx.db.delete("transactions", _id))
   );
   await ctx.db.delete("accounts", id);
 }
+
+const rowsOf = (ctx: QueryCtx, id: Id<"accounts">) =>
+  ctx.db
+    .query("transactions")
+    .withIndex("by_account_date", (q) => q.eq("accountId", id))
+    .collect();
+
+export const accountsOf = (ctx: QueryCtx, userId: string) =>
+  ctx.db
+    .query("accounts")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+
+/** What each goal has in each account it ever used. */
+export async function goalMoney(ctx: QueryCtx, accounts: Doc<"accounts">[]) {
+  const goals = accounts.filter(({ type }) => type === "goal");
+  return new Map(
+    await Promise.all(
+      goals.map(
+        async ({ _id }) =>
+          [_id, heldIn(transfers(await rowsOf(ctx, _id)))] as const
+      )
+    )
+  );
+}
+
+const transfers = (rows: Transaction[]) =>
+  rows.flatMap((row) => (row.kind === "transfer" ? [row] : []));
 
 type Installment = NonNullable<Doc<"recurring">["installment"]>;
 
@@ -248,9 +283,10 @@ async function unpay(
   }
 }
 
-/** Keeps goals at ₱0 or more, and each loan to one transfer, then repayments
- * and write-offs of up to that much, with a schedule that adds up to it.
- * Otherwise what's owed, the original amount, and due dates go wrong. */
+/** Keeps what a goal has in each account at ₱0 or more. Keeps each loan to one
+ * transfer, then repayments and write-offs of up to that much, with a schedule
+ * that adds up to it. Otherwise what's owed, the original amount, and due dates
+ * go wrong. */
 async function checkLoans(
   ctx: MutationCtx,
   changed: { accountId: Id<"accounts"> }[],
@@ -261,13 +297,10 @@ async function checkLoans(
     [...ids].map(async (id) => {
       const loan = await ctx.db.get("accounts", id);
       if (loan?.type !== "loan") {
-        checkGoal(loan);
+        await checkGoal(ctx, loan);
         return;
       }
-      const [first, ...rest] = await ctx.db
-        .query("transactions")
-        .withIndex("by_account_date", (q) => q.eq("accountId", id))
-        .collect();
+      const [first, ...rest] = await rowsOf(ctx, id);
       if (removed && !first) {
         const interest = await ctx.db
           .query("transactions")
@@ -300,9 +333,17 @@ async function checkLoans(
   );
 }
 
-function checkGoal(account: Doc<"accounts"> | null) {
-  if (account?.type === "goal" && account.balance < 0) {
-    throw new ConvexError("That's more than the goal has");
+async function checkGoal(ctx: MutationCtx, account: Doc<"accounts"> | null) {
+  const held = account && (await goalMoney(ctx, [account])).get(account._id);
+  for (const [id, amount] of held ?? []) {
+    if (amount < 0) {
+      throw new ConvexError("That's more than the goal has in that account");
+    }
+    // Undoing a withdrawal would hide the money there.
+    // biome-ignore lint/performance/noAwaitInLoops: a goal rarely uses two.
+    if (amount > 0 && (await ctx.db.get("accounts", id))?.archived) {
+      throw new ConvexError("Restore this account first");
+    }
   }
 }
 
@@ -424,17 +465,19 @@ function cleanNote(text?: string) {
   return note;
 }
 
-// Names every optional field, so editing one to empty clears it.
-function toRows(entry: Entry): Row[] {
+// Names every optional field, so editing one to empty clears it. Money for a goal
+// stays in its account, so only the goal gets a row.
+function toRows(entry: Entry, goalId?: Id<"accounts">): Row[] {
   const { amount, date } = entry;
   const note = cleanNote(entry.note);
   if (entry.kind === "transfer") {
     const { from, kind, to } = entry;
     const side = { date, kind, note };
-    return [
+    const rows = [
       { ...side, accountId: from, amount: -amount, otherAccountId: to },
       { ...side, accountId: to, amount, otherAccountId: from },
     ];
+    return goalId ? rows.filter((row) => row.accountId === goalId) : rows;
   }
   const { accountId, categoryId, kind, loanId, subcategoryId } = entry;
   return [
@@ -451,24 +494,51 @@ function toRows(entry: Entry): Row[] {
   ];
 }
 
-async function check(ctx: MutationCtx, userId: string, entry: Entry) {
+/** Refuses an entry that breaks a rule. Returns the goal it's for, if any. */
+async function check(
+  ctx: MutationCtx,
+  userId: string,
+  entry: Entry
+): Promise<Id<"accounts"> | undefined> {
   if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0) {
     throw new ConvexError("Enter an amount greater than zero");
   }
   if (!isDate(entry.date) || entry.date > today()) {
     throw new ConvexError("Choose today or an earlier date");
   }
-  if (entry.kind === "transfer") {
-    if (entry.from === entry.to) {
-      throw new ConvexError("Choose two different accounts");
-    }
-    const from = await getOwned(ctx, userId, "accounts", entry.from);
-    const to = await getOwned(ctx, userId, "accounts", entry.to);
-    if (from.type === "loan" && to.type === "loan") {
-      throw new ConvexError("Choose the account the money used");
-    }
+  if (entry.kind !== "transfer") {
+    await checkLabeled(ctx, userId, entry);
     return;
   }
+  return await checkTransfer(ctx, userId, entry);
+}
+
+async function checkTransfer(
+  ctx: MutationCtx,
+  userId: string,
+  entry: Extract<Entry, { kind: "transfer" }>
+) {
+  if (entry.from === entry.to) {
+    throw new ConvexError("Choose two different accounts");
+  }
+  const from = await getOwned(ctx, userId, "accounts", entry.from);
+  const to = await getOwned(ctx, userId, "accounts", entry.to);
+  if (from.type === "loan" && to.type === "loan") {
+    throw new ConvexError("Choose the account the money used");
+  }
+  const goal = [from, to].find(({ type }) => type === "goal");
+  const holder = goal === from ? to : from;
+  if (goal && holder.type !== "cash" && holder.type !== "debit") {
+    throw new ConvexError("Choose a cash or debit account");
+  }
+  return goal?._id;
+}
+
+async function checkLabeled(
+  ctx: MutationCtx,
+  userId: string,
+  entry: Extract<Entry, { categoryId: unknown }>
+) {
   const account = await getOwned(ctx, userId, "accounts", entry.accountId);
   if (account.type === "goal") {
     throw new ConvexError("Move the money out of the goal first");

@@ -277,7 +277,7 @@ test("a transfer's fee is spending that follows the transfer", async () => {
     "2027-01-08",
     "2027-01-08",
   ]);
-  await expect(update({ to: loan })).rejects.toThrow("pay a fee");
+  await expect(update({ to: loan })).rejects.toThrow("have a fee");
 
   await update({ fee: 2000 });
   expect(await balances()).toEqual([-102_000, 100_000]);

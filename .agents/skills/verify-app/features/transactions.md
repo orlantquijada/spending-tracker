@@ -29,6 +29,6 @@ Lists what was logged, newest first, and finds one to fix.
 ## Gotchas
 
 - `Account` also matches the `Accounts` tab, unless you match the whole name.
-- A transfer shows once, as money out. Filter by the receiving account to see its other side.
+- A transfer shows once, as money out. Filter by the receiving account to see its other side. Money for a goal has only the goal's side: `Set aside in` or `Taken out to` the account.
 - Balance corrections show only when filtered by account, and don't open.
 - Search returns the newest 100 matches.

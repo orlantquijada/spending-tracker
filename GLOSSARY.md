@@ -2,6 +2,8 @@
 
 **Account**: somewhere money sits or is owed: cash, a bank or e-wallet, a credit card, a goal, or a loan. Moving money between any two is a transfer.
 
+**Set aside**: kept for a goal, but still in its cash or debit account. It counts in that account's balance, and isn't left to spend.
+
 **Transaction**: one entry in the log. Its kind is spending, income, transfer, or adjustment.
 
 **Waiting entry**: a new transaction that is only on this device, because the server hasn't saved it yet. It isn't in any total or balance.
@@ -34,4 +36,4 @@
 
 **Write-off**: the part of a loan you give up on. Counts as spending.
 
-**Net worth**: everything you have, plus what people owe you, minus what you owe.
+**Net worth**: everything you have, plus what people owe you, minus what you owe. Goals don't add to it, because their accounts already have the money.

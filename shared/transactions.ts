@@ -45,6 +45,22 @@ export function loanOf<A extends Side>(row: ListRow, accounts: A[]) {
   return { loan, starts: into === (loan.direction === "lent") };
 }
 
+function goalTitle(row: ListRow, accounts: Side[]) {
+  if (row.kind !== "transfer") {
+    return;
+  }
+  const sides = [row.accountId, row.otherAccountId];
+  const goal = accounts.find(
+    ({ _id, type }) => type === "goal" && sides.includes(_id)
+  );
+  if (!goal) {
+    return;
+  }
+  const holder = sides.find((id) => id !== goal._id);
+  const into = (row.accountId === goal._id) === row.amount > 0;
+  return `${into ? "Set aside in" : "Taken out to"} ${nameOf(accounts, holder) ?? "an account"}`;
+}
+
 function loanTitle({ loan, starts }: { loan: Side; starts: boolean }) {
   const lent = loan.direction === "lent";
   if (starts) {
@@ -63,6 +79,10 @@ export function describe(
   const loan = loanOf(row, accounts);
   if (loan) {
     return { detail: row.note, title: loanTitle(loan) };
+  }
+  const goal = goalTitle(row, accounts);
+  if (goal) {
+    return { detail: row.note, title: goal };
   }
   if (row.kind === "transfer") {
     const other = nameOf(accounts, row.otherAccountId) ?? "an account";
@@ -109,8 +129,8 @@ export function groupByDay<T extends { date: string }>(rows: T[]) {
 }
 
 /** The rows a list shows. A transfer is one line, and corrections hide, unless
- * the list is about one account. That line is money out, or what a loan did to
- * the other account. */
+ * the list is about one account. That line is money out, what a loan did to the
+ * other account, or a goal's only row. */
 export const filterRows = <T extends ListRow>(
   rows: T[],
   { account, category }: { account?: string; category?: string },
@@ -127,7 +147,11 @@ export const filterRows = <T extends ListRow>(
 
 function showsTransfer(row: ListRow, accounts: Side[]) {
   const loan = loanOf(row, accounts)?.loan;
-  return loan ? row.accountId !== loan._id : row.amount < 0;
+  if (loan) {
+    return row.accountId !== loan._id;
+  }
+  const own = accounts.find(({ _id }) => _id === row.accountId);
+  return own?.type === "goal" || row.amount < 0;
 }
 
 /** What a day's spending and income come to. Transfers don't count. */
@@ -143,7 +167,7 @@ export function deleteText(
     return "The loan is owed this money again. Any interest saved with it goes too.";
   }
   if (kind === "transfer") {
-    return "Both accounts go back to what they were without it. Any fee saved with it goes too.";
+    return "Balances go back to what they were without it. Any fee saved with it goes too.";
   }
   return `The account's balance goes back to what it was without it.${bill ? " A bill's latest payment also returns it to To do." : ""}`;
 }

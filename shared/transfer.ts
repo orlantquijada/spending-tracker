@@ -14,6 +14,8 @@ interface Account extends Counted {
   card?: { ask: boolean; full: number; minimum: number };
   /** On a goal, with `endDate` and `plan`. */
   endDate?: string;
+  /** On a goal, where its money is, the most first. */
+  held: readonly { accountId: Id<"accounts">; amount: number }[];
   lastFees?: Record<string, number>;
   plan?: { date: string; saved: number };
   target?: number;
@@ -134,7 +136,45 @@ export function transferTitle(
   if (from?.type === "loan" || to?.type === "loan") {
     return "Loan payment";
   }
+  if (from?.type === "goal") {
+    return "Take out";
+  }
+  if (to?.type === "goal") {
+    return "Set aside";
+  }
   return to?.type === "credit" ? "Pay card" : "Transfer";
+}
+
+/** Says that a goal's money doesn't leave its account. */
+function goalHint(
+  from?: Pick<Account, "name" | "type">,
+  to?: Pick<Account, "name" | "type">
+) {
+  if (!(from && to)) {
+    return;
+  }
+  if (to.type === "goal") {
+    return `The money stays in ${from.name}, set aside for ${to.name}.`;
+  }
+  return from.type === "goal"
+    ? `The money is already in ${to.name}. This frees it to spend.`
+    : undefined;
+}
+
+type Side = Pick<Account, "_id" | "held" | "type">;
+
+/** Whether a transfer can go between these. A goal works only with cash and
+ * debit, and its money can only go back to where it is. */
+export function canPair(from?: Side, to?: Side) {
+  const holds = (side?: Side) =>
+    !side || side.type === "cash" || side.type === "debit";
+  if (from?.type === "goal") {
+    return (
+      holds(to) &&
+      from.held.some(({ accountId }) => !to || accountId === to._id)
+    );
+  }
+  return to?.type !== "goal" || holds(from);
 }
 
 export function useTransfer<A extends Account>({
@@ -167,14 +207,32 @@ export function useTransfer<A extends Account>({
   const from = draft.from
     ? accounts.find(({ _id }) => _id === draft.from)
     : (sources.find(({ _id }) => _id === lastAccountId) ?? sources.at(0));
-  const to = accounts.find(({ _id }) => _id === draft.to);
-  const { asked, counted } = useCounted(accounts, [from, to], initial, form);
+  const toId = draft.to ?? from?.held.at(0)?.accountId;
+  const to = accounts.find(({ _id }) => _id === toId);
+  const hint = goalHint(from, to);
+  const { asked, counted } = useCounted(
+    accounts,
+    // A goal never changes the other account's balance.
+    hint ? [] : [from, to],
+    initial,
+    form
+  );
+  // A saved one can't move into or out of a goal.
+  const isSaved = initial.date !== undefined;
+  const wasGoal = (side: "from" | "to") =>
+    accounts.find(({ _id }) => _id === initial[side])?.type === "goal";
+  const fits = (side: "from" | "to", { type }: A) =>
+    !isSaved || (type === "goal") === wasGoal(side);
   const { fee, field } = transferFee(draft.fee, amount, from, to);
   return {
     ...form,
     asked,
+    /** Whether one side can be a new account. A goal's money can only go back
+     * to where it is. */
+    canAdd: (side: "from" | "to") =>
+      !((isSaved && wasGoal(side)) || (side === "to" && from?.type === "goal")),
     /** Only for a new one. A saved one already changed the balance. */
-    choices: to && initial.date === undefined ? payChoices(to, today) : [],
+    choices: to && !isSaved ? payChoices(to, today) : [],
     /** What to save, or undefined while something is missing. */
     entry:
       from &&
@@ -197,7 +255,14 @@ export function useTransfer<A extends Account>({
     /** Missing when this transfer can't have one. */
     feeField: field,
     from,
-    openAccounts,
+    hint,
+    /** What one side can pick from. */
+    options: (side: "from" | "to") =>
+      openAccounts.filter((account) =>
+        side === "from"
+          ? account === from || (fits(side, account) && canPair(account, to))
+          : account === to || (fits(side, account) && canPair(from, account))
+      ),
     /** Picking the account on the other side swaps the two. */
     pick: (side: "from" | "to", id: Id<"accounts">) => {
       const now = { from: from?._id, to: to?._id };

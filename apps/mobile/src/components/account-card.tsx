@@ -20,7 +20,7 @@ export function AccountCard({
   /** One left over fills its row. */
   wide: boolean;
 }) {
-  const { _id: id, balance, card, color, name, type } = account;
+  const { _id: id, balance, card, color, name, setAside, type } = account;
   const shadeOf = useShadeOf();
   const today = useToday();
   const due = card && cardDue(card, today);
@@ -72,6 +72,11 @@ export function AccountCard({
           {card ? (
             <Text numeric style={{ color: ink }} variant="caption">
               {formatPeso(card.available)} available
+            </Text>
+          ) : null}
+          {setAside > 0 ? (
+            <Text numeric style={{ color: ink }} variant="caption">
+              {formatPeso(setAside)} set aside
             </Text>
           ) : null}
         </View>

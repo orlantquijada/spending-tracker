@@ -1,11 +1,13 @@
 import type { ConvexReactClient } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
+import type { AccountType } from "./accounts";
 import { today } from "./dates";
 import type { ListRow } from "./transactions";
 
 // The spreadsheet export. Adding up the Amount column for one account gives its
-// balance, so a transfer is two lines, and corrections are in it too.
+// balance, so a transfer is two lines, and corrections are in it too. Money set
+// aside for a goal is one line, because its account still has it.
 
 const HEADER =
   "Date,Type,Amount,Category,Sub-category,Account,Other account,Note";
@@ -26,18 +28,21 @@ const quote = (text = "") =>
 /** One line per row. Starts with a byte order mark, so Excel reads ₱ and ñ. */
 export function toCsv(
   rows: ListRow[],
-  accounts: { _id: string; name: string }[],
+  accounts: { _id: string; name: string; type: AccountType }[],
   categories: { _id: string; name: string }[]
 ) {
   const names = new Map(
     [...accounts, ...categories].map(({ _id, name }) => [_id, name])
+  );
+  const goals = new Set(
+    accounts.filter(({ type }) => type === "goal").map(({ _id }) => _id)
   );
   const nameOf = (id?: string) => quote(names.get(id ?? ""));
   const lines = rows.map((row) => {
     const entry = "categoryId" in row ? row : undefined;
     return [
       row.date,
-      TYPES[row.kind],
+      goals.has(row.accountId) ? "Set aside" : TYPES[row.kind],
       (row.amount / 100).toFixed(2),
       nameOf(entry?.categoryId),
       nameOf(entry?.subcategoryId),

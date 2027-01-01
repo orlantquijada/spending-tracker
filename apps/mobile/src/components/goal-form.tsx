@@ -73,7 +73,7 @@ export function GoalForm({
           {already > 0 ? (
             <ChooseAccount
               account={accounts.find(({ _id }) => _id === draft.from)}
-              detail="Moves from this account"
+              detail="Stays in this account"
               onPress={() => setPicking(true)}
             />
           ) : null}

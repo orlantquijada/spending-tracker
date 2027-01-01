@@ -15,11 +15,11 @@ export const isEveryday = ({ type }: { type: AccountType }) =>
   ACCOUNT_TYPES.some(({ value }) => value === type);
 
 /** Whether a transfer can have a fee. The account that sends it pays, on top. A
- * loan's payments have their own form. */
+ * loan's payments have their own form, and a goal's money doesn't move. */
 export const canHaveFee = (
   from: { type: AccountType },
   to?: { type: AccountType }
-) => isEveryday(from) && to?.type !== "loan";
+) => isEveryday(from) && to?.type !== "loan" && to?.type !== "goal";
 
 /** The ones a form can offer. */
 export const openEveryday = <
@@ -49,10 +49,15 @@ export const groupAccounts = <T extends { type: AccountType }>(accounts: T[]) =>
     title,
   })).filter((group) => group.accounts.length > 0);
 
-/** What you have, what you owe, and the difference. */
-export function netWorth(accounts: { balance: number }[]) {
+/** What you have, what you owe, and the difference. A goal's money is already in
+ * the account that holds it. */
+export function netWorth(accounts: { balance: number; type?: AccountType }[]) {
   const sum = (sign: number) =>
-    accounts.reduce((all, { balance }) => all + Math.max(0, balance * sign), 0);
+    accounts.reduce(
+      (all, { balance, type }) =>
+        type === "goal" ? all : all + Math.max(0, balance * sign),
+      0
+    );
   const have = sum(1);
   const owe = sum(-1);
   return { have, owe, total: have - owe };

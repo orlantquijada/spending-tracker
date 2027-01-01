@@ -33,7 +33,7 @@ export function WaitingEntries({
       {waiting.length > 0 ? (
         <ListGroup title="Waiting to save">
           {waiting.map((item) => {
-            const row = toRow(item);
+            const row = toRow(item, accounts);
             return (
               <TransactionRow
                 account={

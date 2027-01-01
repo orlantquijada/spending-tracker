@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import type { Id } from "../convex/_generated/dataModel";
+import { netWorth } from "./accounts";
+import { toRow } from "./outbox";
 import type { ListRow, Side } from "./transactions";
 import { dayTotal, describe, filterRows } from "./transactions";
 
@@ -102,4 +105,40 @@ test("a loan's transfers show what they did to the bank", () => {
     ["Borrowed from Ben", 900],
     ["Payment to Ben", -200],
   ]);
+});
+
+test("a goal's money shows once, the same before and after it saves", () => {
+  const bank = "bank" as Id<"accounts">;
+  const trip = "trip" as Id<"accounts">;
+  const accounts: (Side & { balance: number })[] = [
+    { _id: bank, balance: 900, name: "BPI", type: "debit" },
+    { _id: trip, balance: 300, name: "Trip", type: "goal" },
+  ];
+  const both = { date: "2027-01-10", kind: "transfer" } as const;
+  const waiting = [
+    { ...both, amount: 500, from: bank, to: trip },
+    { ...both, amount: 200, from: trip, to: bank },
+  ].map((entry, i) =>
+    toRow({ entry, requestId: `${i}`, sending: false, userId: "me" }, accounts)
+  );
+  // The server keeps only the goal's row.
+  const saved: ListRow[] = [500, -200].map((amount, i) => ({
+    ...both,
+    _id: `${i}`,
+    accountId: trip,
+    amount,
+    otherAccountId: bank,
+  }));
+  expect(waiting).toEqual(saved);
+  expect(
+    filterRows(saved, {}, accounts).map((row) => [
+      describe(row, accounts, []).title,
+      row.amount,
+    ])
+  ).toEqual([
+    ["Set aside in BPI", 500],
+    ["Taken out to BPI", -200],
+  ]);
+  // It's still in the bank, so it counts there.
+  expect(netWorth(accounts).total).toBe(900);
 });

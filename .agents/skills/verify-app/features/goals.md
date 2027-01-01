@@ -1,12 +1,12 @@
 # Saving goals
 
-Sets money aside for something, and shows how close it is. A goal is an account, so money goes in and out as transfers.
+Sets money aside for something, and shows how close it is. The money stays in its cash or debit account. A goal is stored as an account, and money goes in and out on the transfer form.
 
 ## Sub-features
 
 - See each goal's progress, and what's left or how far behind it is.
 - Add one with a target, an optional end date, and money already saved.
-- Add or take out money.
+- Add or take out money, and see which accounts have it.
 - Change its name, target, or end date.
 - Archive an empty one, and restore it.
 - Delete one that never held money.
@@ -21,9 +21,11 @@ Sets money aside for something, and shows how close it is. A goal is an account,
 
 - **New person.** Home's row says `Save up for something`. `Saving goals` has only an `Add goal` button under its text.
 - **Add.** Set a target of 120000, choose `By a date`, and pick a day six months from today. The form says `Add ₱20,000 a month to reach it in time.` After `Save`, the goal's screen opens, with `Add ₱20,000 by` a date a month away.
-- **Already saved.** Add a goal with a target of 100000, and `Already saved (optional)` of 20000. `Save` stays off until you choose an account under it. The picker shows only cash and debit. With `By a date`, the monthly amount covers only the other ₱80,000. After `Save`, the goal holds ₱20,000, its history says `Transfer from` that account, the account has ₱20,000 less, and net worth stays the same. A credit card added from the picker saves nothing, and a message says `Choose a cash or debit account`.
-- **Add money.** Choose `Add money`, then `This month ₱20,000`, then `Save`. The goal says `On track`. The account it came from goes down by as much, and net worth and Home's `Spent` stay the same.
-- **Take out.** Choose `Take out`, then an account. More than it holds shows `That's more than the goal has`, and saves nothing.
+- **Already saved.** Add a goal with a target of 100000, and `Already saved (optional)` of 20000. `Save` stays off until you choose an account under it. The picker shows only cash and debit. With `By a date`, the monthly amount covers only the other ₱80,000. After `Save`, the goal has ₱20,000 and says which account it's in. Its history says `Set aside in` that account. The account's balance and net worth stay the same, and the account says `₱20,000 set aside`. A credit card added from the picker saves nothing, and a message says `Choose a cash or debit account`.
+- **Add money.** Choose `Add money`. The title is `Set aside`, there's no `Fee`, and a line says the money stays in that account. Choose `This month ₱20,000`, then `Save`. The goal says `On track`. The account's balance, net worth, and Home's `Spent` stay the same. The account's screen says how much is set aside and left to spend.
+- **Correct the balance.** With money set aside, choose `Update balance` on that account and type the bank's figure. The balance is that figure, and what's set aside stays.
+- **Take out.** Choose `Take out`. `To` starts as the account with the most, and its list has only accounts with this goal's money. More than one has shows `That's more than the goal has in that account`, and saves nothing.
+- **A card.** On `/transfer`, choose a goal for `To`. `From` then lists only cash and debit.
 - **Behind.** A new goal can't be behind, so set its `plan.date` a few months back in your own test database. The goal says `₱17,500 behind` in red, Home says `1 behind`, and To do shows it.
 - **Same name.** Rename a goal to another open one's name. A message says `Japan trip already exists`.
 - **Archive.** Take everything out, then choose `Archive`, and `Archive` again. The goal moves under `Archived (1)` on Accounts. `Restore goal` brings it back.

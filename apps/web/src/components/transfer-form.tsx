@@ -18,7 +18,7 @@ import { colors } from "@/styles/tokens.stylex";
 
 type Form = ReturnType<typeof useTransfer<Account>>;
 
-/** Moves money between two accounts, or pays a card. */
+/** Moves money between two accounts, pays a card, or sets money aside. */
 export function TransferForm({
   accounts,
   actions,
@@ -48,7 +48,7 @@ export function TransferForm({
     lastAccountId,
     today: useToday(),
   });
-  const { choices, draft, entry, feeField, from, pick, set, to } = form;
+  const { choices, draft, entry, feeField, from, hint, pick, set, to } = form;
   const save = async () => {
     if (entry && (await run(() => onSave(entry, requestId)))) {
       goBack();
@@ -109,9 +109,15 @@ export function TransferForm({
             </div>
           </div>
         ) : null}
+        {hint ? (
+          <Text as="p" tone="muted" variant="small">
+            {hint}
+          </Text>
+        ) : null}
       </EntryScreen>
       <AccountPicker
-        accounts={form.openAccounts}
+        accounts={form.options(side)}
+        canAdd={form.canAdd(side)}
         onChange={(id) => pick(side, id)}
         onOpenChange={setPicking}
         open={picking}
