@@ -29,14 +29,14 @@ AppState.addEventListener("change", (state) => {
 /** Android only: the web app is up to date each time it loads. */
 export function UpdateRow() {
   const { theme } = useUnistyles();
-  // A new version starts without the saved screens, so a restart needs internet.
-  const { pending, run } = useSubmit();
   const {
     checkError,
     isUpdateAvailable,
     isUpdatePending,
     lastCheckForUpdateTimeSinceRestart: checked,
   } = useUpdates();
+  // A new version starts without the saved screens, so a restart needs internet.
+  const { pending, run } = useSubmit({ worksOffline: !isUpdatePending });
   const latest = checked && !checkError && !isUpdateAvailable;
   return (
     <Row
