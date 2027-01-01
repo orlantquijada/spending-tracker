@@ -3,6 +3,7 @@ import { api } from "./_generated/api";
 import {
   addBank,
   addCard,
+  at,
   balanceOf,
   checkSums,
   openApp,
@@ -86,6 +87,19 @@ test("money for a goal stays in its account, and is saved once", async () => {
   await expect(
     me.mutation(api.accounts.setArchived, { archived: true, id: bank })
   ).rejects.toThrow("out of your goals");
+
+  // Undoing a withdrawal would put money back in a hidden account.
+  await takeOut(bank, 49_999);
+  await takeOut(bank, 1);
+  await me.mutation(api.accounts.setArchived, { archived: true, id: bank });
+  // The bank has no row of its own, and searching its name still finds them.
+  const found = await me.query(api.transactions.search, { text: "Account" });
+  expect(found.map(({ amount }) => amount)).toEqual([
+    -1, -49_999, -50_000, 100_000,
+  ]);
+  await expect(
+    me.mutation(api.transactions.remove, { id: at(found, 0)._id })
+  ).rejects.toThrow("Restore this account");
 
   // The same goal from another form would drop its money without a word.
   await expect(

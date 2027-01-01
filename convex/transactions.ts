@@ -144,7 +144,22 @@ export const search = query({
         )
         .take(MAX_FOUND),
     ]);
+    // Money set aside is a row on the goal only, so look there for its account.
+    const holders = accounts.filter(
+      (account) => matches(account) && account.type !== "goal"
+    );
+    const goals = accounts.filter(({ type }) => type === "goal");
     const named = await Promise.all([
+      ...goals.flatMap((goal) =>
+        holders.map(({ _id }) =>
+          ctx.db
+            .query("transactions")
+            .withIndex("by_account_date", (q) => q.eq("accountId", goal._id))
+            .order("desc")
+            .filter((q) => q.eq(q.field("otherAccountId"), _id))
+            .take(MAX_FOUND)
+        )
+      ),
       ...accounts.filter(matches).map(({ _id }) =>
         ctx.db
           .query("transactions")
@@ -269,7 +284,9 @@ async function saveFee(
     }
   } else {
     if (!canHaveFee(source, await getOwned(ctx, userId, "accounts", to))) {
-      throw new ConvexError("Only cash, banks, and cards can pay a fee");
+      throw new ConvexError(
+        "This transfer can't have a fee. Clear it, then save"
+      );
     }
     const spending = {
       accountId: from,

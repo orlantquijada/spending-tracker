@@ -335,8 +335,15 @@ async function checkLoans(
 
 async function checkGoal(ctx: MutationCtx, account: Doc<"accounts"> | null) {
   const held = account && (await goalMoney(ctx, [account])).get(account._id);
-  if (held && [...held.values()].some((amount) => amount < 0)) {
-    throw new ConvexError("That's more than the goal has in that account");
+  for (const [id, amount] of held ?? []) {
+    if (amount < 0) {
+      throw new ConvexError("That's more than the goal has in that account");
+    }
+    // Undoing a withdrawal would hide the money there.
+    // biome-ignore lint/performance/noAwaitInLoops: a goal rarely uses two.
+    if (amount > 0 && (await ctx.db.get("accounts", id))?.archived) {
+      throw new ConvexError("Restore this account first");
+    }
   }
 }
 
@@ -521,9 +528,6 @@ async function checkTransfer(
   }
   const goal = [from, to].find(({ type }) => type === "goal");
   const holder = goal === from ? to : from;
-  if (goal && holder.archived) {
-    throw new ConvexError("Restore this account first");
-  }
   if (goal && savingsAccounts([holder]).length === 0) {
     throw new ConvexError("Choose a cash or debit account");
   }

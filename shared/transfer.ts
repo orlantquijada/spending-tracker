@@ -217,6 +217,11 @@ export function useTransfer<A extends Account>({
     initial,
     form
   );
+  // A saved one can't move into or out of a goal.
+  const fits = (side: "from" | "to", { type }: A) => {
+    const was = accounts.find(({ _id }) => _id === initial[side])?.type;
+    return initial.date === undefined || (type === "goal") === (was === "goal");
+  };
   const { fee, field } = transferFee(draft.fee, amount, from, to);
   return {
     ...form,
@@ -250,8 +255,8 @@ export function useTransfer<A extends Account>({
     options: (side: "from" | "to") =>
       openAccounts.filter((account) =>
         side === "from"
-          ? account === from || canPair(account, to)
-          : account === to || canPair(from, account)
+          ? account === from || (fits(side, account) && canPair(account, to))
+          : account === to || (fits(side, account) && canPair(from, account))
       ),
     /** Picking the account on the other side swaps the two. */
     pick: (side: "from" | "to", id: Id<"accounts">) => {
