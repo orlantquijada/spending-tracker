@@ -146,19 +146,25 @@ export const search = query({
     ]);
     // Money set aside is a row on the goal only, so look there for its account.
     const holders = accounts.filter(
-      (account) => matches(account) && account.type !== "goal"
+      (account) =>
+        matches(account) &&
+        (account.type === "cash" || account.type === "debit")
     );
-    const goals = accounts.filter(({ type }) => type === "goal");
+    const goals = holders.length
+      ? accounts.filter(({ type }) => type === "goal")
+      : [];
     const named = await Promise.all([
-      ...goals.flatMap((goal) =>
-        holders.map(({ _id }) =>
-          ctx.db
-            .query("transactions")
-            .withIndex("by_account_date", (q) => q.eq("accountId", goal._id))
-            .order("desc")
-            .filter((q) => q.eq(q.field("otherAccountId"), _id))
-            .take(MAX_FOUND)
-        )
+      ...goals.map((goal) =>
+        ctx.db
+          .query("transactions")
+          .withIndex("by_account_date", (q) => q.eq("accountId", goal._id))
+          .order("desc")
+          .filter((q) =>
+            q.or(
+              ...holders.map(({ _id }) => q.eq(q.field("otherAccountId"), _id))
+            )
+          )
+          .take(MAX_FOUND)
       ),
       ...accounts.filter(matches).map(({ _id }) =>
         ctx.db
@@ -285,7 +291,7 @@ async function saveFee(
   } else {
     if (!canHaveFee(source, await getOwned(ctx, userId, "accounts", to))) {
       throw new ConvexError(
-        "This transfer can't have a fee. Clear it, then save"
+        "This transfer can't have a fee. Add it again without one"
       );
     }
     const spending = {

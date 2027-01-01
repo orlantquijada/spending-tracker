@@ -121,8 +121,7 @@ export function TransferForm({
       </EntryScreen>
       <AccountPicker
         accounts={form.options(side)}
-        // A goal's money can only go back to where it is.
-        canAdd={!(side === "to" && from?.type === "goal")}
+        canAdd={form.canAdd(side)}
         onChange={(id) => pick(side, id)}
         onOpenChange={setPicking}
         open={picking}

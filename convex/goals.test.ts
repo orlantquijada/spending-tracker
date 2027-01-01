@@ -100,6 +100,18 @@ test("money for a goal stays in its account, and is saved once", async () => {
   await expect(
     me.mutation(api.transactions.remove, { id: at(found, 0)._id })
   ).rejects.toThrow("Restore this account");
+  await expect(
+    me.mutation(api.transactions.save, {
+      entry: {
+        amount: 1,
+        date: "2027-01-10",
+        from: bank,
+        kind: "transfer",
+        to: id,
+      },
+      requestId: "late",
+    })
+  ).rejects.toThrow("Restore this account");
 
   // The same goal from another form would drop its money without a word.
   await expect(

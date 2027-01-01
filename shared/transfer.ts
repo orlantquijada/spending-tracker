@@ -218,16 +218,21 @@ export function useTransfer<A extends Account>({
     form
   );
   // A saved one can't move into or out of a goal.
-  const fits = (side: "from" | "to", { type }: A) => {
-    const was = accounts.find(({ _id }) => _id === initial[side])?.type;
-    return initial.date === undefined || (type === "goal") === (was === "goal");
-  };
+  const isSaved = initial.date !== undefined;
+  const wasGoal = (side: "from" | "to") =>
+    accounts.find(({ _id }) => _id === initial[side])?.type === "goal";
+  const fits = (side: "from" | "to", { type }: A) =>
+    !isSaved || (type === "goal") === wasGoal(side);
   const { fee, field } = transferFee(draft.fee, amount, from, to);
   return {
     ...form,
     asked,
+    /** Whether one side can be a new account. A goal's money can only go back
+     * to where it is. */
+    canAdd: (side: "from" | "to") =>
+      !((isSaved && wasGoal(side)) || (side === "to" && from?.type === "goal")),
     /** Only for a new one. A saved one already changed the balance. */
-    choices: to && initial.date === undefined ? payChoices(to, today) : [],
+    choices: to && !isSaved ? payChoices(to, today) : [],
     /** What to save, or undefined while something is missing. */
     entry:
       from &&

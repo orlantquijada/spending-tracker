@@ -2,7 +2,7 @@ import type { WithoutSystemFields } from "convex/server";
 import { ConvexError } from "convex/values";
 import { isDate, nextRepeat, today } from "../shared/dates";
 import { MAX_NOTE } from "../shared/entry";
-import { heldIn, savingsAccounts } from "../shared/goals";
+import { heldIn } from "../shared/goals";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { getOwned } from "./auth";
@@ -528,7 +528,7 @@ async function checkTransfer(
   }
   const goal = [from, to].find(({ type }) => type === "goal");
   const holder = goal === from ? to : from;
-  if (goal && savingsAccounts([holder]).length === 0) {
+  if (goal && holder.type !== "cash" && holder.type !== "debit") {
     throw new ConvexError("Choose a cash or debit account");
   }
   return goal?._id;
