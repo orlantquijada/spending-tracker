@@ -22,7 +22,7 @@ Opens the less common screens, and signs out.
 - **Export on Android.** Choose `Export to CSV`. The share sheet shows `spending-tracker-<date>.csv`. To read the file, run `adb -s <serial> exec-out run-as com.orlan.spendingtracker cat cache/<name>`.
 - **Pick a theme.** Set the device to light, then choose `Dark` under `Theme`. Everything turns dark, along with the status bar, `Sign out?`, and the date picker, and stays dark after a restart. Choose `System`, and it turns light again. Then change the device's own setting, and the app follows.
 - **Pick an accent color.** Choose `Violet` under `Accent color`. The open tab, `Save`, and goal bars turn violet, and stay violet after a restart. In `/transactions`, `+₱30,000` for Salary stays green.
-- **Check for updates on Android.** `expo-updates` is off in the debug build, so there the button only shows its error. To test it, build `assembleRelease` with `updates.url` in `app.json` set to a local server, the Clerk stub from `metro.config.js`, and `usesCleartextTraffic` in the manifest. Don't commit those changes. After a download, the row says `Restart to update`.
+- **Check for updates on Android.** `expo-updates` is off in the debug build, so there the button only shows its error. To test it, build `assembleRelease` with `updates.url` in `app.json` set to a local server, the Clerk stub from `metro.config.js`, and `usesCleartextTraffic` in the manifest. Don't commit those changes. After a download, the row says `Restart to update`, here and on [Home](home.md). To check the other way in, leave the app, publish to the local server, and come back: Home shows the row without a tap.
 
 ## Gotchas
 
